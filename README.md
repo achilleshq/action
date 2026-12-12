@@ -1893,6 +1893,9 @@ test/integrations.test.mjs  node:test over integrations.mjs and integrate.mjs, a
 test/fake-fetch.mjs        loaded only by that test with `--import`: sends each
                            request integrate.mjs makes to the local server. No
                            step loads it, so a real run cannot be redirected
+.github/uses-steps.test.mjs  node:test over action.yml: a step that runs another
+                           action reads no tool settings from the scanned
+                           folder. No network; `node --test` runs it
 .github/labels.test.mjs    node:test over labels.mjs and the label default in
                            action.yml and run.mjs. No dependency; `node --test` runs it
 .github/notify.test.mjs    node:test over notification.mjs: the body, the Slack
@@ -1965,7 +1968,8 @@ Ruby, run what `.github/workflows/ci.yml` runs:
 ```
 node .github/check-shipped.mjs   # the shipped tree is complete and matches the inventory below
 ruby .github/check-manifest.rb   # action.yml is valid YAML and would install
-node --test .github/notify.test.mjs .github/security-fix.test.mjs \
+node --test .github/uses-steps.test.mjs \
+  .github/notify.test.mjs .github/security-fix.test.mjs \
   .github/security-mode.test.mjs .github/security-reach.test.mjs \
   test/integrations.test.mjs .github/security-workspace.test.mjs \
   .github/labels.test.mjs .github/pr-comment.test.mjs .github/ci-verdict.test.mjs
