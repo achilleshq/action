@@ -20,6 +20,15 @@ private tree.
 it.** Removing it from history means rewriting and force-pushing published
 commits, which is a separate decision.
 
+## Whose results may be here
+
+No scan result about a project that is not ours goes into a public repository, unless its advisory is public and fixed.
+
+A fixture for a new case is made from a made-up project, or from a package with
+a published and fixed flaw that its folder's `PROVENANCE.md` names together with
+the advisory. `.github/check-fixtures.mjs` holds the list of allowed names and
+runs in CI.
+
 ## RELEASING: before `@v1` moves
 
 `@v1` may only move to a commit on `main` whose `release-canary` run is green.

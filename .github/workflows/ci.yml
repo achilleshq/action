@@ -67,6 +67,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: the shipped tree is complete
         run: node .github/check-shipped.mjs
+      # The rule is in SYNC.md. It reads names only, and never prints one that is not on its list.
+      - name: no fixture is a result about somebody else's project
+        run: node .github/check-fixtures.mjs && node --test .github/check-fixtures.test.mjs
 
   manifest:
     # `action.yml` is the whole install: GitHub parses it before it runs a step,

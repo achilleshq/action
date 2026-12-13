@@ -68,6 +68,7 @@ const runUrl =
     ? null
     : `${get('GITHUB_SERVER_URL') || 'https://github.com'}/${repository}/actions/runs/${runId}`;
 const mode = get('CREDDA_MODE');
+const firstWord = (text) => text.replace(/[^A-Za-z0-9 .,_-]/g, '').slice(0, 40);
 const asCount = (v) => (Number.isInteger(Number.parseInt(v, 10)) && Number.parseInt(v, 10) > 0 ? Number.parseInt(v, 10) : 0);
 
 try {
@@ -107,13 +108,15 @@ try {
           reach: loaded?.reach ?? '',
           warning: loaded?.warning ?? null,
           workspace: loaded?.workspace ?? null,
+          unreadable: mode === 'security' && loaded === null,
         });
         say((await sendSlack({ webhookUrl: url, message, fetch: globalThis.fetch })).line);
       }
     }
   } else if (destination === 'linear' || destination === 'jira') {
-    const maxRaw = Number.parseInt(get('CREDDA_MAX_ISSUES') || '10', 10);
-    const max = Number.isInteger(maxRaw) && maxRaw >= 0 ? maxRaw : 10;
+    const asked = get('CREDDA_MAX_ISSUES');
+    const max = /^\d{1,6}$/.test(asked) ? Number(asked) : 10;
+    if (asked !== '' && String(max) !== asked.replace(/^0+(?=\d)/, '')) say(`max-issues is '${firstWord(asked)}', which is not a whole number from 0 up, so 10 applies.`);
     if (loaded === null) {
       say(`No ${destination} issues: ${mode === 'security' ? 'security.json could not be read' : 'issues are filed only in security mode'}, so nothing was filed. This run is unaffected.`);
     } else if (loaded.proven.length === 0) {

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "tool": "credda security",
   "engineVersion": "1.2.0",
-  "generatedAt": "2026-11-27T13:20:39.533Z",
-  "checkout": "/home/runner/work/_temp/changesets",
+  "generatedAt": "2026-11-27T10:00:00.000Z",
+  "checkout": "/home/runner/work/_temp/example-bakery",
   "copy": {
-    "filesCopied": 336,
+    "filesCopied": 749,
     "skippedLarge": [],
     "skippedLinks": 0
   },
@@ -21,1414 +21,1414 @@
   },
   "probes": [
     {
-      "id": "packages/types/PATH_TRAVERSAL",
+      "id": "packages/recipes/PATH_TRAVERSAL",
       "language": "javascript",
       "class": "PATH_TRAVERSAL",
       "cwe": "CWE-22",
       "site": {
         "kind": "package",
-        "file": "packages/types/package.json"
+        "file": "packages/recipes/package.json"
       },
       "verdict": "ABSTAINED",
       "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 0 class(es) and 0 function(s) were tried.",
-      "package": "packages/types"
+      "package": "packages/recipes"
     },
     {
-      "id": "packages/types/PROTOTYPE_POLLUTION",
+      "id": "packages/recipes/PROTOTYPE_POLLUTION",
       "language": "javascript",
       "class": "PROTOTYPE_POLLUTION",
       "cwe": "CWE-1321",
       "site": {
         "kind": "package",
-        "file": "packages/types/package.json"
+        "file": "packages/recipes/package.json"
       },
       "verdict": "ABSTAINED",
       "said": "Nothing measured: the entry point exports no callable function to probe.",
-      "package": "packages/types"
+      "package": "packages/recipes"
     },
     {
-      "id": "packages/types/ARCHIVE_TRAVERSAL",
+      "id": "packages/recipes/ARCHIVE_TRAVERSAL",
       "language": "javascript",
       "class": "ARCHIVE_TRAVERSAL",
       "cwe": "CWE-22",
       "site": {
         "kind": "package",
-        "file": "packages/types/package.json"
+        "file": "packages/recipes/package.json"
       },
       "verdict": "ABSTAINED",
-      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 0 exported function(s) and 4 call shape(s) were tried.",
-      "package": "packages/types"
+      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 3 exported function(s) and 4 call shape(s) were tried.",
+      "package": "packages/recipes"
     },
     {
-      "id": "packages/types/REDIRECT_CREDENTIAL_LEAK",
+      "id": "packages/recipes/REDIRECT_CREDENTIAL_LEAK",
       "language": "javascript",
       "class": "REDIRECT_CREDENTIAL_LEAK",
       "cwe": "CWE-200",
       "site": {
         "kind": "package",
-        "file": "packages/types/package.json"
+        "file": "packages/recipes/package.json"
       },
       "verdict": "ABSTAINED",
-      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (0 calls accepted).",
-      "package": "packages/types"
+      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (33 calls accepted).",
+      "package": "packages/recipes"
     },
     {
-      "id": "packages/types/SIGNATURE_VERIFICATION_BYPASS",
+      "id": "packages/recipes/SIGNATURE_VERIFICATION_BYPASS",
       "language": "javascript",
       "class": "SIGNATURE_VERIFICATION_BYPASS",
       "cwe": "CWE-347",
       "site": {
         "kind": "package",
-        "file": "packages/types/package.json"
+        "file": "packages/recipes/package.json"
       },
       "verdict": "ABSTAINED",
       "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name).",
-      "package": "packages/types"
+      "package": "packages/recipes"
     },
     {
-      "id": "packages/types/CERTIFICATE_CHAIN_BYPASS",
+      "id": "packages/recipes/CERTIFICATE_CHAIN_BYPASS",
       "language": "javascript",
       "class": "CERTIFICATE_CHAIN_BYPASS",
       "cwe": "CWE-295",
       "site": {
         "kind": "package",
-        "file": "packages/types/package.json"
+        "file": "packages/recipes/package.json"
       },
       "verdict": "ABSTAINED",
       "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256).",
-      "package": "packages/types"
+      "package": "packages/recipes"
     },
     {
-      "id": "packages/config/PATH_TRAVERSAL",
+      "id": "packages/oven/PATH_TRAVERSAL",
       "language": "javascript",
       "class": "PATH_TRAVERSAL",
       "cwe": "CWE-22",
       "site": {
         "kind": "package",
-        "file": "packages/config/package.json"
+        "file": "packages/oven/package.json"
       },
       "verdict": "ABSTAINED",
-      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 0 class(es) and 1 function(s) were tried.",
-      "package": "packages/config"
+      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 0 class(es) and 5 function(s) were tried.",
+      "package": "packages/oven"
     },
     {
-      "id": "packages/config/PROTOTYPE_POLLUTION",
+      "id": "packages/oven/PROTOTYPE_POLLUTION",
       "language": "javascript",
       "class": "PROTOTYPE_POLLUTION",
       "cwe": "CWE-1321",
       "site": {
         "kind": "package",
-        "file": "packages/config/package.json"
+        "file": "packages/oven/package.json"
       },
       "verdict": "CLEAN",
-      "said": "No prototype pollution or prototype replacement observed over 1 exported functions and 29 call shapes.",
-      "package": "packages/config"
+      "said": "No prototype pollution or prototype replacement observed over 5 exported functions and 4 call shapes.",
+      "package": "packages/oven"
     },
     {
-      "id": "packages/config/ARCHIVE_TRAVERSAL",
+      "id": "packages/oven/ARCHIVE_TRAVERSAL",
       "language": "javascript",
       "class": "ARCHIVE_TRAVERSAL",
       "cwe": "CWE-22",
       "site": {
         "kind": "package",
-        "file": "packages/config/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 1 exported function(s) and 4 call shape(s) were tried.",
-      "package": "packages/config"
-    },
-    {
-      "id": "packages/config/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/config/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (2 calls accepted).",
-      "package": "packages/config"
-    },
-    {
-      "id": "packages/config/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/config/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name).",
-      "package": "packages/config"
-    },
-    {
-      "id": "packages/config/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/config/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256).",
-      "package": "packages/config"
-    },
-    {
-      "id": "packages/config/REGEX_BLOWUP@src/utils.ts:22",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/config/src/utils.ts",
-        "line": 22
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/config"
-    },
-    {
-      "id": "packages/errors/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/errors/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 5 class(es) and 5 function(s) were tried.",
-      "package": "packages/errors"
-    },
-    {
-      "id": "packages/errors/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/errors/package.json"
-      },
-      "verdict": "CLEAN",
-      "said": "No prototype pollution or prototype replacement observed over 5 exported functions and 29 call shapes.",
-      "package": "packages/errors"
-    },
-    {
-      "id": "packages/errors/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/errors/package.json"
+        "file": "packages/oven/package.json"
       },
       "verdict": "ABSTAINED",
       "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 5 exported function(s) and 4 call shape(s) were tried.",
-      "package": "packages/errors"
+      "package": "packages/oven"
     },
     {
-      "id": "packages/errors/REDIRECT_CREDENTIAL_LEAK",
+      "id": "packages/oven/REDIRECT_CREDENTIAL_LEAK",
       "language": "javascript",
       "class": "REDIRECT_CREDENTIAL_LEAK",
       "cwe": "CWE-200",
       "site": {
         "kind": "package",
-        "file": "packages/errors/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (5 calls accepted).",
-      "package": "packages/errors"
-    },
-    {
-      "id": "packages/errors/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/errors/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name).",
-      "package": "packages/errors"
-    },
-    {
-      "id": "packages/errors/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/errors/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256).",
-      "package": "packages/errors"
-    },
-    {
-      "id": "packages/git/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/git/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported",
-      "package": "packages/git"
-    },
-    {
-      "id": "packages/git/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/git/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package entry point could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.m",
-      "package": "packages/git"
-    },
-    {
-      "id": "packages/git/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/git/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported",
-      "package": "packages/git"
-    },
-    {
-      "id": "packages/git/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/git/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported",
-      "package": "packages/git"
-    },
-    {
-      "id": "packages/git/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/git/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported",
-      "package": "packages/git"
-    },
-    {
-      "id": "packages/git/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/git/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported",
-      "package": "packages/git"
-    },
-    {
-      "id": "packages/git/REGEX_BLOWUP@src/index.ts:205",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/git/src/index.ts",
-        "line": 205
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/git"
-    },
-    {
-      "id": "packages/git/REGEX_BLOWUP@src/index.ts:260",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/git/src/index.ts",
-        "line": 260
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/git"
-    },
-    {
-      "id": "packages/git/REGEX_BLOWUP@src/index.ts:261",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/git/src/index.ts",
-        "line": 261
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/git"
-    },
-    {
-      "id": "packages/git/REGEX_BLOWUP@src/index.ts:365",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/git/src/index.ts",
-        "line": 365
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/git"
-    },
-    {
-      "id": "packages/should-skip-package/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/should-skip-package/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 0 class(es) and 1 function(s) were tried.",
-      "package": "packages/should-skip-package"
-    },
-    {
-      "id": "packages/should-skip-package/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/should-skip-package/package.json"
-      },
-      "verdict": "CLEAN",
-      "said": "No prototype pollution or prototype replacement observed over 1 exported functions and 29 call shapes.",
-      "package": "packages/should-skip-package"
-    },
-    {
-      "id": "packages/should-skip-package/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/should-skip-package/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 1 exported function(s) and 4 call shape(s) were tried.",
-      "package": "packages/should-skip-package"
-    },
-    {
-      "id": "packages/should-skip-package/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/should-skip-package/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (1 calls accepted).",
-      "package": "packages/should-skip-package"
-    },
-    {
-      "id": "packages/should-skip-package/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/should-skip-package/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name).",
-      "package": "packages/should-skip-package"
-    },
-    {
-      "id": "packages/should-skip-package/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/should-skip-package/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256).",
-      "package": "packages/should-skip-package"
-    },
-    {
-      "id": "packages/get-dependents-graph/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/get-dependents-graph/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-gra",
-      "package": "packages/get-dependents-graph"
-    },
-    {
-      "id": "packages/get-dependents-graph/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/get-dependents-graph/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package entry point could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-de",
-      "package": "packages/get-dependents-graph"
-    },
-    {
-      "id": "packages/get-dependents-graph/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/get-dependents-graph/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-gra",
-      "package": "packages/get-dependents-graph"
-    },
-    {
-      "id": "packages/get-dependents-graph/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/get-dependents-graph/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-gra",
-      "package": "packages/get-dependents-graph"
-    },
-    {
-      "id": "packages/get-dependents-graph/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/get-dependents-graph/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-gra",
-      "package": "packages/get-dependents-graph"
-    },
-    {
-      "id": "packages/get-dependents-graph/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/get-dependents-graph/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-gra",
-      "package": "packages/get-dependents-graph"
-    },
-    {
-      "id": "packages/get-dependents-graph/REGEX_BLOWUP@src/get-dependency-graph.ts:89",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/get-dependents-graph/src/get-dependency-graph.ts",
-        "line": 89
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/get-dependents-graph"
-    },
-    {
-      "id": "packages/get-dependents-graph/REGEX_BLOWUP@src/get-dependency-graph.ts:110",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/get-dependents-graph/src/get-dependency-graph.ts",
-        "line": 110
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/get-dependents-graph"
-    },
-    {
-      "id": "packages/pre/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/pre/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported",
-      "package": "packages/pre"
-    },
-    {
-      "id": "packages/pre/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/pre/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package entry point could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.m",
-      "package": "packages/pre"
-    },
-    {
-      "id": "packages/pre/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/pre/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported",
-      "package": "packages/pre"
-    },
-    {
-      "id": "packages/pre/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/pre/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported",
-      "package": "packages/pre"
-    },
-    {
-      "id": "packages/pre/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/pre/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported",
-      "package": "packages/pre"
-    },
-    {
-      "id": "packages/pre/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/pre/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported",
-      "package": "packages/pre"
-    },
-    {
-      "id": "packages/read/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/read/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/git/dist/index.mjs' imported fr",
-      "package": "packages/read"
-    },
-    {
-      "id": "packages/read/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/read/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package entry point could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/git/dist/index.mjs'",
-      "package": "packages/read"
-    },
-    {
-      "id": "packages/read/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/read/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/git/dist/index.mjs' imported fr",
-      "package": "packages/read"
-    },
-    {
-      "id": "packages/read/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/read/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/git/dist/index.mjs' imported fr",
-      "package": "packages/read"
-    },
-    {
-      "id": "packages/read/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/read/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/git/dist/index.mjs' imported fr",
-      "package": "packages/read"
-    },
-    {
-      "id": "packages/read/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/read/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/git/dist/index.mjs' imported fr",
-      "package": "packages/read"
-    },
-    {
-      "id": "packages/read/REGEX_BLOWUP@src/index.ts:9",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/read/src/index.ts",
-        "line": 9
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/read"
-    },
-    {
-      "id": "packages/read/REGEX_BLOWUP@src/index.ts:20",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/read/src/index.ts",
-        "line": 20
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/read"
-    },
-    {
-      "id": "packages/read/REGEX_BLOWUP@src/index.ts:79",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/read/src/index.ts",
-        "line": 79
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/read"
-    },
-    {
-      "id": "packages/assemble-release-plan/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/assemble-release-plan/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 1 class(es) and 1 function(s) were tried.",
-      "package": "packages/assemble-release-plan"
-    },
-    {
-      "id": "packages/assemble-release-plan/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/assemble-release-plan/package.json"
-      },
-      "verdict": "CLEAN",
-      "said": "No prototype pollution or prototype replacement observed over 1 exported functions and 29 call shapes.",
-      "package": "packages/assemble-release-plan"
-    },
-    {
-      "id": "packages/assemble-release-plan/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/assemble-release-plan/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 1 exported function(s) and 4 call shape(s) were tried.",
-      "package": "packages/assemble-release-plan"
-    },
-    {
-      "id": "packages/assemble-release-plan/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/assemble-release-plan/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (1 calls accepted).",
-      "package": "packages/assemble-release-plan"
-    },
-    {
-      "id": "packages/assemble-release-plan/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/assemble-release-plan/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name).",
-      "package": "packages/assemble-release-plan"
-    },
-    {
-      "id": "packages/assemble-release-plan/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/assemble-release-plan/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256).",
-      "package": "packages/assemble-release-plan"
-    },
-    {
-      "id": "packages/assemble-release-plan/REGEX_BLOWUP@src/determine-dependents.ts:197",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/assemble-release-plan/src/determine-dependents.ts",
-        "line": 197
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/assemble-release-plan"
-    },
-    {
-      "id": "packages/assemble-release-plan/REGEX_BLOWUP@src/determine-dependents.ts:211",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/assemble-release-plan/src/determine-dependents.ts",
-        "line": 211
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/assemble-release-plan"
-    },
-    {
-      "id": "packages/assemble-release-plan/REGEX_BLOWUP@src/index.ts:50",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/assemble-release-plan/src/index.ts",
-        "line": 50
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/assemble-release-plan"
-    },
-    {
-      "id": "packages/assemble-release-plan/REGEX_BLOWUP@src/index.ts:51",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/assemble-release-plan/src/index.ts",
-        "line": 51
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/assemble-release-plan"
-    },
-    {
-      "id": "packages/assemble-release-plan/REGEX_BLOWUP@src/test-utils.ts:21",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/assemble-release-plan/src/test-utils.ts",
-        "line": 21
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/assemble-release-plan"
-    },
-    {
-      "id": "packages/assemble-release-plan/REGEX_BLOWUP@src/test-utils.ts:21",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/assemble-release-plan/src/test-utils.ts",
-        "line": 21
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/assemble-release-plan"
-    },
-    {
-      "id": "packages/apply-release-plan/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/apply-release-plan/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 0 class(es) and 6 function(s) were tried.",
-      "package": "packages/apply-release-plan"
-    },
-    {
-      "id": "packages/apply-release-plan/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/apply-release-plan/package.json"
-      },
-      "verdict": "CLEAN",
-      "said": "No prototype pollution or prototype replacement observed over 9 exported functions and 29 call shapes.",
-      "package": "packages/apply-release-plan"
-    },
-    {
-      "id": "packages/apply-release-plan/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/apply-release-plan/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 6 exported function(s) and 4 call shape(s) were tried.",
-      "package": "packages/apply-release-plan"
-    },
-    {
-      "id": "packages/apply-release-plan/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/apply-release-plan/package.json"
+        "file": "packages/oven/package.json"
       },
       "verdict": "ABSTAINED",
       "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (11 calls accepted).",
-      "package": "packages/apply-release-plan"
+      "package": "packages/oven"
     },
     {
-      "id": "packages/apply-release-plan/SIGNATURE_VERIFICATION_BYPASS",
+      "id": "packages/oven/SIGNATURE_VERIFICATION_BYPASS",
       "language": "javascript",
       "class": "SIGNATURE_VERIFICATION_BYPASS",
       "cwe": "CWE-347",
       "site": {
         "kind": "package",
-        "file": "packages/apply-release-plan/package.json"
+        "file": "packages/oven/package.json"
       },
       "verdict": "ABSTAINED",
       "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name).",
-      "package": "packages/apply-release-plan"
+      "package": "packages/oven"
     },
     {
-      "id": "packages/apply-release-plan/CERTIFICATE_CHAIN_BYPASS",
+      "id": "packages/oven/CERTIFICATE_CHAIN_BYPASS",
       "language": "javascript",
       "class": "CERTIFICATE_CHAIN_BYPASS",
       "cwe": "CWE-295",
       "site": {
         "kind": "package",
-        "file": "packages/apply-release-plan/package.json"
+        "file": "packages/oven/package.json"
       },
       "verdict": "ABSTAINED",
       "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256).",
-      "package": "packages/apply-release-plan"
+      "package": "packages/oven"
     },
     {
-      "id": "packages/apply-release-plan/REGEX_BLOWUP@src/get-changelog-entry.ts:139",
+      "id": "packages/oven/REGEX_BLOWUP@src/notes.ts:14",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/apply-release-plan/src/get-changelog-entry.ts",
-        "line": 139
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/apply-release-plan"
-    },
-    {
-      "id": "packages/apply-release-plan/REGEX_BLOWUP@src/get-changelog-entry.ts:147",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/apply-release-plan/src/get-changelog-entry.ts",
-        "line": 147
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/apply-release-plan"
-    },
-    {
-      "id": "packages/apply-release-plan/REGEX_BLOWUP@src/index.ts:356",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/apply-release-plan/src/index.ts",
-        "line": 356
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/apply-release-plan"
-    },
-    {
-      "id": "packages/apply-release-plan/REGEX_BLOWUP@src/utils.ts:47",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/apply-release-plan/src/utils.ts",
-        "line": 47
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/apply-release-plan"
-    },
-    {
-      "id": "packages/apply-release-plan/REGEX_BLOWUP@src/utils.ts:60",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/apply-release-plan/src/utils.ts",
-        "line": 60
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/apply-release-plan"
-    },
-    {
-      "id": "packages/cli/REGEX_BLOWUP@src/commands/pack/index.ts:36",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/cli/src/commands/pack/index.ts",
-        "line": 36
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/cli"
-    },
-    {
-      "id": "packages/cli/REGEX_BLOWUP@src/index.ts:38",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/cli/src/index.ts",
-        "line": 38
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/cli"
-    },
-    {
-      "id": "packages/cli/REGEX_BLOWUP@src/lib/yarn.ts:215",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/cli/src/lib/yarn.ts",
-        "line": 215
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/cli"
-    },
-    {
-      "id": "packages/cli/REGEX_BLOWUP@src/utils/askWithEditor.ts:31",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/cli/src/utils/askWithEditor.ts",
-        "line": 31
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/cli"
-    },
-    {
-      "id": "packages/cli/REGEX_BLOWUP@src/utils/askWithEditor.ts:32",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/cli/src/utils/askWithEditor.ts",
-        "line": 32
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/cli"
-    },
-    {
-      "id": "packages/cli/REGEX_BLOWUP@src/utils/getLastJsonObjectFromString.ts:2",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/cli/src/utils/getLastJsonObjectFromString.ts",
-        "line": 2
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/cli"
-    },
-    {
-      "id": "packages/cli/REGEX_BLOWUP@src/utils/getLastJsonObjectFromString.ts:5",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/cli/src/utils/getLastJsonObjectFromString.ts",
-        "line": 5
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/cli"
-    },
-    {
-      "id": "packages/cli/REGEX_BLOWUP@src/utils/streamNdjson.ts:12",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/cli/src/utils/streamNdjson.ts",
-        "line": 12
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/cli"
-    },
-    {
-      "id": "packages/get-github-info/REGEX_BLOWUP@src/utils.ts:1",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/get-github-info/src/utils.ts",
-        "line": 1
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/get-github-info"
-    },
-    {
-      "id": "packages/parse/REGEX_BLOWUP@src/index.ts:6",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/parse/src/index.ts",
-        "line": 6
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/parse"
-    },
-    {
-      "id": "packages/changelog-github/REGEX_BLOWUP@src/index.ts:14",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/changelog-github/src/index.ts",
+        "file": "packages/oven/src/notes.ts",
         "line": 14
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/changelog-github"
+      "package": "packages/oven"
     },
     {
-      "id": "packages/changelog-github/REGEX_BLOWUP@src/render-template.ts:4",
+      "id": "packages/oven/REGEX_BLOWUP@src/parts/plans.ts:26",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/changelog-github/src/render-template.ts",
-        "line": 4
+        "file": "packages/oven/src/parts/plans.ts",
+        "line": 26
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/changelog-github"
+      "package": "packages/oven"
     },
     {
-      "id": "packages/release-utils/REGEX_BLOWUP@src/run.ts:47",
+      "id": "packages/timer/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/timer/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 4 class(es) and 6 function(s) were tried.",
+      "package": "packages/timer"
+    },
+    {
+      "id": "packages/timer/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/timer/package.json"
+      },
+      "verdict": "CLEAN",
+      "said": "No prototype pollution or prototype replacement observed over 6 exported functions and 4 call shapes.",
+      "package": "packages/timer"
+    },
+    {
+      "id": "packages/timer/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/timer/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 6 exported function(s) and 4 call shape(s) were tried.",
+      "package": "packages/timer"
+    },
+    {
+      "id": "packages/timer/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/timer/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (11 calls accepted).",
+      "package": "packages/timer"
+    },
+    {
+      "id": "packages/timer/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/timer/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name).",
+      "package": "packages/timer"
+    },
+    {
+      "id": "packages/timer/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/timer/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256).",
+      "package": "packages/timer"
+    },
+    {
+      "id": "packages/dough/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/dough/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' impor",
+      "package": "packages/dough"
+    },
+    {
+      "id": "packages/dough/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/dough/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package entry point could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/inde",
+      "package": "packages/dough"
+    },
+    {
+      "id": "packages/dough/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/dough/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' impor",
+      "package": "packages/dough"
+    },
+    {
+      "id": "packages/dough/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/dough/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' impor",
+      "package": "packages/dough"
+    },
+    {
+      "id": "packages/dough/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/dough/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' impor",
+      "package": "packages/dough"
+    },
+    {
+      "id": "packages/dough/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/dough/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' impor",
+      "package": "packages/dough"
+    },
+    {
+      "id": "packages/dough/REGEX_BLOWUP@src/notes.ts:28",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/release-utils/src/run.ts",
-        "line": 47
+        "file": "packages/dough/src/notes.ts",
+        "line": 28
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/release-utils"
+      "package": "packages/dough"
     },
     {
-      "id": "packages/release-utils/REGEX_BLOWUP@src/run.ts:75",
+      "id": "packages/dough/REGEX_BLOWUP@src/notes.ts:66",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/release-utils/src/run.ts",
+        "file": "packages/dough/src/notes.ts",
+        "line": 66
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/dough"
+    },
+    {
+      "id": "packages/dough/REGEX_BLOWUP@src/notes.ts:117",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/dough/src/notes.ts",
+        "line": 117
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/dough"
+    },
+    {
+      "id": "packages/shelf/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/shelf/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 3 class(es) and 4 function(s) were tried.",
+      "package": "packages/shelf"
+    },
+    {
+      "id": "packages/shelf/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/shelf/package.json"
+      },
+      "verdict": "CLEAN",
+      "said": "No prototype pollution or prototype replacement observed over 4 exported functions and 4 call shapes.",
+      "package": "packages/shelf"
+    },
+    {
+      "id": "packages/shelf/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/shelf/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 4 exported function(s) and 4 call shape(s) were tried.",
+      "package": "packages/shelf"
+    },
+    {
+      "id": "packages/shelf/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/shelf/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (20 calls accepted).",
+      "package": "packages/shelf"
+    },
+    {
+      "id": "packages/shelf/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/shelf/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name).",
+      "package": "packages/shelf"
+    },
+    {
+      "id": "packages/shelf/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/shelf/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256).",
+      "package": "packages/shelf"
+    },
+    {
+      "id": "packages/orders/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/orders/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts); src/",
+      "package": "packages/orders"
+    },
+    {
+      "id": "packages/orders/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/orders/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package entry point could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/que",
+      "package": "packages/orders"
+    },
+    {
+      "id": "packages/orders/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/orders/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts); src/",
+      "package": "packages/orders"
+    },
+    {
+      "id": "packages/orders/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/orders/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts); src/",
+      "package": "packages/orders"
+    },
+    {
+      "id": "packages/orders/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/orders/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts); src/",
+      "package": "packages/orders"
+    },
+    {
+      "id": "packages/orders/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/orders/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts); src/",
+      "package": "packages/orders"
+    },
+    {
+      "id": "packages/orders/REGEX_BLOWUP@src/notes.ts:26",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/orders/src/notes.ts",
+        "line": 26
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/orders"
+    },
+    {
+      "id": "packages/orders/REGEX_BLOWUP@src/notes.ts:57",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/orders/src/notes.ts",
+        "line": 57
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/orders"
+    },
+    {
+      "id": "packages/orders/REGEX_BLOWUP@src/notes.ts:74",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/orders/src/notes.ts",
+        "line": 74
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/orders"
+    },
+    {
+      "id": "packages/orders/REGEX_BLOWUP@src/parts/plans.ts:30",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/orders/src/parts/plans.ts",
+        "line": 30
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/orders"
+    },
+    {
+      "id": "packages/delivery/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/delivery/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' impor",
+      "package": "packages/delivery"
+    },
+    {
+      "id": "packages/delivery/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/delivery/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package entry point could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/inde",
+      "package": "packages/delivery"
+    },
+    {
+      "id": "packages/delivery/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/delivery/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' impor",
+      "package": "packages/delivery"
+    },
+    {
+      "id": "packages/delivery/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/delivery/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' impor",
+      "package": "packages/delivery"
+    },
+    {
+      "id": "packages/delivery/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/delivery/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' impor",
+      "package": "packages/delivery"
+    },
+    {
+      "id": "packages/delivery/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/delivery/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' impor",
+      "package": "packages/delivery"
+    },
+    {
+      "id": "packages/menu/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/menu/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/dough/dist/index.mjs' impor",
+      "package": "packages/menu"
+    },
+    {
+      "id": "packages/menu/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/menu/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package entry point could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/dough/dist/inde",
+      "package": "packages/menu"
+    },
+    {
+      "id": "packages/menu/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/menu/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/dough/dist/index.mjs' impor",
+      "package": "packages/menu"
+    },
+    {
+      "id": "packages/menu/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/menu/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/dough/dist/index.mjs' impor",
+      "package": "packages/menu"
+    },
+    {
+      "id": "packages/menu/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/menu/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/dough/dist/index.mjs' impor",
+      "package": "packages/menu"
+    },
+    {
+      "id": "packages/menu/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/menu/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/dough/dist/index.mjs' impor",
+      "package": "packages/menu"
+    },
+    {
+      "id": "packages/menu/REGEX_BLOWUP@src/notes.ts:21",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/menu/src/notes.ts",
+        "line": 21
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/menu"
+    },
+    {
+      "id": "packages/receipt/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/receipt/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 6 class(es) and 6 function(s) were tried.",
+      "package": "packages/receipt"
+    },
+    {
+      "id": "packages/receipt/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/receipt/package.json"
+      },
+      "verdict": "CLEAN",
+      "said": "No prototype pollution or prototype replacement observed over 6 exported functions and 4 call shapes.",
+      "package": "packages/receipt"
+    },
+    {
+      "id": "packages/receipt/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/receipt/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 6 exported function(s) and 4 call shape(s) were tried.",
+      "package": "packages/receipt"
+    },
+    {
+      "id": "packages/receipt/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/receipt/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (26 calls accepted).",
+      "package": "packages/receipt"
+    },
+    {
+      "id": "packages/receipt/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/receipt/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name).",
+      "package": "packages/receipt"
+    },
+    {
+      "id": "packages/receipt/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/receipt/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256).",
+      "package": "packages/receipt"
+    },
+    {
+      "id": "packages/receipt/REGEX_BLOWUP@src/notes.ts:10",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/receipt/src/notes.ts",
+        "line": 10
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/receipt"
+    },
+    {
+      "id": "packages/receipt/REGEX_BLOWUP@src/notes.ts:55",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/receipt/src/notes.ts",
+        "line": 55
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/receipt"
+    },
+    {
+      "id": "packages/receipt/REGEX_BLOWUP@src/notes.ts:100",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/receipt/src/notes.ts",
+        "line": 100
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/receipt"
+    },
+    {
+      "id": "packages/receipt/REGEX_BLOWUP@src/parts/plans.ts:8",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/receipt/src/parts/plans.ts",
+        "line": 8
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/receipt"
+    },
+    {
+      "id": "packages/receipt/REGEX_BLOWUP@src/parts/plans.ts:35",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/receipt/src/parts/plans.ts",
+        "line": 35
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/receipt"
+    },
+    {
+      "id": "packages/receipt/REGEX_BLOWUP@src/parts/plans.ts:35",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/receipt/src/parts/plans.ts",
+        "line": 35
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/receipt"
+    },
+    {
+      "id": "packages/receipt/REGEX_BLOWUP@src/parts/plans.ts:75",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/receipt/src/parts/plans.ts",
         "line": 75
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/release-utils"
+      "package": "packages/receipt"
     },
     {
-      "id": "packages/release-utils/REGEX_BLOWUP@src/utils.ts:39",
+      "id": "packages/window/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/window/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 0 class(es) and 8 function(s) were tried.\n(node:13) [MODULE_TYPELESS",
+      "package": "packages/window"
+    },
+    {
+      "id": "packages/window/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/window/package.json"
+      },
+      "verdict": "CLEAN",
+      "said": "No prototype pollution or prototype replacement observed over 8 exported functions and 4 call shapes.\n(node:11) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///w/src/index.ts is not spe",
+      "package": "packages/window"
+    },
+    {
+      "id": "packages/window/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/window/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 8 exported function(s) and 4 call shape(s) were tried.\n(node:17) [MODULE_TYPELESS_PACKAGE_JSON] Warning:",
+      "package": "packages/window"
+    },
+    {
+      "id": "packages/window/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/window/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (39 calls accepted).\n(node:19) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///w/src/index.ts is not sp",
+      "package": "packages/window"
+    },
+    {
+      "id": "packages/window/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/window/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name).\n(node:14)",
+      "package": "packages/window"
+    },
+    {
+      "id": "packages/window/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/window/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256).\n(node:12) [MODULE_TYPELESS_PACKAGE_JSON] W",
+      "package": "packages/window"
+    },
+    {
+      "id": "packages/window/REGEX_BLOWUP@src/notes.ts:29",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/release-utils/src/utils.ts",
-        "line": 39
+        "file": "packages/window/src/notes.ts",
+        "line": 29
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/release-utils"
+      "package": "packages/window"
     },
     {
-      "id": "packages/release-utils/REGEX_BLOWUP@src/utils.ts:61",
+      "id": "packages/window/REGEX_BLOWUP@src/parts/plans.ts:22",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/release-utils/src/utils.ts",
-        "line": 61
+        "file": "packages/window/src/parts/plans.ts",
+        "line": 22
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/release-utils"
+      "package": "packages/window"
     },
     {
-      "id": "docs/REGEX_BLOWUP@guide/cli.data.ts:167",
+      "id": "packages/window/REGEX_BLOWUP@src/text/rows.ts:3",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "docs/guide/cli.data.ts",
-        "line": 167
+        "file": "packages/window/src/text/rows.ts",
+        "line": 3
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/window"
+    },
+    {
+      "id": "packages/window/REGEX_BLOWUP@src/text/rows.ts:54",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/window/src/text/rows.ts",
+        "line": 54
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/window"
+    },
+    {
+      "id": "packages/till/REGEX_BLOWUP@src/notes.ts:15",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/till/src/notes.ts",
+        "line": 15
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/till"
+    },
+    {
+      "id": "packages/till/REGEX_BLOWUP@src/notes.ts:56",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/till/src/notes.ts",
+        "line": 56
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/till"
+    },
+    {
+      "id": "packages/till/REGEX_BLOWUP@src/notes.ts:66",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/till/src/notes.ts",
+        "line": 66
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/till"
+    },
+    {
+      "id": "packages/till/REGEX_BLOWUP@src/notes.ts:75",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/till/src/notes.ts",
+        "line": 75
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/till"
+    },
+    {
+      "id": "packages/till/REGEX_BLOWUP@src/parts/plans.ts:23",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/till/src/parts/plans.ts",
+        "line": 23
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/till"
+    },
+    {
+      "id": "packages/till/REGEX_BLOWUP@src/parts/plans.ts:23",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/till/src/parts/plans.ts",
+        "line": 23
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/till"
+    },
+    {
+      "id": "packages/sugar/REGEX_BLOWUP@src/notes.ts:3",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/sugar/src/notes.ts",
+        "line": 3
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/sugar"
+    },
+    {
+      "id": "packages/sugar/REGEX_BLOWUP@src/parts/plans.ts:28",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/sugar/src/parts/plans.ts",
+        "line": 28
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/sugar"
+    },
+    {
+      "id": "packages/scales/REGEX_BLOWUP@src/notes.ts:12",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/scales/src/notes.ts",
+        "line": 12
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/scales"
+    },
+    {
+      "id": "packages/scales/REGEX_BLOWUP@src/notes.ts:70",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/scales/src/notes.ts",
+        "line": 70
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/scales"
+    },
+    {
+      "id": "packages/scales/REGEX_BLOWUP@src/notes.ts:129",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/scales/src/notes.ts",
+        "line": 129
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/scales"
+    },
+    {
+      "id": "packages/calendar/REGEX_BLOWUP@src/notes.ts:16",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/calendar/src/notes.ts",
+        "line": 16
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/calendar"
+    },
+    {
+      "id": "packages/staff/REGEX_BLOWUP@src/notes.ts:3",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/staff/src/notes.ts",
+        "line": 3
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/staff"
+    },
+    {
+      "id": "packages/staff/REGEX_BLOWUP@src/parts/plans.ts:6",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/staff/src/parts/plans.ts",
+        "line": 6
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/staff"
+    },
+    {
+      "id": "packages/staff/REGEX_BLOWUP@src/parts/plans.ts:20",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/staff/src/parts/plans.ts",
+        "line": 20
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/staff"
+    },
+    {
+      "id": "packages/staff/REGEX_BLOWUP@src/parts/plans.ts:34",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/staff/src/parts/plans.ts",
+        "line": 34
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/staff"
+    },
+    {
+      "id": "packages/staff/REGEX_BLOWUP@src/text/rows.ts:24",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/staff/src/text/rows.ts",
+        "line": 24
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/staff"
+    },
+    {
+      "id": "docs/REGEX_BLOWUP@src/notes.ts:13",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "docs/src/notes.ts",
+        "line": 13
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
       "package": "docs"
     },
     {
-      "id": "docs/REGEX_BLOWUP@packages/[pkg].paths.ts:40",
+      "id": "docs/REGEX_BLOWUP@src/parts/plans.ts:11",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "docs/packages/[pkg].paths.ts",
-        "line": 40
+        "file": "docs/src/parts/plans.ts",
+        "line": 11
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
       "package": "docs"
     },
     {
-      "id": "docs/REGEX_BLOWUP@packages/[pkg].paths.ts:44",
+      "id": "docs/REGEX_BLOWUP@src/text/rows.ts:17",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "docs/packages/[pkg].paths.ts",
-        "line": 44
+        "file": "docs/src/text/rows.ts",
+        "line": 17
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
       "package": "docs"
     },
     {
-      "id": "docs/REGEX_BLOWUP@packages/[pkg].paths.ts:48",
+      "id": "docs/REGEX_BLOWUP@lib/labels.ts:29",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "docs/packages/[pkg].paths.ts",
-        "line": 48
+        "file": "docs/lib/labels.ts",
+        "line": 29
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
       "package": "docs"
     },
     {
-      "id": "docs/REGEX_BLOWUP@packages/[pkg].paths.ts:79",
+      "id": "scripts/open-day/REGEX_BLOWUP@src/notes.ts:28",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "docs/packages/[pkg].paths.ts",
-        "line": 79
+        "file": "scripts/open-day/src/notes.ts",
+        "line": 28
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "docs"
+      "package": "scripts/open-day"
     },
     {
-      "id": "docs/REGEX_BLOWUP@packages/[pkg].paths.ts:114",
+      "id": "scripts/open-day/REGEX_BLOWUP@src/notes.ts:46",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "docs/packages/[pkg].paths.ts",
-        "line": 114
+        "file": "scripts/open-day/src/notes.ts",
+        "line": 46
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "docs"
+      "package": "scripts/open-day"
     },
     {
-      "id": "docs/REGEX_BLOWUP@packages/[pkg].paths.ts:114",
+      "id": "scripts/open-day/REGEX_BLOWUP@src/notes.ts:57",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "docs/packages/[pkg].paths.ts",
-        "line": 114
+        "file": "scripts/open-day/src/notes.ts",
+        "line": 57
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "docs"
-    },
-    {
-      "id": "scripts/e2e/REGEX_BLOWUP@e2e-utils.ts:159",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "scripts/e2e/e2e-utils.ts",
-        "line": 159
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "scripts/e2e"
+      "package": "scripts/open-day"
     }
   ],
   "findings": [],
@@ -1437,103 +1437,105 @@
     "seed": 1,
     "budgetMs": 60000,
     "iterationsPerTarget": null,
-    "elapsedMs": 265330,
+    "elapsedMs": 303061,
     "functions": 14,
-    "calls": 6390692,
+    "calls": 454886,
     "hits": 1,
     "proven": 0,
     "dropped": [
       {
         "kind": "slow",
-        "target": "packages/config/utils.globMatch",
-        "iteration": 87771,
+        "target": "packages/oven/heat.countBeds",
+        "iteration": 739,
         "reason": "the minimisation budget (at most 30 s) ran out before its regex share was measured"
       }
     ],
     "targets": [
       {
-        "name": "packages/config/utils.globMatch",
-        "iterations": 625089,
+        "name": "packages/oven/heat.countBeds",
+        "iterations": 3814,
+        "stoppedBy": "iterations",
+        "found": [
+          "slow"
+        ]
+      },
+      {
+        "name": "packages/oven/heat.drawBeds",
+        "iterations": 25383,
         "stoppedBy": "time",
         "found": [
           "slow"
         ]
       },
       {
-        "name": "packages/errors/ExitError",
-        "iterations": 460823,
-        "stoppedBy": "time",
-        "found": []
-      },
-      {
-        "name": "packages/errors/GitError",
-        "iterations": 485424,
-        "stoppedBy": "time",
-        "found": []
-      },
-      {
-        "name": "packages/errors/InternalError",
-        "iterations": 470493,
-        "stoppedBy": "time",
-        "found": []
-      },
-      {
-        "name": "packages/errors/PreEnterButInPreModeError",
-        "iterations": 330656,
-        "stoppedBy": "time",
-        "found": []
-      },
-      {
-        "name": "packages/errors/PreExitButNotInPreModeError",
-        "iterations": 539165,
-        "stoppedBy": "time",
-        "found": []
-      },
-      {
-        "name": "packages/should-skip-package/shouldSkipPackage",
-        "iterations": 1000000,
+        "name": "packages/timer/countBeds",
+        "iterations": 66097,
         "stoppedBy": "iterations",
         "found": []
       },
       {
-        "name": "packages/assemble-release-plan/test-utils.FakeFullState",
-        "iterations": 1000000,
+        "name": "packages/timer/drawBeds",
+        "iterations": 72154,
+        "stoppedBy": "time",
+        "found": []
+      },
+      {
+        "name": "packages/timer/findBeds",
+        "iterations": 29479,
+        "stoppedBy": "time",
+        "found": []
+      },
+      {
+        "name": "packages/shelf/countBeds",
+        "iterations": 33465,
+        "stoppedBy": "time",
+        "found": []
+      },
+      {
+        "name": "packages/receipt/total.countBeds",
+        "iterations": 21419,
         "stoppedBy": "iterations",
         "found": []
       },
       {
-        "name": "packages/apply-release-plan/edit-json.editJson",
-        "iterations": 185276,
+        "name": "packages/receipt/total.drawBeds",
+        "iterations": 32130,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/apply-release-plan/get-changelog-entry.generateMarkdownForVersionType",
-        "iterations": 198652,
+        "name": "packages/receipt/total.findBeds",
+        "iterations": 76779,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/apply-release-plan/get-changelog-entry.getChangelogEntry",
-        "iterations": 215768,
+        "name": "packages/window/light.countBeds",
+        "iterations": 11909,
+        "stoppedBy": "iterations",
+        "found": []
+      },
+      {
+        "name": "packages/window/light.drawBeds",
+        "iterations": 33763,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/apply-release-plan/utils.capitalize",
-        "iterations": 290691,
+        "name": "packages/window/light.findBeds",
+        "iterations": 7187,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/apply-release-plan/utils.shouldUpdateDependencyBasedOnConfig",
-        "iterations": 294748,
+        "name": "packages/window/light.foldBeds",
+        "iterations": 38168,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/apply-release-plan/version-package.getDependencyVersionEdits",
-        "iterations": 293907,
+        "name": "packages/window/light.listBeds",
+        "iterations": 3139,
         "stoppedBy": "time",
         "found": []
       }
@@ -1542,35 +1544,35 @@
   },
   "unproven": [],
   "timings": {
-    "probesMs": 19475,
-    "fuzzMs": 265330,
-    "totalMs": 286259
+    "probesMs": 26003,
+    "fuzzMs": 303061,
+    "totalMs": 330380
   },
   "untested": [
     {
       "language": "javascript",
       "reason": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 0 class(es) and 0 function(s) were tried.",
-      "package": "packages/types"
+      "package": "packages/recipes"
     },
     {
       "language": "javascript",
-      "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported from /w/src/index.ts)",
-      "package": "packages/git"
+      "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' imported from /w/src/index.ts)",
+      "package": "packages/dough"
     },
     {
       "language": "javascript",
-      "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-graph.ts); src/get-dependency-graph.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-graph.ts)",
-      "package": "packages/get-dependents-graph"
+      "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts); src/queue.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts)",
+      "package": "packages/orders"
     },
     {
       "language": "javascript",
-      "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported from /w/src/index.ts)",
-      "package": "packages/pre"
+      "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' imported from /w/src/index.ts)",
+      "package": "packages/delivery"
     },
     {
       "language": "javascript",
-      "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/git/dist/index.mjs' imported from /w/src/index.ts)",
-      "package": "packages/read"
+      "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/dough/dist/index.mjs' imported from /w/src/index.ts)",
+      "package": "packages/menu"
     }
   ],
   "workspaceScan": {
@@ -1586,27 +1588,27 @@
     "scanned": 10,
     "exercised": 5,
     "notTested": [
-      "packages/types",
-      "packages/git",
-      "packages/get-dependents-graph",
-      "packages/pre",
-      "packages/read"
+      "packages/recipes",
+      "packages/dough",
+      "packages/orders",
+      "packages/delivery",
+      "packages/menu"
     ],
     "overCap": [
-      "packages/changelog-git",
-      "packages/cli",
-      "packages/get-github-info",
-      "packages/parse",
-      "packages/write",
-      "packages/changelog-github",
-      "packages/get-release-plan",
-      "packages/get-version-range-type",
-      "packages/logger",
-      "packages/release-utils",
-      "scripts/test-utils",
+      "packages/flour",
+      "packages/till",
+      "packages/sugar",
+      "packages/scales",
+      "packages/invoices",
+      "packages/calendar",
+      "packages/loyalty",
+      "packages/allergens",
+      "packages/bell",
+      "packages/staff",
+      "scripts/test-ovens",
       "docs",
-      "packages/color",
-      "scripts/e2e"
+      "packages/boxes",
+      "scripts/open-day"
     ],
     "root": {
       "scanned": false,
@@ -1616,8 +1618,8 @@
   },
   "packages": [
     {
-      "path": "packages/types",
-      "name": "@changesets/types",
+      "path": "packages/recipes",
+      "name": "@example-bakery/recipes",
       "scope": "full",
       "languages": [
         "javascript"
@@ -1639,7 +1641,7 @@
         "seed": 1,
         "budgetMs": 60000,
         "iterationsPerTarget": null,
-        "elapsedMs": 467,
+        "elapsedMs": 102,
         "functions": 0,
         "calls": 0,
         "hits": 0,
@@ -1654,8 +1656,8 @@
           "failed": [],
           "overCap": 0,
           "cap": 32,
-          "filesLoaded": 1,
-          "node": "v22.23.5"
+          "filesLoaded": 2,
+          "node": "v22.22.0"
         }
       },
       "untested": [
@@ -1665,13 +1667,13 @@
         }
       ],
       "timings": {
-        "probesMs": 1403,
-        "fuzzMs": 467
+        "probesMs": 1816,
+        "fuzzMs": 102
       }
     },
     {
-      "path": "packages/config",
-      "name": "@changesets/config",
+      "path": "packages/oven",
+      "name": "@example-bakery/oven",
       "scope": "full",
       "languages": [
         "javascript"
@@ -1679,14 +1681,13 @@
       "exercised": true,
       "installed": true,
       "linked": [
-        "packages/get-dependents-graph",
-        "packages/should-skip-package",
-        "packages/types"
+        "packages/timer",
+        "packages/recipes"
       ],
       "summary": {
-        "attempted": 7,
+        "attempted": 8,
         "proven": 0,
-        "clean": 2,
+        "clean": 3,
         "abstained": 5,
         "timedOut": 0,
         "crashed": 0,
@@ -1698,23 +1699,31 @@
         "seed": 1,
         "budgetMs": 60000,
         "iterationsPerTarget": null,
-        "elapsedMs": 90200,
-        "functions": 1,
-        "calls": 625089,
+        "elapsedMs": 60693,
+        "functions": 2,
+        "calls": 29197,
         "hits": 1,
         "proven": 0,
         "dropped": [
           {
             "kind": "slow",
-            "target": "utils.globMatch",
-            "iteration": 87771,
+            "target": "heat.countBeds",
+            "iteration": 739,
             "reason": "the minimisation budget (at most 30 s) ran out before its regex share was measured"
           }
         ],
         "targets": [
           {
-            "name": "utils.globMatch",
-            "iterations": 625089,
+            "name": "heat.countBeds",
+            "iterations": 3814,
+            "stoppedBy": "iterations",
+            "found": [
+              "slow"
+            ]
+          },
+          {
+            "name": "heat.drawBeds",
+            "iterations": 25383,
             "stoppedBy": "time",
             "found": [
               "slow"
@@ -1724,44 +1733,36 @@
         "reach": {
           "from": "modules",
           "imported": [
-            "src/utils.ts"
+            "src/heat.ts"
           ],
           "failed": [
             {
               "module": "src/index.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find package 'valibot' imported from /w/src/parse.ts"
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find package 'example-thermometer' imported from /w/src/door.ts"
             },
             {
-              "module": "src/config.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find package 'valibot' imported from /w/src/config.ts"
+              "module": "src/door.ts",
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find package 'example-thermometer' imported from /w/src/door.ts"
             },
             {
-              "module": "src/defaults.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find package 'valibot' imported from /w/src/defaults.ts"
-            },
-            {
-              "module": "src/parse.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find package 'valibot' imported from /w/src/parse.ts"
-            },
-            {
-              "module": "src/rules.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/get-dependents-graph/dist/index.mjs' imported from /w/src/rules.ts"
+              "module": "src/light.ts",
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' imported from /w/src/light.ts"
             }
           ],
           "overCap": 0,
           "cap": 32,
-          "filesLoaded": 7,
-          "node": "v22.23.5"
+          "filesLoaded": 9,
+          "node": "v22.22.0"
         }
       },
       "timings": {
-        "probesMs": 3038,
-        "fuzzMs": 90200
+        "probesMs": 3500,
+        "fuzzMs": 60693
       }
     },
     {
-      "path": "packages/errors",
-      "name": "@changesets/errors",
+      "path": "packages/timer",
+      "name": "@example-bakery/timer",
       "scope": "full",
       "languages": [
         "javascript"
@@ -1783,162 +1784,30 @@
         "seed": 1,
         "budgetMs": 60000,
         "iterationsPerTarget": null,
-        "elapsedMs": 60146,
-        "functions": 5,
-        "calls": 2286561,
+        "elapsedMs": 60181,
+        "functions": 3,
+        "calls": 167730,
         "hits": 0,
         "proven": 0,
         "dropped": [],
         "targets": [
           {
-            "name": "ExitError",
-            "iterations": 460823,
-            "stoppedBy": "time",
-            "found": []
-          },
-          {
-            "name": "GitError",
-            "iterations": 485424,
-            "stoppedBy": "time",
-            "found": []
-          },
-          {
-            "name": "InternalError",
-            "iterations": 470493,
-            "stoppedBy": "time",
-            "found": []
-          },
-          {
-            "name": "PreEnterButInPreModeError",
-            "iterations": 330656,
-            "stoppedBy": "time",
-            "found": []
-          },
-          {
-            "name": "PreExitButNotInPreModeError",
-            "iterations": 539165,
-            "stoppedBy": "time",
-            "found": []
-          }
-        ],
-        "reach": {
-          "from": "entry",
-          "imported": [
-            "src/index.ts"
-          ],
-          "failed": [],
-          "overCap": 0,
-          "cap": 32,
-          "filesLoaded": 1,
-          "node": "v22.23.5"
-        }
-      },
-      "timings": {
-        "probesMs": 825,
-        "fuzzMs": 60146
-      }
-    },
-    {
-      "path": "packages/git",
-      "name": "@changesets/git",
-      "scope": "full",
-      "languages": [
-        "javascript"
-      ],
-      "exercised": false,
-      "installed": true,
-      "linked": [
-        "packages/errors",
-        "packages/types"
-      ],
-      "summary": {
-        "attempted": 10,
-        "proven": 0,
-        "clean": 4,
-        "abstained": 6,
-        "timedOut": 0,
-        "crashed": 0,
-        "notRun": 0
-      },
-      "findings": [],
-      "fuzz": {
-        "fuzzer": "credda-seeded-fuzzer 2",
-        "seed": 1,
-        "budgetMs": 60000,
-        "iterationsPerTarget": null,
-        "elapsedMs": 211,
-        "functions": 0,
-        "calls": 0,
-        "hits": 0,
-        "proven": 0,
-        "dropped": [],
-        "targets": [],
-        "note": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported from /w/src/index.ts)",
-        "reach": {
-          "from": "modules",
-          "imported": [],
-          "failed": [
-            {
-              "module": "src/index.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported from /w/src/index.ts"
-            }
-          ],
-          "overCap": 0,
-          "cap": 32,
-          "filesLoaded": 1,
-          "node": "v22.23.5"
-        }
-      },
-      "untested": [
-        {
-          "language": "javascript",
-          "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported from /w/src/index.ts)"
-        }
-      ],
-      "timings": {
-        "probesMs": 2072,
-        "fuzzMs": 211
-      }
-    },
-    {
-      "path": "packages/should-skip-package",
-      "name": "@changesets/should-skip-package",
-      "scope": "full",
-      "languages": [
-        "javascript"
-      ],
-      "exercised": true,
-      "installed": true,
-      "linked": [
-        "packages/types"
-      ],
-      "summary": {
-        "attempted": 6,
-        "proven": 0,
-        "clean": 1,
-        "abstained": 5,
-        "timedOut": 0,
-        "crashed": 0,
-        "notRun": 0
-      },
-      "findings": [],
-      "fuzz": {
-        "fuzzer": "credda-seeded-fuzzer 2",
-        "seed": 1,
-        "budgetMs": 60000,
-        "iterationsPerTarget": null,
-        "elapsedMs": 27104,
-        "functions": 1,
-        "calls": 1000000,
-        "hits": 0,
-        "proven": 0,
-        "dropped": [],
-        "targets": [
-          {
-            "name": "shouldSkipPackage",
-            "iterations": 1000000,
+            "name": "countBeds",
+            "iterations": 66097,
             "stoppedBy": "iterations",
             "found": []
+          },
+          {
+            "name": "drawBeds",
+            "iterations": 72154,
+            "stoppedBy": "time",
+            "found": []
+          },
+          {
+            "name": "findBeds",
+            "iterations": 29479,
+            "stoppedBy": "time",
+            "found": []
           }
         ],
         "reach": {
@@ -1949,18 +1818,18 @@
           "failed": [],
           "overCap": 0,
           "cap": 32,
-          "filesLoaded": 1,
-          "node": "v22.23.5"
+          "filesLoaded": 5,
+          "node": "v22.22.0"
         }
       },
       "timings": {
-        "probesMs": 878,
-        "fuzzMs": 27104
+        "probesMs": 5398,
+        "fuzzMs": 60181
       }
     },
     {
-      "path": "packages/get-dependents-graph",
-      "name": "@changesets/get-dependents-graph",
+      "path": "packages/dough",
+      "name": "@example-bakery/dough",
       "scope": "full",
       "languages": [
         "javascript"
@@ -1968,137 +1837,8 @@
       "exercised": false,
       "installed": true,
       "linked": [
-        "packages/types"
-      ],
-      "summary": {
-        "attempted": 8,
-        "proven": 0,
-        "clean": 2,
-        "abstained": 6,
-        "timedOut": 0,
-        "crashed": 0,
-        "notRun": 0
-      },
-      "findings": [],
-      "fuzz": {
-        "fuzzer": "credda-seeded-fuzzer 2",
-        "seed": 1,
-        "budgetMs": 60000,
-        "iterationsPerTarget": null,
-        "elapsedMs": 187,
-        "functions": 0,
-        "calls": 0,
-        "hits": 0,
-        "proven": 0,
-        "dropped": [],
-        "targets": [],
-        "note": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-graph.ts); src/get-dependency-graph.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-graph.ts)",
-        "reach": {
-          "from": "modules",
-          "imported": [],
-          "failed": [
-            {
-              "module": "src/index.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-graph.ts"
-            },
-            {
-              "module": "src/get-dependency-graph.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-graph.ts"
-            }
-          ],
-          "overCap": 0,
-          "cap": 32,
-          "filesLoaded": 2,
-          "node": "v22.23.5"
-        }
-      },
-      "untested": [
-        {
-          "language": "javascript",
-          "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-graph.ts); src/get-dependency-graph.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@changesets/color' imported from /w/src/get-dependency-graph.ts)"
-        }
-      ],
-      "timings": {
-        "probesMs": 1173,
-        "fuzzMs": 187
-      }
-    },
-    {
-      "path": "packages/pre",
-      "name": "@changesets/pre",
-      "scope": "full",
-      "languages": [
-        "javascript"
-      ],
-      "exercised": false,
-      "installed": true,
-      "linked": [
-        "packages/errors",
-        "packages/types"
-      ],
-      "summary": {
-        "attempted": 6,
-        "proven": 0,
-        "clean": 0,
-        "abstained": 6,
-        "timedOut": 0,
-        "crashed": 0,
-        "notRun": 0
-      },
-      "findings": [],
-      "fuzz": {
-        "fuzzer": "credda-seeded-fuzzer 2",
-        "seed": 1,
-        "budgetMs": 60000,
-        "iterationsPerTarget": null,
-        "elapsedMs": 237,
-        "functions": 0,
-        "calls": 0,
-        "hits": 0,
-        "proven": 0,
-        "dropped": [],
-        "targets": [],
-        "note": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported from /w/src/index.ts)",
-        "reach": {
-          "from": "modules",
-          "imported": [],
-          "failed": [
-            {
-              "module": "src/index.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported from /w/src/index.ts"
-            }
-          ],
-          "overCap": 0,
-          "cap": 32,
-          "filesLoaded": 1,
-          "node": "v22.23.5"
-        }
-      },
-      "untested": [
-        {
-          "language": "javascript",
-          "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported from /w/src/index.ts)"
-        }
-      ],
-      "timings": {
-        "probesMs": 2037,
-        "fuzzMs": 237
-      }
-    },
-    {
-      "path": "packages/read",
-      "name": "@changesets/read",
-      "scope": "full",
-      "languages": [
-        "javascript"
-      ],
-      "exercised": false,
-      "installed": true,
-      "linked": [
-        "packages/errors",
-        "packages/git",
-        "packages/parse",
-        "packages/types"
+        "packages/timer",
+        "packages/recipes"
       ],
       "summary": {
         "attempted": 9,
@@ -2115,236 +1855,461 @@
         "seed": 1,
         "budgetMs": 60000,
         "iterationsPerTarget": null,
-        "elapsedMs": 220,
+        "elapsedMs": 213,
         "functions": 0,
         "calls": 0,
         "hits": 0,
         "proven": 0,
         "dropped": [],
         "targets": [],
-        "note": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/git/dist/index.mjs' imported from /w/src/index.ts)",
+        "note": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' imported from /w/src/index.ts)",
         "reach": {
           "from": "modules",
           "imported": [],
           "failed": [
             {
               "module": "src/index.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/git/dist/index.mjs' imported from /w/src/index.ts"
-            }
-          ],
-          "overCap": 0,
-          "cap": 32,
-          "filesLoaded": 1,
-          "node": "v22.23.5"
-        }
-      },
-      "untested": [
-        {
-          "language": "javascript",
-          "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/git/dist/index.mjs' imported from /w/src/index.ts)"
-        }
-      ],
-      "timings": {
-        "probesMs": 2351,
-        "fuzzMs": 220
-      }
-    },
-    {
-      "path": "packages/assemble-release-plan",
-      "name": "@changesets/assemble-release-plan",
-      "scope": "full",
-      "languages": [
-        "javascript"
-      ],
-      "exercised": true,
-      "installed": true,
-      "linked": [
-        "packages/errors",
-        "packages/get-dependents-graph",
-        "packages/should-skip-package",
-        "packages/types"
-      ],
-      "summary": {
-        "attempted": 12,
-        "proven": 0,
-        "clean": 7,
-        "abstained": 5,
-        "timedOut": 0,
-        "crashed": 0,
-        "notRun": 0
-      },
-      "findings": [],
-      "fuzz": {
-        "fuzzer": "credda-seeded-fuzzer 2",
-        "seed": 1,
-        "budgetMs": 60000,
-        "iterationsPerTarget": null,
-        "elapsedMs": 26390,
-        "functions": 1,
-        "calls": 1000000,
-        "hits": 0,
-        "proven": 0,
-        "dropped": [],
-        "targets": [
-          {
-            "name": "test-utils.FakeFullState",
-            "iterations": 1000000,
-            "stoppedBy": "iterations",
-            "found": []
-          }
-        ],
-        "reach": {
-          "from": "modules",
-          "imported": [
-            "src/test-utils.ts",
-            "src/types.ts"
-          ],
-          "failed": [
-            {
-              "module": "src/index.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported from /w/src/index.ts"
-            },
-            {
-              "module": "src/apply-links.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported from /w/src/utils.ts"
-            },
-            {
-              "module": "src/determine-dependents.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/should-skip-package/dist/index.mjs' imported from /w/src/determine-dependents.ts"
-            },
-            {
-              "module": "src/flatten-releases.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/should-skip-package/dist/index.mjs' imported from /w/src/flatten-releases.ts"
-            },
-            {
-              "module": "src/increment.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported from /w/src/utils.ts"
-            },
-            {
-              "module": "src/match-fixed-constraint.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/should-skip-package/dist/index.mjs' imported from /w/src/match-fixed-constraint.ts"
-            },
-            {
-              "module": "src/utils.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/errors/dist/index.mjs' imported from /w/src/utils.ts"
-            }
-          ],
-          "overCap": 0,
-          "cap": 32,
-          "filesLoaded": 9,
-          "node": "v22.23.5"
-        }
-      },
-      "timings": {
-        "probesMs": 1442,
-        "fuzzMs": 26390
-      }
-    },
-    {
-      "path": "packages/apply-release-plan",
-      "name": "@changesets/apply-release-plan",
-      "scope": "full",
-      "languages": [
-        "javascript"
-      ],
-      "exercised": true,
-      "installed": true,
-      "linked": [
-        "packages/config",
-        "packages/errors",
-        "packages/get-dependents-graph",
-        "packages/git",
-        "packages/should-skip-package",
-        "packages/types"
-      ],
-      "summary": {
-        "attempted": 11,
-        "proven": 0,
-        "clean": 6,
-        "abstained": 5,
-        "timedOut": 0,
-        "crashed": 0,
-        "notRun": 0
-      },
-      "findings": [],
-      "fuzz": {
-        "fuzzer": "credda-seeded-fuzzer 2",
-        "seed": 1,
-        "budgetMs": 60000,
-        "iterationsPerTarget": null,
-        "elapsedMs": 60168,
-        "functions": 6,
-        "calls": 1479042,
-        "hits": 0,
-        "proven": 0,
-        "dropped": [],
-        "targets": [
-          {
-            "name": "edit-json.editJson",
-            "iterations": 185276,
-            "stoppedBy": "time",
-            "found": []
-          },
-          {
-            "name": "get-changelog-entry.generateMarkdownForVersionType",
-            "iterations": 198652,
-            "stoppedBy": "time",
-            "found": []
-          },
-          {
-            "name": "get-changelog-entry.getChangelogEntry",
-            "iterations": 215768,
-            "stoppedBy": "time",
-            "found": []
-          },
-          {
-            "name": "utils.capitalize",
-            "iterations": 290691,
-            "stoppedBy": "time",
-            "found": []
-          },
-          {
-            "name": "utils.shouldUpdateDependencyBasedOnConfig",
-            "iterations": 294748,
-            "stoppedBy": "time",
-            "found": []
-          },
-          {
-            "name": "version-package.getDependencyVersionEdits",
-            "iterations": 293907,
-            "stoppedBy": "time",
-            "found": []
-          }
-        ],
-        "reach": {
-          "from": "modules",
-          "imported": [
-            "src/edit-json.ts",
-            "src/get-changelog-entry.ts",
-            "src/test-utils/failing-functions.ts",
-            "src/utils.ts",
-            "src/version-package.ts"
-          ],
-          "failed": [
-            {
-              "module": "src/index.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@changesets/config/dist/index.mjs' imported from /w/src/index.ts"
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' imported from /w/src/index.ts"
             }
           ],
           "overCap": 0,
           "cap": 32,
           "filesLoaded": 6,
-          "node": "v22.23.5"
+          "node": "v22.22.0"
+        }
+      },
+      "untested": [
+        {
+          "language": "javascript",
+          "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' imported from /w/src/index.ts)"
+        }
+      ],
+      "timings": {
+        "probesMs": 3638,
+        "fuzzMs": 213
+      }
+    },
+    {
+      "path": "packages/shelf",
+      "name": "@example-bakery/shelf",
+      "scope": "full",
+      "languages": [
+        "javascript"
+      ],
+      "exercised": true,
+      "installed": true,
+      "linked": [
+        "packages/recipes"
+      ],
+      "summary": {
+        "attempted": 6,
+        "proven": 0,
+        "clean": 1,
+        "abstained": 5,
+        "timedOut": 0,
+        "crashed": 0,
+        "notRun": 0
+      },
+      "findings": [],
+      "fuzz": {
+        "fuzzer": "credda-seeded-fuzzer 2",
+        "seed": 1,
+        "budgetMs": 60000,
+        "iterationsPerTarget": null,
+        "elapsedMs": 60680,
+        "functions": 1,
+        "calls": 33465,
+        "hits": 0,
+        "proven": 0,
+        "dropped": [],
+        "targets": [
+          {
+            "name": "countBeds",
+            "iterations": 33465,
+            "stoppedBy": "time",
+            "found": []
+          }
+        ],
+        "reach": {
+          "from": "entry",
+          "imported": [
+            "src/index.ts"
+          ],
+          "failed": [],
+          "overCap": 0,
+          "cap": 32,
+          "filesLoaded": 8,
+          "node": "v22.22.0"
         }
       },
       "timings": {
-        "probesMs": 2812,
-        "fuzzMs": 60168
+        "probesMs": 3890,
+        "fuzzMs": 60680
+      }
+    },
+    {
+      "path": "packages/orders",
+      "name": "@example-bakery/orders",
+      "scope": "full",
+      "languages": [
+        "javascript"
+      ],
+      "exercised": false,
+      "installed": true,
+      "linked": [
+        "packages/recipes"
+      ],
+      "summary": {
+        "attempted": 10,
+        "proven": 0,
+        "clean": 4,
+        "abstained": 6,
+        "timedOut": 0,
+        "crashed": 0,
+        "notRun": 0
+      },
+      "findings": [],
+      "fuzz": {
+        "fuzzer": "credda-seeded-fuzzer 2",
+        "seed": 1,
+        "budgetMs": 60000,
+        "iterationsPerTarget": null,
+        "elapsedMs": 251,
+        "functions": 0,
+        "calls": 0,
+        "hits": 0,
+        "proven": 0,
+        "dropped": [],
+        "targets": [],
+        "note": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts); src/queue.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts)",
+        "reach": {
+          "from": "modules",
+          "imported": [],
+          "failed": [
+            {
+              "module": "src/index.ts",
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts"
+            },
+            {
+              "module": "src/queue.ts",
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts"
+            }
+          ],
+          "overCap": 0,
+          "cap": 32,
+          "filesLoaded": 9,
+          "node": "v22.22.0"
+        }
+      },
+      "untested": [
+        {
+          "language": "javascript",
+          "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts); src/queue.ts (ERR_MODULE_NOT_FOUND: Cannot find package '@example-bakery/bell' imported from /w/src/queue.ts)"
+        }
+      ],
+      "timings": {
+        "probesMs": 1578,
+        "fuzzMs": 251
+      }
+    },
+    {
+      "path": "packages/delivery",
+      "name": "@example-bakery/delivery",
+      "scope": "full",
+      "languages": [
+        "javascript"
+      ],
+      "exercised": false,
+      "installed": true,
+      "linked": [
+        "packages/timer",
+        "packages/recipes"
+      ],
+      "summary": {
+        "attempted": 6,
+        "proven": 0,
+        "clean": 0,
+        "abstained": 6,
+        "timedOut": 0,
+        "crashed": 0,
+        "notRun": 0
+      },
+      "findings": [],
+      "fuzz": {
+        "fuzzer": "credda-seeded-fuzzer 2",
+        "seed": 1,
+        "budgetMs": 60000,
+        "iterationsPerTarget": null,
+        "elapsedMs": 161,
+        "functions": 0,
+        "calls": 0,
+        "hits": 0,
+        "proven": 0,
+        "dropped": [],
+        "targets": [],
+        "note": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' imported from /w/src/index.ts)",
+        "reach": {
+          "from": "modules",
+          "imported": [],
+          "failed": [
+            {
+              "module": "src/index.ts",
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' imported from /w/src/index.ts"
+            }
+          ],
+          "overCap": 0,
+          "cap": 32,
+          "filesLoaded": 2,
+          "node": "v22.22.0"
+        }
+      },
+      "untested": [
+        {
+          "language": "javascript",
+          "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/timer/dist/index.mjs' imported from /w/src/index.ts)"
+        }
+      ],
+      "timings": {
+        "probesMs": 2525,
+        "fuzzMs": 161
+      }
+    },
+    {
+      "path": "packages/menu",
+      "name": "@example-bakery/menu",
+      "scope": "full",
+      "languages": [
+        "javascript"
+      ],
+      "exercised": false,
+      "installed": true,
+      "linked": [
+        "packages/dough",
+        "packages/recipes"
+      ],
+      "summary": {
+        "attempted": 7,
+        "proven": 0,
+        "clean": 1,
+        "abstained": 6,
+        "timedOut": 0,
+        "crashed": 0,
+        "notRun": 0
+      },
+      "findings": [],
+      "fuzz": {
+        "fuzzer": "credda-seeded-fuzzer 2",
+        "seed": 1,
+        "budgetMs": 60000,
+        "iterationsPerTarget": null,
+        "elapsedMs": 186,
+        "functions": 0,
+        "calls": 0,
+        "hits": 0,
+        "proven": 0,
+        "dropped": [],
+        "targets": [],
+        "note": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/dough/dist/index.mjs' imported from /w/src/index.ts)",
+        "reach": {
+          "from": "modules",
+          "imported": [],
+          "failed": [
+            {
+              "module": "src/index.ts",
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/dough/dist/index.mjs' imported from /w/src/index.ts"
+            }
+          ],
+          "overCap": 0,
+          "cap": 32,
+          "filesLoaded": 6,
+          "node": "v22.22.0"
+        }
+      },
+      "untested": [
+        {
+          "language": "javascript",
+          "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/dough/dist/index.mjs' imported from /w/src/index.ts)"
+        }
+      ],
+      "timings": {
+        "probesMs": 7171,
+        "fuzzMs": 186
+      }
+    },
+    {
+      "path": "packages/receipt",
+      "name": "@example-bakery/receipt",
+      "scope": "full",
+      "languages": [
+        "javascript"
+      ],
+      "exercised": true,
+      "installed": true,
+      "linked": [
+        "packages/orders",
+        "packages/shelf",
+        "packages/recipes"
+      ],
+      "summary": {
+        "attempted": 13,
+        "proven": 0,
+        "clean": 8,
+        "abstained": 5,
+        "timedOut": 0,
+        "crashed": 0,
+        "notRun": 0
+      },
+      "findings": [],
+      "fuzz": {
+        "fuzzer": "credda-seeded-fuzzer 2",
+        "seed": 1,
+        "budgetMs": 60000,
+        "iterationsPerTarget": null,
+        "elapsedMs": 60549,
+        "functions": 3,
+        "calls": 130328,
+        "hits": 0,
+        "proven": 0,
+        "dropped": [],
+        "targets": [
+          {
+            "name": "total.countBeds",
+            "iterations": 21419,
+            "stoppedBy": "iterations",
+            "found": []
+          },
+          {
+            "name": "total.drawBeds",
+            "iterations": 32130,
+            "stoppedBy": "time",
+            "found": []
+          },
+          {
+            "name": "total.findBeds",
+            "iterations": 76779,
+            "stoppedBy": "time",
+            "found": []
+          }
+        ],
+        "reach": {
+          "from": "modules",
+          "imported": [
+            "src/total.ts",
+            "src/round.ts"
+          ],
+          "failed": [
+            {
+              "module": "src/index.ts",
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/shelf/dist/index.mjs' imported from /w/src/print.ts"
+            },
+            {
+              "module": "src/print.ts",
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/shelf/dist/index.mjs' imported from /w/src/print.ts"
+            }
+          ],
+          "overCap": 0,
+          "cap": 32,
+          "filesLoaded": 11,
+          "node": "v22.22.0"
+        }
+      },
+      "timings": {
+        "probesMs": 3976,
+        "fuzzMs": 60549
+      }
+    },
+    {
+      "path": "packages/window",
+      "name": "@example-bakery/window",
+      "scope": "full",
+      "languages": [
+        "javascript"
+      ],
+      "exercised": true,
+      "installed": true,
+      "linked": [
+        "packages/shelf",
+        "packages/recipes"
+      ],
+      "summary": {
+        "attempted": 10,
+        "proven": 0,
+        "clean": 5,
+        "abstained": 5,
+        "timedOut": 0,
+        "crashed": 0,
+        "notRun": 0
+      },
+      "findings": [],
+      "fuzz": {
+        "fuzzer": "credda-seeded-fuzzer 2",
+        "seed": 1,
+        "budgetMs": 60000,
+        "iterationsPerTarget": null,
+        "elapsedMs": 60045,
+        "functions": 5,
+        "calls": 94166,
+        "hits": 0,
+        "proven": 0,
+        "dropped": [],
+        "targets": [
+          {
+            "name": "light.countBeds",
+            "iterations": 11909,
+            "stoppedBy": "iterations",
+            "found": []
+          },
+          {
+            "name": "light.drawBeds",
+            "iterations": 33763,
+            "stoppedBy": "time",
+            "found": []
+          },
+          {
+            "name": "light.findBeds",
+            "iterations": 7187,
+            "stoppedBy": "time",
+            "found": []
+          },
+          {
+            "name": "light.foldBeds",
+            "iterations": 38168,
+            "stoppedBy": "time",
+            "found": []
+          },
+          {
+            "name": "light.listBeds",
+            "iterations": 3139,
+            "stoppedBy": "time",
+            "found": []
+          }
+        ],
+        "reach": {
+          "from": "modules",
+          "imported": [
+            "src/light.ts",
+            "src/glass.ts"
+          ],
+          "failed": [
+            {
+              "module": "src/index.ts",
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-bakery/shelf/dist/index.mjs' imported from /w/src/index.ts"
+            }
+          ],
+          "overCap": 0,
+          "cap": 32,
+          "filesLoaded": 8,
+          "node": "v22.22.0"
+        }
+      },
+      "timings": {
+        "probesMs": 7689,
+        "fuzzMs": 60045
       }
     },
     {
       "path": ".",
-      "name": "@changesets/repository",
+      "name": "@example-bakery/workspace",
       "scope": "regex-only",
       "scopeReason": "a workspace root with no code of its own: its package.json names no main, module, exports, bin or browser, and it has no Python manifest",
       "languages": [
@@ -2365,8 +2330,8 @@
       "findings": []
     },
     {
-      "path": "packages/changelog-git",
-      "name": "@changesets/changelog-git",
+      "path": "packages/flour",
+      "name": "@example-bakery/flour",
       "scope": "regex-only",
       "scopeReason": "over the cap of 10 packages",
       "languages": [
@@ -2387,8 +2352,8 @@
       "findings": []
     },
     {
-      "path": "packages/cli",
-      "name": "@changesets/cli",
+      "path": "packages/till",
+      "name": "@example-bakery/till",
       "scope": "regex-only",
       "scopeReason": "over the cap of 10 packages",
       "languages": [
@@ -2397,9 +2362,9 @@
       "exercised": false,
       "installed": null,
       "summary": {
-        "attempted": 8,
+        "attempted": 6,
         "proven": 0,
-        "clean": 8,
+        "clean": 6,
         "abstained": 0,
         "timedOut": 0,
         "crashed": 0,
@@ -2407,85 +2372,13 @@
       },
       "findings": [],
       "timings": {
-        "probesMs": 261,
+        "probesMs": 369,
         "fuzzMs": 0
       }
     },
     {
-      "path": "packages/get-github-info",
-      "name": "@changesets/get-github-info",
-      "scope": "regex-only",
-      "scopeReason": "over the cap of 10 packages",
-      "languages": [
-        "javascript"
-      ],
-      "exercised": false,
-      "installed": null,
-      "summary": {
-        "attempted": 1,
-        "proven": 0,
-        "clean": 1,
-        "abstained": 0,
-        "timedOut": 0,
-        "crashed": 0,
-        "notRun": 0
-      },
-      "findings": [],
-      "timings": {
-        "probesMs": 164,
-        "fuzzMs": 0
-      }
-    },
-    {
-      "path": "packages/parse",
-      "name": "@changesets/parse",
-      "scope": "regex-only",
-      "scopeReason": "over the cap of 10 packages",
-      "languages": [
-        "javascript"
-      ],
-      "exercised": false,
-      "installed": null,
-      "summary": {
-        "attempted": 1,
-        "proven": 0,
-        "clean": 1,
-        "abstained": 0,
-        "timedOut": 0,
-        "crashed": 0,
-        "notRun": 0
-      },
-      "findings": [],
-      "timings": {
-        "probesMs": 241,
-        "fuzzMs": 0
-      }
-    },
-    {
-      "path": "packages/write",
-      "name": "@changesets/write",
-      "scope": "regex-only",
-      "scopeReason": "over the cap of 10 packages",
-      "languages": [
-        "javascript"
-      ],
-      "exercised": false,
-      "installed": null,
-      "note": "no probe applies",
-      "summary": {
-        "attempted": 0,
-        "proven": 0,
-        "clean": 0,
-        "abstained": 0,
-        "timedOut": 0,
-        "crashed": 0,
-        "notRun": 0
-      },
-      "findings": []
-    },
-    {
-      "path": "packages/changelog-github",
-      "name": "@changesets/changelog-github",
+      "path": "packages/sugar",
+      "name": "@example-bakery/sugar",
       "scope": "regex-only",
       "scopeReason": "over the cap of 10 packages",
       "languages": [
@@ -2504,79 +2397,13 @@
       },
       "findings": [],
       "timings": {
-        "probesMs": 170,
+        "probesMs": 570,
         "fuzzMs": 0
       }
     },
     {
-      "path": "packages/get-release-plan",
-      "name": "@changesets/get-release-plan",
-      "scope": "regex-only",
-      "scopeReason": "over the cap of 10 packages",
-      "languages": [
-        "javascript"
-      ],
-      "exercised": false,
-      "installed": null,
-      "note": "no probe applies",
-      "summary": {
-        "attempted": 0,
-        "proven": 0,
-        "clean": 0,
-        "abstained": 0,
-        "timedOut": 0,
-        "crashed": 0,
-        "notRun": 0
-      },
-      "findings": []
-    },
-    {
-      "path": "packages/get-version-range-type",
-      "name": "@changesets/get-version-range-type",
-      "scope": "regex-only",
-      "scopeReason": "over the cap of 10 packages",
-      "languages": [
-        "javascript"
-      ],
-      "exercised": false,
-      "installed": null,
-      "note": "no probe applies",
-      "summary": {
-        "attempted": 0,
-        "proven": 0,
-        "clean": 0,
-        "abstained": 0,
-        "timedOut": 0,
-        "crashed": 0,
-        "notRun": 0
-      },
-      "findings": []
-    },
-    {
-      "path": "packages/logger",
-      "name": "@changesets/logger",
-      "scope": "regex-only",
-      "scopeReason": "over the cap of 10 packages",
-      "languages": [
-        "javascript"
-      ],
-      "exercised": false,
-      "installed": null,
-      "note": "no probe applies",
-      "summary": {
-        "attempted": 0,
-        "proven": 0,
-        "clean": 0,
-        "abstained": 0,
-        "timedOut": 0,
-        "crashed": 0,
-        "notRun": 0
-      },
-      "findings": []
-    },
-    {
-      "path": "packages/release-utils",
-      "name": "@changesets/release-utils",
+      "path": "packages/scales",
+      "name": "@example-bakery/scales",
       "scope": "regex-only",
       "scopeReason": "over the cap of 10 packages",
       "languages": [
@@ -2585,9 +2412,9 @@
       "exercised": false,
       "installed": null,
       "summary": {
-        "attempted": 4,
+        "attempted": 3,
         "proven": 0,
-        "clean": 4,
+        "clean": 3,
         "abstained": 0,
         "timedOut": 0,
         "crashed": 0,
@@ -2595,13 +2422,151 @@
       },
       "findings": [],
       "timings": {
-        "probesMs": 214,
+        "probesMs": 602,
         "fuzzMs": 0
       }
     },
     {
-      "path": "scripts/test-utils",
-      "name": "@changesets/test-utils",
+      "path": "packages/invoices",
+      "name": "@example-bakery/invoices",
+      "scope": "regex-only",
+      "scopeReason": "over the cap of 10 packages",
+      "languages": [
+        "javascript"
+      ],
+      "exercised": false,
+      "installed": null,
+      "note": "no probe applies",
+      "summary": {
+        "attempted": 0,
+        "proven": 0,
+        "clean": 0,
+        "abstained": 0,
+        "timedOut": 0,
+        "crashed": 0,
+        "notRun": 0
+      },
+      "findings": []
+    },
+    {
+      "path": "packages/calendar",
+      "name": "@example-bakery/calendar",
+      "scope": "regex-only",
+      "scopeReason": "over the cap of 10 packages",
+      "languages": [
+        "javascript"
+      ],
+      "exercised": false,
+      "installed": null,
+      "summary": {
+        "attempted": 1,
+        "proven": 0,
+        "clean": 1,
+        "abstained": 0,
+        "timedOut": 0,
+        "crashed": 0,
+        "notRun": 0
+      },
+      "findings": [],
+      "timings": {
+        "probesMs": 386,
+        "fuzzMs": 0
+      }
+    },
+    {
+      "path": "packages/loyalty",
+      "name": "@example-bakery/loyalty",
+      "scope": "regex-only",
+      "scopeReason": "over the cap of 10 packages",
+      "languages": [
+        "javascript"
+      ],
+      "exercised": false,
+      "installed": null,
+      "note": "no probe applies",
+      "summary": {
+        "attempted": 0,
+        "proven": 0,
+        "clean": 0,
+        "abstained": 0,
+        "timedOut": 0,
+        "crashed": 0,
+        "notRun": 0
+      },
+      "findings": []
+    },
+    {
+      "path": "packages/allergens",
+      "name": "@example-bakery/allergens",
+      "scope": "regex-only",
+      "scopeReason": "over the cap of 10 packages",
+      "languages": [
+        "javascript"
+      ],
+      "exercised": false,
+      "installed": null,
+      "note": "no probe applies",
+      "summary": {
+        "attempted": 0,
+        "proven": 0,
+        "clean": 0,
+        "abstained": 0,
+        "timedOut": 0,
+        "crashed": 0,
+        "notRun": 0
+      },
+      "findings": []
+    },
+    {
+      "path": "packages/bell",
+      "name": "@example-bakery/bell",
+      "scope": "regex-only",
+      "scopeReason": "over the cap of 10 packages",
+      "languages": [
+        "javascript"
+      ],
+      "exercised": false,
+      "installed": null,
+      "note": "no probe applies",
+      "summary": {
+        "attempted": 0,
+        "proven": 0,
+        "clean": 0,
+        "abstained": 0,
+        "timedOut": 0,
+        "crashed": 0,
+        "notRun": 0
+      },
+      "findings": []
+    },
+    {
+      "path": "packages/staff",
+      "name": "@example-bakery/staff",
+      "scope": "regex-only",
+      "scopeReason": "over the cap of 10 packages",
+      "languages": [
+        "javascript"
+      ],
+      "exercised": false,
+      "installed": null,
+      "summary": {
+        "attempted": 5,
+        "proven": 0,
+        "clean": 5,
+        "abstained": 0,
+        "timedOut": 0,
+        "crashed": 0,
+        "notRun": 0
+      },
+      "findings": [],
+      "timings": {
+        "probesMs": 891,
+        "fuzzMs": 0
+      }
+    },
+    {
+      "path": "scripts/test-ovens",
+      "name": "@example-bakery/test-ovens",
       "scope": "regex-only",
       "scopeReason": "over the cap of 10 packages",
       "languages": [
@@ -2623,7 +2588,7 @@
     },
     {
       "path": "docs",
-      "name": "@changesets/docs",
+      "name": "@example-bakery/docs",
       "scope": "regex-only",
       "scopeReason": "over the cap of 10 packages",
       "languages": [
@@ -2632,9 +2597,9 @@
       "exercised": false,
       "installed": null,
       "summary": {
-        "attempted": 7,
+        "attempted": 4,
         "proven": 0,
-        "clean": 7,
+        "clean": 4,
         "abstained": 0,
         "timedOut": 0,
         "crashed": 0,
@@ -2642,13 +2607,13 @@
       },
       "findings": [],
       "timings": {
-        "probesMs": 236,
+        "probesMs": 186,
         "fuzzMs": 0
       }
     },
     {
-      "path": "packages/color",
-      "name": "@changesets/color",
+      "path": "packages/boxes",
+      "name": "@example-bakery/boxes",
       "scope": "regex-only",
       "scopeReason": "over the cap of 10 packages",
       "languages": [
@@ -2669,8 +2634,8 @@
       "findings": []
     },
     {
-      "path": "scripts/e2e",
-      "name": "@changesets/e2e",
+      "path": "scripts/open-day",
+      "name": "@example-bakery/open-day",
       "scope": "regex-only",
       "scopeReason": "over the cap of 10 packages",
       "languages": [
@@ -2679,9 +2644,9 @@
       "exercised": false,
       "installed": null,
       "summary": {
-        "attempted": 1,
+        "attempted": 3,
         "proven": 0,
-        "clean": 1,
+        "clean": 3,
         "abstained": 0,
         "timedOut": 0,
         "crashed": 0,
@@ -2689,7 +2654,7 @@
       },
       "findings": [],
       "timings": {
-        "probesMs": 158,
+        "probesMs": 424,
         "fuzzMs": 0
       }
     }

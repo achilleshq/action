@@ -1012,6 +1012,9 @@ runs:
         # Security mode's pr-comment; run.mjs posts or edits the one comment
         # with GH_TOKEN above, on a pull_request event from the same repository.
         CREDDA_PR_COMMENT: ${{ inputs.pr-comment }}
+        # Which copy of a matrix job this is, so that the pull request comment can keep what each job proved apart.
+        # 'null' without a matrix. Only a job that proved a finding can say it is gone. See pr-comment.mjs.
+        CREDDA_JOB_MATRIX: ${{ toJSON(matrix) }}
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
         # Your own OpenAI-compatible model. See the comment above model-base-url
         # for why any of the three names the provider outright.

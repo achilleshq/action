@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "tool": "credda security",
+  "engineVersion": "0.1.31",
+  "generatedAt": "2026-12-12T08:29:02.376Z",
+  "checkout": "/home/runner/work/_temp/adm-zip",
+  "installed": true,
+  "summary": {
+    "attempted": 7,
+    "proven": 1,
+    "clean": 2,
+    "abstained": 4,
+    "timedOut": 0,
+    "crashed": 0,
+    "notRun": 0
+  },
+  "probes": [
+    {
+      "id": "PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 0 class(es) and 1 function(s) were tried.\n(node:15) [DEP0005] Deprec"
+    },
+    {
+      "id": "PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "verdict": "CLEAN",
+      "said": "No prototype pollution or prototype replacement observed over 21 exported functions and 31 call shapes.\n(node:22) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability iss"
+    },
+    {
+      "id": "ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "verdict": "PROVEN",
+      "said": "Extracting an archive into a directory wrote file(s) OUTSIDE it: a file named with a value only that arm's archive carried appeared outside the target, and an archive whose entries stay inside wrote nothing outside. Witnessed in two fresh processes by a process the package could not write to.",
+      "oracle": "witness-external"
+    },
+    {
+      "id": "REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (2 calls accepted).\n(node:41) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issue"
+    },
+    {
+      "id": "SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name)."
+    },
+    {
+      "id": "CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256)."
+    },
+    {
+      "id": "REGEX_BLOWUP@zipEntry.js:278",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "zipEntry.js",
+        "line": 278
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "sentence": "Extracting an archive into a directory wrote file(s) OUTSIDE it: a file named with a value only that arm's archive carried appeared outside the target, and an archive whose entries stay inside wrote nothing outside. Witnessed in two fresh processes by a process the package could not write to.",
+      "program": "[the exploit program, 22371 characters, removed from this fixture]",
+      "programFile": "credda-archive-traversal-probe.cjs",
+      "oracle": "witness-external"
+    }
+  ]
+}

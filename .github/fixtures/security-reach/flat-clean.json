@@ -3,7 +3,7 @@
   "tool": "credda security",
   "engineVersion": "0.1.17",
   "generatedAt": "2026-11-27T06:17:53.372Z",
-  "checkout": "/home/runner/work/_temp/targets/flat-5.0.2-clean",
+  "checkout": "/home/runner/work/_temp/flat",
   "copy": {
     "filesCopied": 7,
     "skippedLarge": [],

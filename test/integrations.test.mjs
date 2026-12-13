@@ -35,6 +35,8 @@ import {
   SLACK_TEXT_LIMIT,
   slackMessage,
 } from '../integrations.mjs';
+import { legacyIssueFingerprint } from '../finding-identity.mjs';
+import { commentBody, readHidden } from '../pr-comment.mjs';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const RUN = 'https://github.com/acme/widgets/actions/runs/42';
@@ -118,11 +120,12 @@ const statefulLinear = () => {
     handler: (req, res) => {
       const { query, variables } = req.body;
       if (query.includes('issueCreate')) {
-        issues.push(variables.input);
+        issues.push({ id: `i${issues.length + 1}`, ...variables.input });
         return json(res, 200, { data: { issueCreate: { success: true, issue: { id: `i${issues.length}`, identifier: `ENG-${issues.length}`, url: 'u' } } } });
       }
-      const nodes = issues.filter((i) => i.teamId === variables.teamId && i.description.includes(variables.fp)).map((i) => ({ id: 'x', identifier: 'ENG' }));
-      return json(res, 200, { data: { issues: { nodes: nodes.slice(0, 1) } } });
+      const matches = variables.title === undefined ? (i) => i.description.includes(variables.fp) : (i) => i.title.includes(variables.title) && i.description.includes('creddafp');
+      const nodes = issues.filter((i) => i.teamId === variables.teamId && !i.closed && matches(i)).map(({ id, title, description }) => ({ id, identifier: 'ENG', title, description }));
+      return json(res, 200, { data: { issues: { nodes: nodes.slice(0, Number(/first: (\d+)/.exec(query)[1])) } } });
     },
   };
 };
@@ -134,11 +137,12 @@ const statefulJira = () => {
     issues,
     handler: (req, res) => {
       if (req.url === '/rest/api/3/issue') {
-        issues.push(req.body.fields);
+        issues.push({ key: `SEC-${issues.length + 1}`, ...req.body.fields });
         return json(res, 201, { id: String(issues.length), key: `SEC-${issues.length}` });
       }
       const label = /labels = "([^"]+)"/.exec(req.body.jql)[1];
-      return json(res, 200, { issues: issues.filter((i) => i.labels.includes(label)).map((i) => ({ key: 'SEC' })) });
+      const found = issues.filter((i) => !i.closed && i.labels.includes(label));
+      return json(res, 200, { issues: found.slice(0, req.body.maxResults).map(({ key, summary, labels, description }) => ({ key, fields: { summary, labels, description } })) });
     },
   };
 };
@@ -245,6 +249,17 @@ describe('Slack', () => {
     assert.match(all, /Ran 2 exploit probes and fuzzed 2 exported functions\. No exploit succeeded\. That is not an audit/);
   });
 
+  it('outside security mode, a run with no outcome does not claim a result', () => {
+    const say = (over) => slackMessage({ repository: 'a/b', mode: 'discover', outcome: '', runUrl: null, findings: [], unprovenCount: 0, statedFindings: 0, ...over });
+    const outcome = (m) => m.blocks[1].fields[1].text;
+    assert.deepEqual([say({}).text, outcome(say({}))], ['Achilles stated no finding in a/b', '*Outcome*\nno finding stated']);
+    // Sweep can have opened pull requests and triage can have posted, and neither says so to this step.
+    for (const mode of ['sweep', 'triage', 'investigate']) assert.deepEqual([say({ mode }).text, outcome(say({ mode }))], ['Achilles gave no outcome in a/b', '*Outcome*\nnone given to this message. Read the job summary']);
+    assert.deepEqual([say({ statedFindings: 2 }).text, outcome(say({ statedFindings: 2 }))], ['Achilles stated 2 findings in a/b', '*Outcome*\nfindings stated, not proven']);
+    const reached = say({ mode: 'investigate', outcome: 'REPRODUCED_AND_DIAGNOSED' });
+    assert.deepEqual([reached.text, outcome(reached)], ['Achilles reached REPRODUCED_AND_DIAGNOSED in a/b', '*Outcome*\nREPRODUCED_AND_DIAGNOSED']);
+  });
+
   it('never lists unproven patterns, only a labelled count', () => {
     const m = slackMessage({ repository: 'a/b', mode: 'security', outcome: '', runUrl: null, findings: [], unprovenCount: 4, statedFindings: 0 });
     assert.match(JSON.stringify(m.blocks), /4 unproven pattern\(s\), not findings/);
@@ -272,6 +287,19 @@ describe('Slack', () => {
     assert.match(r.line, /answered 500/);
     assert.ok(!r.line.includes('SECRETPATH'));
     assert.equal(r.line.split('\n').length, 1);
+  });
+
+  it('an address that answers 200 with a web page is not Slack', async () => {
+    const page = await make((req, res) => {
+      res.writeHead(200, { 'content-type': 'text/html' });
+      res.end('<!doctype html><title>Sign in</title>');
+    });
+    const r = await sendSlack({ webhookUrl: `${page.url}/services/T0/B0/PAGESECRET`, message: {}, fetch });
+    assert.equal(r.sent, false);
+    assert.match(r.line, /^Slack was not delivered: the address answered 200 with a web page/);
+    assert.ok(!r.line.includes('PAGESECRET'));
+    const slack = await make((req, res) => res.end('ok'));
+    assert.equal((await sendSlack({ webhookUrl: slack.url, message: {}, fetch })).sent, true);
   });
 
   it('a redirect is not followed', async () => {
@@ -400,6 +428,212 @@ describe('de-duplication', () => {
   });
 });
 
+/* ------------------------------- one identity ------------------------------- */
+
+const fixtures = join(root, '.github', 'fixtures');
+const storedReports = { workspace: 'security-workspace/workspace-findings.json', flat: 'finding-identity/flat.json', minimist: 'finding-identity/minimist.json', 'adm-zip': 'finding-identity/adm-zip.json' };
+const storedReport = (name) => JSON.parse(readFileSync(join(fixtures, storedReports[name]), 'utf8'));
+/** readFindings over a report held in memory. */
+const provenOf = (result) => {
+  const path = join(mkdtempSync(join(tmpdir(), 'credda-id-')), 'security.json');
+  writeFileSync(path, JSON.stringify(result));
+  return readFindings(path).proven;
+};
+/** The same report after code was added above each finding that has a line. */
+const moved = (result, by = 12) => {
+  const r = structuredClone(result);
+  for (const f of r.findings) {
+    if (f.site.kind !== 'source') continue;
+    f.site.line += by;
+    f.id = f.id.replace(/\d+$/, String(f.site.line));
+  }
+  return r;
+};
+/** A regular expression finding in one file, in the engine's words. With no source, the sentence states no pattern. */
+const regexAt = (line, source = null, file = 'src/parse.js') => ({
+  id: `REGEX_BLOWUP@${file}:${line}`,
+  language: 'javascript',
+  class: 'REGEX_BLOWUP',
+  cwe: 'CWE-1333',
+  site: { kind: 'source', file, line },
+  sentence: `Error: This pattern's cost explodes with the length of its input.${source === null ? '' : ` Pattern: /${source}/`}`,
+  program: `console.log(${line});`,
+  programFile: 'probe.cjs',
+});
+const reportOf = (findings) => ({ schemaVersion: 1, probes: [], findings });
+
+/** A Linear and a Jira that keep their issues, and one run of the action against both. */
+async function trackers() {
+  const lin = statefulLinear();
+  const jira = statefulJira();
+  const ls = await make(lin.handler);
+  const js = await make(jira.handler);
+  const run = async (result, over = {}) => {
+    const common = { repository: REPO, findings: provenOf(result), runUrl: RUN, max: 10, fetch, ...over };
+    const l = await deliverLinear({ ...common, apiKey: SECRET, teamId: 't', apiUrl: `${ls.url}/graphql` });
+    const j = await deliverJira({ ...common, baseUrl: js.url, email: 'b@a.test', apiToken: 'T0KEN', projectKey: 'SEC', issueType: 'Bug' });
+    assert.deepEqual([l.created, l.skipped], [j.created, j.skipped], `Linear and Jira agree: ${l.line} / ${j.line}`);
+    return l;
+  };
+  return { lin, jira, run };
+}
+
+describe('one identity in the comment, Linear and Jira', () => {
+  for (const name of Object.keys(storedReports)) {
+    it(`${name}: the three carry the same value`, async () => {
+      const { lin, jira, run } = await trackers();
+      const result = storedReport(name);
+      await run(result);
+      const { proven } = readHidden(commentBody({ result, earlier: null, runUrl: RUN, headSha: '', repository: REPO }));
+      assert.equal(proven.length, result.findings.length);
+      assert.deepEqual(lin.issues.map((i) => /Achilles fingerprint: (\S+)/.exec(i.description)[1]), proven);
+      assert.deepEqual(jira.issues.map((i) => i.labels), proven.map((fp) => ['credda', fp]));
+    });
+  }
+
+  it('a moved line files nothing new', async () => {
+    const { lin, jira, run } = await trackers();
+    assert.equal((await run(storedReport('workspace'))).created, 2);
+    const r = await run(moved(storedReport('workspace')));
+    assert.deepEqual([r.created, r.skipped], [0, 2]);
+    assert.deepEqual([lin.issues.length, jira.issues.length], [2, 2]);
+  });
+
+  it('two patterns in one file are two issues, in either order, and one that goes leaves the other alone', async () => {
+    const { run } = await trackers();
+    assert.equal((await run(reportOf([regexAt(10, '(a+)+b'), regexAt(40, '(c+)+d')]))).created, 2);
+    assert.deepEqual((await run(reportOf([regexAt(40, '(c+)+d'), regexAt(10, '(a+)+b')]))).created, 0);
+    assert.deepEqual((await run(reportOf([regexAt(28, '(c+)+d')]))).created, 0);
+    assert.equal((await run(reportOf([regexAt(28, '(c+)+d'), regexAt(50, '(e+)+f')]))).created, 1);
+  });
+
+  it('findings the report does not tell apart are one issue that says how many, and one more files again', async () => {
+    const { lin, jira, run } = await trackers();
+    const two = await run(reportOf([regexAt(10), regexAt(40)]));
+    assert.equal(two.created, 1);
+    assert.match(two.line, /The 2 proven findings make 1 issue\(s\), because the report does not tell some of them apart\./);
+    assert.equal(lin.issues[0].title, 'Achilles: REGEX_BLOWUP at src/parse.js:10 (2 findings here)');
+    assert.equal(jira.issues[0].summary, lin.issues[0].title);
+    for (const text of [lin.issues[0].description.replaceAll('\\', ''), JSON.stringify(jira.issues[0].description)]) {
+      assert.match(text, /2 findings here\. The report does not tell them apart/);
+      assert.match(text, /1\. REGEX_BLOWUP@src\/parse\.js:10, at src\/parse\.js:10: /);
+      assert.match(text, /2\. REGEX_BLOWUP@src\/parse\.js:40, at src\/parse\.js:40: /);
+    }
+    assert.equal((await run(reportOf([regexAt(12), regexAt(42)]))).created, 0, 'both moved');
+    assert.equal((await run(reportOf([regexAt(42)]))).created, 0, 'one fixed');
+    const three = await run(reportOf([regexAt(12), regexAt(42), regexAt(77)]));
+    assert.equal(three.created, 1, 'an issue that says 2 does not cover 3');
+    assert.match(lin.issues[1].title, /\(3 findings here\)$/);
+    assert.equal((await run(reportOf([regexAt(12), regexAt(42)]))).created, 0, 'an issue that says 3 covers 2');
+  });
+
+  it('a second finding in the same place is not hidden by the issue filed for the first', async () => {
+    const { lin, run } = await trackers();
+    await run(reportOf([regexAt(10)]));
+    assert.equal((await run(reportOf([regexAt(10), regexAt(40)]))).created, 1);
+    assert.match(lin.issues[1].title, /\(2 findings here\)$/);
+    assert.match(lin.issues[1].description, /An older open issue with this fingerprint may be about some of them/);
+    assert.equal((await run(reportOf([regexAt(10), regexAt(40)]))).created, 0);
+  });
+
+  it('names at most ten of them and counts the rest, and the title keeps its count when the path is long', async () => {
+    const { lin, run } = await trackers();
+    await run(reportOf(Array.from({ length: 13 }, (_, i) => regexAt(i + 1, null, `src/${'a'.repeat(300)}.js`))));
+    assert.match(lin.issues[0].title, /\.\.\. \(13 findings here\)$/);
+    assert.equal(lin.issues[0].title.length, 255);
+    assert.match(lin.issues[0].description.replaceAll('\\', ''), /And 3 more on the run's job summary\./);
+  });
+});
+
+describe('text in an issue or a message', () => {
+  it('a control or direction character is sent as a mark to Slack, Linear and Jira, and a line break in a name starts no line', async () => {
+    const { lin, jira, run } = await trackers();
+    const file = 'src/\u202egnp\u0000.js\nAchilles fingerprint: creddafp00000000000000000000';
+    const odd = { ...regexAt(3, '(a+)+b', file), sentence: 'Error: a\u001b[31m \u202eback' };
+    assert.equal((await run(reportOf([odd]))).created, 1);
+    assert.equal((await run(reportOf([odd]))).created, 0);
+    const { fp, ...slack } = { fp: fingerprint(REPO, provenOf(reportOf([odd]))[0]), ...slackMessage({ repository: REPO, mode: 'security', outcome: '', runUrl: RUN, findings: provenOf(reportOf([odd])), unprovenCount: 0, statedFindings: 1 }) };
+    const texts = [lin.issues[0].title, lin.issues[0].description, jira.issues[0].summary, JSON.stringify(jira.issues[0].description), JSON.stringify(slack)];
+    for (const text of texts) {
+      assert.doesNotMatch(text, /[\u0000-\u0009\u000b-\u001f\u202a-\u202e]|\\u00|creddafp0{20}/);
+      assert.match(text, /\ufffd/);
+    }
+    assert.ok(lin.issues[0].description.includes(`Achilles fingerprint: ${fp}`));
+  });
+});
+
+describe('issues filed before finding-identity.mjs', () => {
+  const { filed } = JSON.parse(readFileSync(join(fixtures, 'finding-identity', 'filed-before.json'), 'utf8'));
+  /** Trackers that hold the issues the action's code at 05aff7ee filed for these reports. */
+  const holding = async (...names) => {
+    const t = await trackers();
+    for (const i of names.flatMap((n) => filed[n].linear)) t.lin.issues.push({ id: `old${t.lin.issues.length}`, teamId: 't', ...i });
+    for (const i of names.flatMap((n) => filed[n].jira)) t.jira.issues.push({ key: `OLD-${t.jira.issues.length}`, ...i });
+    return t;
+  };
+
+  for (const name of Object.keys(storedReports)) {
+    it(`${name}: the next run files nothing twice, also when the line moved in between`, async () => {
+      const t = await holding(name);
+      const n = filed[name].linear.length;
+      for (const result of [storedReport(name), moved(storedReport(name)), moved(storedReport(name), 300)]) {
+        const r = await t.run(result);
+        assert.deepEqual([r.created, r.skipped], [0, n], r.line);
+      }
+    });
+  }
+
+  it('an old issue about one export does not hide another export with the same old value', async () => {
+    const t = await holding('flat');
+    const other = storedReport('flat');
+    other.findings[0].sentence = other.findings[0].sentence.replaceAll('unflatten', 'merge');
+    assert.equal((await t.run(other)).created, 1);
+    assert.equal((await t.run(other)).created, 0);
+    assert.equal((await t.run(storedReport('flat'))).created, 0, 'the old one is still found');
+  });
+
+  it('two old issues in one file each stand for their own pattern after both moved, and a third is filed', async () => {
+    const t = await trackers();
+    const old = (line, source) => ({ title: `Achilles: REGEX_BLOWUP at src/parse.js:${line}`, fp: legacyIssueFingerprint(REPO, 'js', `REGEX_BLOWUP@src/parse.js:${line}`), text: `Pattern: /${source}/` });
+    for (const { title, fp, text } of [old(10, '(a+)+b'), old(20, '(c+)+d')]) {
+      t.lin.issues.push({ id: title, teamId: 't', title, description: `${text.replace(/[!-/:-@[-`{-~]/g, '\\$&')}\n\nAchilles fingerprint: ${fp}` });
+      t.jira.issues.push({ key: title, summary: title, labels: ['credda', fp], description: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] } });
+    }
+    // The first pattern now sits on the line the second one had.
+    const now = [regexAt(20, '(a+)+b'), regexAt(30, '(c+)+d')];
+    assert.equal((await t.run(reportOf(now))).created, 0);
+    const r = await t.run(reportOf([...now, regexAt(31, '(e+)+f')]));
+    assert.deepEqual([r.created, r.skipped], [1, 2]);
+  });
+
+  it('two old issues whose text says nothing stand for two findings, not for three', async () => {
+    const t = await trackers();
+    for (const line of [10, 40]) {
+      const title = `Achilles: REGEX_BLOWUP at src/parse.js:${line}`;
+      const fp = legacyIssueFingerprint(REPO, 'js', `REGEX_BLOWUP@src/parse.js:${line}`);
+      t.lin.issues.push({ id: title, teamId: 't', title, description: fp });
+      t.jira.issues.push({ key: title, summary: title, labels: ['credda', fp] });
+    }
+    assert.equal((await t.run(reportOf([regexAt(12), regexAt(42)]))).created, 0);
+    assert.equal((await t.run(reportOf([regexAt(12), regexAt(42), regexAt(60)]))).created, 1);
+  });
+
+  it('a title alone never matches: another repository, or an issue a person wrote', async () => {
+    const t = await trackers();
+    const title = 'Achilles: REGEX_BLOWUP at src/parse.js:10';
+    const elsewhere = legacyIssueFingerprint('acme/other', 'js', 'REGEX_BLOWUP@src/parse.js:10');
+    t.lin.issues.push({ id: 'a', teamId: 't', title, description: elsewhere });
+    t.jira.issues.push({ key: 'A-1', summary: title, labels: ['credda', elsewhere] });
+    assert.equal((await t.run(reportOf([regexAt(12)]))).created, 1);
+  });
+
+  it('a closed one does not stand for a finding that came back', async () => {
+    const t = await holding('flat');
+    for (const i of [...t.lin.issues, ...t.jira.issues]) i.closed = true;
+    assert.equal((await t.run(storedReport('flat'))).created, 1);
+  });
+});
+
 describe('Linear', () => {
   const linear = (s, over = {}) => ({
     apiKey: SECRET,
@@ -460,12 +694,46 @@ describe('Linear', () => {
     assert.equal(s.seen.length, 0);
   });
 
+  it('one issue Linear refuses does not stop the ones after it, on this run or the next', async () => {
+    const lin = statefulLinear();
+    const s = await make((req, res, seen) => (req.body.variables?.input?.title.includes('merge1.js') ? json(res, 200, { errors: [{ message: 'title refused' }] }) : lin.handler(req, res, seen)));
+    const r = await deliverLinear(linear(s));
+    assert.equal(r.created, 2);
+    assert.equal(r.line, 'Linear: 2 issue(s) created, 0 already open, 1 not filed. The first failure was Error: Linear returned errors: title refused. This run is unaffected.');
+    const again = await deliverLinear(linear(s));
+    assert.match(again.line, /^Linear: 0 issue\(s\) created, 2 already open, 1 not filed\. The first failure was /);
+  });
+
+  it('says what it filed before a failure, and stops when the tracker refuses everything or is gone', async () => {
+    let made = 0;
+    const third = await make((req, res) => {
+      if (!req.body.query.includes('issueCreate')) return json(res, 200, { data: { issues: { nodes: [] } } });
+      made += 1;
+      return made < 3 ? json(res, 200, { data: { issueCreate: { success: true } } }) : res.socket.destroy();
+    });
+    const r = await deliverLinear(linear(third, { findings: readFindings(securityJson(6)).proven }));
+    assert.equal(made, 3, 'a request that did not arrive stops it');
+    assert.match(r.line, /^Linear: 2 issue\(s\) created, 0 already open, 4 not filed\. The first failure was TypeError/);
+    assert.doesNotMatch(r.line, /not delivered/);
+    const none = await make((req, res) => (req.body.query.includes('issueCreate') ? json(res, 500, {}) : json(res, 200, { data: { issues: { nodes: [] } } })));
+    const n = await deliverLinear(linear(none, { findings: readFindings(securityJson(6)).proven }));
+    assert.equal(none.seen.filter((x) => x.body.query.includes('issueCreate')).length, 3);
+    assert.equal(n.line, 'Linear was not delivered: Error: Linear answered 500. This run is unaffected.');
+  });
+
   it('a GraphQL error body on a 200 is a failure, one line, no secret', async () => {
     const s = await make((req, res) => json(res, 200, { errors: [{ message: `bad key ${SECRET}\nsecond line` }] }));
     const r = await deliverLinear(linear(s));
     assert.equal(r.created, 0);
     assert.equal(r.line.split('\n').length, 1);
     assert.ok(!r.line.includes(SECRET));
+  });
+
+  it('an answer with no list of issues is a failure, not an empty list', async () => {
+    const s = await make((req, res) => json(res, 200, req.body.query.includes('issueCreate') ? { data: { issueCreate: { success: true } } } : { data: {} }));
+    const r = await deliverLinear(linear(s));
+    assert.equal(r.created, 0);
+    assert.match(r.line, /Linear answered without a list of issues/);
   });
 
   it('a GraphQL error message cannot carry a line break, a link or markup into the log or the job summary', async () => {
@@ -538,6 +806,21 @@ describe('Jira', () => {
     assert.match(text, /CWE: CWE-1321/);
     assert.match(text, /Achilles finding id: PROTOTYPE_POLLUTION@src\/merge1\.js:1/);
     assert.match(text, /"type":"link"/);
+  });
+
+  it('a wrong address that answers 200 to everything files nothing and is named', async () => {
+    const page = await make((req, res) => {
+      res.writeHead(200, { 'content-type': 'text/html' });
+      res.end('<html>Sign in</html>');
+    });
+    const r = await deliverJira(jira(page));
+    assert.equal(r.created, 0);
+    assert.match(r.line, /Jira was not delivered: .*Jira search answered 200 without a list of issues\. Check that jira-base-url is the address/);
+    // The search is Jira's, and the create is answered by something else.
+    const half = await make((req, res) => (req.url.includes('/search/jql') ? json(res, 200, { issues: [] }) : json(res, 200, {})));
+    const h = await deliverJira(jira(half));
+    assert.equal(h.created, 0);
+    assert.match(h.line, /Jira create answered 200 without the key of a new issue/);
   });
 
   it('uses the overridden issue type', async () => {
@@ -800,6 +1083,34 @@ describe('integrate.mjs, run as the action runs it', () => {
     assert.equal(s.seen.length, 0);
   });
 
+  it('Slack is never told that no exploit succeeded when security.json could not be read', async () => {
+    const s = await make((req, res) => json(res, 200, {}));
+    const gone = join(tmpdir(), 'credda-no-such-dir', 'security.json');
+    await run('slack', { ...slackEnv(gone), CREDDA_SECURITY_FINDINGS: '3' }, s.url);
+    await run('slack', { ...slackEnv(gone, 'always'), CREDDA_SECURITY_FINDINGS: '0' }, s.url);
+    assert.equal(s.seen.length, 2);
+    const [three, none] = s.seen.map((r) => r.body);
+    assert.equal(three.text, 'Achilles proved 3 findings in acme/widgets');
+    assert.match(JSON.stringify(three.blocks), /could not read the run's report \(security\.json\), so the findings are not listed here\. Read the job summary\./);
+    assert.equal(none.text, 'Achilles could not read its own report in acme/widgets');
+    assert.match(JSON.stringify(none.blocks), /\*Proven findings\*\\nnot known/);
+    for (const m of [three, none]) assert.doesNotMatch(JSON.stringify(m), /No exploit succeeded|nothing proven|Ran 0 exploit/);
+  });
+
+  it('a max-issues that is not a number is named, and 10 applies', async () => {
+    const s = await make((req, res) => json(res, 200, { data: { issues: { nodes: [] }, issueCreate: { success: true } } }));
+    const file = securityJson(12);
+    const bad = await run('linear', { ...linearEnv(file), CREDDA_MAX_ISSUES: 'ten' }, s.url);
+    assert.match(bad.stdout, /max-issues is 'ten', which is not a whole number from 0 up, so 10 applies\./);
+    assert.match(bad.stdout, /Linear: 10 issue\(s\) created, 0 already open, 2 not filed \(max-issues 10\)/);
+    for (const [value, created] of [['3', 3], ['', 10], ['0', 0], ['03', 3]]) {
+      const r = await run('linear', { ...linearEnv(file), CREDDA_MAX_ISSUES: value }, s.url);
+      assert.doesNotMatch(r.stdout, /max-issues is '/);
+      assert.match(r.stdout, new RegExp(`Linear: ${created} issue\\(s\\) created`));
+    }
+    for (const value of ['-1', '1.5', '3 issues']) assert.match((await run('linear', { ...linearEnv(file), CREDDA_MAX_ISSUES: value }, s.url)).stdout, /so 10 applies/);
+  });
+
   it('a clean run with notify-on findings sends nothing; with always it sends one message saying nothing was proven', async () => {
     const s = await make((req, res) => json(res, 200, {}));
     const file = writeJson([]);
@@ -851,7 +1162,14 @@ describe('off by default (action.yml)', () => {
 
 describe('the ticket fingerprint', () => {
   // NEVER RENAME THIS PREFIX, whatever the product is called. Linear and Jira find the open ticket for a finding by
-  // searching for this exact value. Change it and every open finding gets a second ticket on the next run.
+  // searching for this exact value. Change it, or what is hashed, and every open finding gets a second ticket on the
+  // next run unless the older values are still looked for. These two are pinned so a change cannot pass unseen.
+  it('keeps its value from one release to the next', () => {
+    const [flat] = provenOf(storedReport('flat'));
+    assert.equal(fingerprint('acme/widgets', flat), 'creddafp23ed2c4aded81eb96031');
+    assert.equal(fingerprint('acme/widgets', provenOf(storedReport('workspace'))[0]), 'creddafpb771ccc5b9442f671b30');
+  });
+
   it('starts with creddafp, the prefix every ticket already filed carries', () => {
     assert.match(fingerprint('acme/widgets', { id: 'PROTOTYPE_POLLUTION', class: 'PROTOTYPE_POLLUTION' }), /^creddafp[0-9a-f]{20}$/);
   });

@@ -17,13 +17,13 @@ from `credda security --fix`, run through this Action's own `run.mjs` with
   key, which the functional gate rejects.
 
 Two changes were made after the engine wrote each file, and only these:
-absolute paths on the machine that ran it were rewritten to
-`/home/runner/work/_temp`, and each finding's `program` (the exploit, 60 KB or
-more in all) was replaced by a note giving its length.
+absolute paths on the machine that ran it were rewritten, the checkout's to
+`/home/runner/work/_temp/flat`, and each finding's `program` (the exploit, 60 KB
+or more in all) was replaced by a note giving its length.
 
 `pre-image/index.js` is `index.js` from the `flat` package, version 5.0.2, with
 its `__proto__` guard removed: the shape that was vulnerable before the upstream
-fix. `flat` is BSD-3-Clause, copyright Hugh Kennedy; its licence is
+fix, which is public (GHSA-2j2x-2gpw-g8fm, fixed in 5.0.1). `flat` is BSD-3-Clause, copyright Hugh Kennedy; its licence is
 `pre-image/LICENSE`.
 
 No real model wrote any patch here.
