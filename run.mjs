@@ -102,22 +102,27 @@ import { pathToFileURL } from 'node:url';
 import { decideDelivery } from './delivery.mjs';
 import { DEFAULT_LABELS, deprecationWarning, matchLabel, parseLabels } from './labels.mjs';
 import {
+  ageText,
   byteSize,
   claimsSection,
   alsoThroughText,
   classToken,
   codeSpan,
+  comparison,
+  comparisonLines,
   exploitLanguage,
   extraProbeEnv,
   exercisedSentence,
   extraProbesLines,
   fenceFor,
+  findingGroups,
   findingIntro,
   findingPackage,
   fitBody,
   fitMarkdown,
   LINE_BREAK,
   missedText,
+  newOrUnknown,
   nextSteps,
   nothingProvenText,
   oneLine,
@@ -1156,6 +1161,64 @@ function discoverSummary(stated, proposed, finished, unread) {
 /* -------------------------------- security -------------------------------- */
 
 /**
+ * `compare-with-base`: the commit to compare this pull request with, as `{ base, why }`. `why` is empty, or says why there
+ * is no such commit and `base` is null. Returns null when the input is off or the event is not a pull_request, and then
+ * the run is what it always was.
+ *
+ * ASKED BEFORE THE ENGINE RUNS, because the engine refuses a base it cannot use before it scans anything: it exits 2 and
+ * writes no report. The checkout actions/checkout gives by default holds one commit, so that would cost every such run
+ * its result.
+ *
+ * WHICH COMMIT. The event names the base branch's commit. GitHub does not move that one when the base branch moves, but it
+ * does remake the merge commit that actions/checkout checks out (seen on achilleshq/core pull requests 134 and 252,
+ * 2026-12-12). Comparing the new merge commit with the old base would blame this pull request for what others merged in
+ * between. So when the checkout is that merge commit, its first parent is the base.
+ *
+ * ONLY THE COMMIT THIS EVENT IS ABOUT: the pull request's head, or GitHub's merge of it (GITHUB_SHA). On any other commit
+ * the base can be wrong in the direction that hides a finding. With `ref:` naming the base branch, the base would be
+ * compared with itself and every finding called older. With `ref:` naming the pull request's branch, an old run started
+ * again would meet newer commits, and the base its event names would be too old.
+ *
+ * The event is data. A commit id is checked to be hex and is passed as one argument, never through a shell.
+ */
+function compareBase() {
+  if (!onOff(env('CREDDA_COMPARE_WITH_BASE', 'false'), 'compare-with-base')) return null;
+  const eventName = process.env['GITHUB_EVENT_NAME'] ?? '';
+  if (eventName !== 'pull_request') {
+    // An event that carries a pull request, or the merge queue's, is a surprise. A push or a schedule is not.
+    console.log(`${event.pull_request || event.merge_group ? '::warning::' : ''}compare-with-base is on, but this run's event is ${eventName ? `'${oneLine(eventName).slice(0, 40)}'` : 'not named'}, not 'pull_request', so nothing is compared.`);
+    return null;
+  }
+  const none = (why) => ({ base: null, why });
+  // These three questions are answered from the checkout alone. Git may not go to a server for a commit it does not have.
+  const gitEnv = { ...process.env, GIT_ALLOW_PROTOCOL: 'none', GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0' };
+  const git = (...args) => {
+    const r = spawnSync('git', ['-c', 'core.hooksPath=/dev/null', '-C', workspace, ...args], { encoding: 'utf8', timeout: 120_000, env: gitEnv });
+    return { ok: r.status === 0, out: String(r.stdout ?? '').trim(), said: oneLine(r.stderr || r.error?.message || 'no message').slice(0, 200) };
+  };
+  const commitId = (text) => /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(String(text));
+  const named = event.pull_request?.base?.sha;
+  const change = event.pull_request?.head?.sha;
+  if (!commitId(named)) return none('The event names no base commit.');
+  if (!commitId(change)) return none('The event names no head commit.');
+  const read = git('rev-list', '--parents', '-n', '1', 'HEAD');
+  if (!read.ok) return none(`git could not read the checkout: ${codeSpan(read.said)}. Check that \`actions/checkout\` ran before this action.`);
+  const [head, ...parents] = read.out.split(' ');
+  // A checkout one commit deep shows no parents. It has no base either, and is told so below.
+  const merged = head === process.env['GITHUB_SHA'] && (parents.length === 0 || (parents.length === 2 && parents[1] === change));
+  if (head !== change && !merged) {
+    return none('The commit checked out is not the head of this pull request, or GitHub\'s merge of it. Use `actions/checkout` without `ref:`.');
+  }
+  const base = (merged ? parents[0] : null) ?? named;
+  const shared = git('merge-base', base, 'HEAD');
+  if (shared.ok && shared.out === head) return none('The base already holds the commit checked out, so there is nothing to compare it with.');
+  if (shared.ok) return { base, why: '' };
+  return none(git('rev-parse', '--is-shallow-repository').out === 'true'
+    ? 'The checkout is shallow, so it does not hold the base commit. Set `fetch-depth: 0` under `with:` on the `actions/checkout` step of this job.'
+    : `The checkout does not hold the base \`${base.slice(0, 12)}\`. Use \`actions/checkout\` with \`fetch-depth: 0\`, and without \`repository:\` and \`ref:\`.`);
+}
+
+/**
  * Findings proven by exploit.
  *
  * `credda security` installs the repository's package with install scripts
@@ -1195,12 +1258,23 @@ async function security() {
     "Installing this repository's package in a container, then running the exploit probes and the fuzzer. " +
       'The fuzzer has a 60-second budget for each package. Nothing more is printed until the end.',
   );
-  console.log(`::stop-commands::${guard}`);
-  const ran = credda(['security', workspace, '--out', out, ...(fix ? ['--fix'] : [])], 'inherit', extraProbeEnv(extra.names));
-  console.log(`::${guard}::`);
+  const resultPath = join(out, 'security.json');
+  const scan = (base) => {
+    console.log(`::stop-commands::${guard}`);
+    const ended = credda(['security', workspace, '--out', out, ...(base ? ['--base', base] : []), ...(fix ? ['--fix'] : [])], 'inherit', extraProbeEnv(extra.names));
+    console.log(`::${guard}::`);
+    return ended;
+  };
+  const compare = compareBase();
+  if (compare?.base) console.log('If anything is proven, the code before this pull request is scanned too, to tell new findings from older ones. The run then takes longer.');
+  let ran = scan(compare?.base);
+  // 2 is the engine's usage error. It comes before any scan, so running again without the base costs nothing and keeps the result.
+  if (compare?.base && ran.status === 2 && !existsSync(resultPath)) {
+    compare.why = "The engine refused the base commit. Its own message is in this step's log.";
+    ran = scan(null);
+  }
 
   if (ran.error !== undefined || ran.status === null) die(noExit(ran));
-  const resultPath = join(out, 'security.json');
   if (ran.status !== 0 || !existsSync(resultPath)) {
     die(
       `Achilles security did not finish (exit ${ran.status}), so nothing is reported. This is not a result about your code. ` +
@@ -1219,6 +1293,11 @@ async function security() {
     die('Achilles security wrote a result with no list of findings, so nothing is reported. This is an Achilles failure, not a result about your code.');
   }
   const { findings, probes, fuzzed } = securityCounts(result);
+  if (compare?.why === '' && comparison(result) === null) {
+    compare.why = (result.attribution ?? null) === null
+      ? 'The engine was given the base commit and wrote no comparison. This is an Achilles failure.'
+      : "The engine's comparison does not match its own findings, so it is not used. This is an Achilles failure.";
+  }
   const sarif = join(out, 'security.sarif');
 
   // One receipt per run, as investigate and triage report theirs. Security used
@@ -1231,11 +1310,13 @@ async function security() {
   // NOTHING_PROVEN, not CLEAN: no proven finding does not mean a clean repository.
   await meter(findings.length > 0 ? 'SECURITY_PROVEN' : 'SECURITY_NOTHING_PROVEN');
 
-  writeSummary(securitySummary(findings, probes, fuzzed, result));
+  writeSummary(securitySummary(findings, probes, fuzzed, result, compare));
   // The job is green either way, so these two endings get an annotation. It says where to read, and never changes the result.
   const where = `Read the job summary: ${runUrl()}`;
+  // A comparison that did not run is said on every run, before the first finding makes it matter.
+  if (compare !== null && compare.why !== '') console.log(`::warning::Achilles did not compare this pull request with its base. ${compare.why}`);
   if (findings.length > 0) {
-    const classes = [...new Set(findings.map((f) => classToken(f.class)))].join(', ');
+    const classes = compare?.why === '' ? ageText(result) : [...new Set(findings.map((f) => classToken(f.class)))].join(', ');
     console.log(`::warning::Achilles proved ${findings.length} finding${findings.length === 1 ? '' : 's'}: ${classes}. This job stays green. ${where}`);
   } else if (reachWarning(result) !== null) {
     console.log(`::warning::${reachWarning(result).lead} This job is green, and it is not a pass. ${where}`);
@@ -1316,11 +1397,14 @@ async function security() {
   output('comment-path', '');
   output('body-path', '');
   output('security-findings', String(findings.length));
+  // Written on every security run, compared or not, so a gate on it never meets an empty value. The rule is in findings.mjs.
+  output('security-new-or-unknown', String(newOrUnknown(result)));
   // What was claimed and not proven. '' when security.json lists no probes, never a 0 nothing measured.
   output('security-claims', String(securityClaims(result)?.total ?? ''));
   output('sarif-path', existsSync(sarif) ? sarif : '');
   // Read by the upload step. GitHub marks an alert fixed when the next upload does not list it, so a run that
   // tested nothing uploads nothing: its empty file would close alerts nobody tested again.
+  // For the same reason the file keeps the findings `compare-with-base` calls older.
   const tested = updatesCodeScanning(result);
   output('sarif-upload', existsSync(sarif) && tested ? 'true' : 'false');
   // Lower case first: the step's own `== 'true'` ignores case, so `True` has always uploaded.
@@ -1356,11 +1440,12 @@ const SUMMARY_EXPLOIT_BUDGET = 512 * 1024;
 const SUMMARY_FINDINGS_BUDGET = 320 * 1024;
 
 /** The job summary: each proven finding with the exploit that proved it, then what the run reached. */
-function securitySummary(findings, attempted, fuzzed, result) {
+function securitySummary(findings, attempted, fuzzed, result, compare) {
   const lines = ['## Achilles security', ''];
   // The answer first, then what to do, then the detail.
   const lead = summaryLead(result);
   if (lead !== null) lines.push(lead, '');
+  lines.push(...comparisonLines(result, compare));
   // A run that proved nothing and reached little says so first, so "No exploit
   // succeeded" below cannot be read as a pass. The rule is limitedReach in findings.mjs.
   const warning = reachWarning(result);
@@ -1379,7 +1464,7 @@ function securitySummary(findings, attempted, fuzzed, result) {
   } else if (warning === null && (result.workspace?.total ?? 0) > 0) {
     lines.push('**Achilles scanned only the root of this workspace.** Its packages were not scanned, so this run says nothing about them. *What this run reached* names them.', '');
   }
-  lines.push(...nextSteps(result));
+  lines.push(...nextSteps(result, compare));
   lines.push(
     `${ranText(attempted, fuzzed)} against this repository, ` +
       'each in a container with no network. Only findings an exploit proved are listed.',
@@ -1390,8 +1475,9 @@ function securitySummary(findings, attempted, fuzzed, result) {
   if (findings.length === 0) {
     lines.push(nothingProvenText(securityClaims(result)?.total), '');
   } else {
-    lines.push(`### ${findings.length} proven finding${findings.length === 1 ? '' : 's'}`, '');
-    for (const [i, one] of findings.entries()) {
+    const listed = findingGroups(result, compare).flatMap((g) => g.findings.map((one, k) => ({ one, heading: k === 0 ? g.heading : [] })));
+    for (const [i, { one, heading }] of listed.entries()) {
+      lines.push(...heading);
       const from = lines.length;
       lines.push(...findingIntro(one, i + 1, result));
       // The site's file name and the sentence come from the scanned repository,
@@ -1441,7 +1527,7 @@ function securitySummary(findings, attempted, fuzzed, result) {
       lines.push('');
     }
   }
-  lines.push(...claimsSection(result));
+  lines.push(...claimsSection(result, compare));
   lines.push(...unprovenSection(result, (t) => plain(t, 600)));
   lines.push(...reachSection(result));
   lines.push(`[Action run](${runUrl()})`, '');

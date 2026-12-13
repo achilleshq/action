@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { extraProbeEnv, extraProbesLines, fitBody, fitMarkdown, parseExtraProbes } from '../findings.mjs';
+import { byAge, claimsSection, extraProbeEnv, extraProbesLines, fitBody, fitMarkdown, newOrUnknown, parseExtraProbes, reachSection } from '../findings.mjs';
 import { download, mintIdToken } from '../launcher/fetch-engine.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -886,5 +886,474 @@ describe('the engine fetch on a bad network', () => {
     const garbled = await against((n, res) => res.end('eyTOKEN'), mint);
     assert.match(garbled.error, /\(the answer was not JSON\)/);
     assert.ok(!garbled.error.includes('eyTOKEN'));
+  });
+});
+
+/*
+ * `compare-with-base`. The engine's part is `credda security --base` in v0.1.31 (core dd03c99e, apps/cli/src/security-attribution.ts).
+ *
+ * WHERE THE DATA COMES FROM. The findings and probes have the shape of the engine's own tests for it
+ * (apps/cli/test/security-attribution.test.ts: `finding`, `probe`, `report`). Every `attribution` below is what the engine's
+ * own attributeReport() wrote for them, run on 2026-12-12 from that commit, with the commit ids replaced. No engine, Docker
+ * or network runs here: what a real scan labels is checked on a Linux machine by a person.
+ */
+const BASE_SHA = 'b'.repeat(40);
+const PKG_SITE = { kind: 'package', file: 'package.json' };
+const engineFinding = (id, attribution, extra = {}) => ({
+  id, language: 'javascript', class: id.split('/').pop(), cwe: 'CWE-1321', site: PKG_SITE, sentence: `${id} proven`, program: '/* p */', programFile: 'p.cjs', oracle: 'witness-single-input',
+  ...(attribution === null ? {} : { attribution }), ...extra,
+});
+const OLD = { label: 'PRE_EXISTING', reason: 'also proven at the base', base: [{ verdict: 'PROVEN', said: 'proven at PATH_TRAVERSAL' }] };
+const NEW = {
+  label: 'INTRODUCED', reason: 'the base ran clean: clean; all 1 PROTOTYPE_POLLUTION probe of the package ran clean',
+  base: [{ verdict: 'CLEAN', said: 'clean; all 1 PROTOTYPE_POLLUTION probe of the package ran clean' }],
+};
+const UNKNOWN = {
+  label: 'UNATTRIBUTED', reason: 'the base was ABSTAINED: Nothing measured: no exported function took an archive.',
+  base: [{ verdict: 'ABSTAINED', said: 'Nothing measured: no exported function took an archive.' }],
+};
+const BASE_FAILED = {
+  label: 'UNATTRIBUTED', reason: 'a rerun did not run: the base tree cccccccccccc came out with 3 of its 9 files missing (a.js, b.js, c.js)',
+  base: [{ verdict: 'FAILED', said: 'the base tree cccccccccccc came out with 3 of its 9 files missing (a.js, b.js, c.js)' }],
+};
+const proven = (f) => ({ id: f.id, language: f.language, class: f.class, cwe: f.cwe, site: f.site, verdict: 'PROVEN', said: 'proven', oracle: f.oracle });
+/** A report as the engine writes it: with the top-level record when `--base` was given, without it when not. */
+function engineReport(findings, { compared = true } = {}) {
+  const count = (label) => findings.filter((f) => f.attribution?.label === label).length;
+  return {
+    schemaVersion: 1, tool: 'credda security', engineVersion: '0.1.31', installed: true, fuzz: { functions: 1, calls: 9 }, findings,
+    probes: [...findings.map(proven), { ...proven(engineFinding('REDIRECT_CREDENTIAL_LEAK', null)), verdict: 'CLAIMED' }],
+    ...(compared
+      ? {
+        attribution: {
+          version: 1, base: { ref: BASE_SHA, sha: BASE_SHA, mergeBase: 'c'.repeat(40) }, head: 'd'.repeat(40), runs: { base: findings.length === 0 ? 0 : 1, head: 0 },
+          counts: { introduced: count('INTRODUCED'), preExisting: count('PRE_EXISTING'), unattributed: count('UNATTRIBUTED') }, comment: findings.filter((f) => f.attribution?.label === 'INTRODUCED').map((f) => f.id),
+        },
+      }
+      : {}),
+  };
+}
+const unlabelled = (findings) => engineReport(findings.map(({ attribution: _a, ...f }) => f), { compared: false });
+const MIXED = [engineFinding('PATH_TRAVERSAL', OLD), engineFinding('PROTOTYPE_POLLUTION', NEW), engineFinding('ARCHIVE_TRAVERSAL', UNKNOWN)];
+
+/** The repository a pull request comes from: the base moved after the pull request opened, and GitHub remade the merge commit. */
+const history = (() => {
+  let made = null;
+  const git = (cwd, ...args) => {
+    const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' });
+    assert.equal(r.status, 0, `${args.join(' ')}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  return () => {
+    if (made !== null) return made;
+    const root = mkdtempSync(join(tmpdir(), 'credda-base-'));
+    roots.push(root);
+    const up = join(root, 'up');
+    mkdirSync(up);
+    git(up, 'init', '-q', '-b', 'main');
+    const commit = (name) => {
+      writeFileSync(join(up, name), name);
+      git(up, 'add', '.');
+      git(up, 'commit', '-qm', name);
+      return git(up, 'rev-parse', 'HEAD');
+    };
+    const opened = commit('one');
+    git(up, 'checkout', '-qb', 'pr');
+    const head = commit('the-change');
+    git(up, 'checkout', '-q', 'main');
+    const moved = commit('merged-by-somebody-else');
+    git(up, 'checkout', '-q', '--detach');
+    git(up, 'merge', '-q', '--no-ff', '-m', 'Merge', 'pr');
+    git(up, 'update-ref', 'refs/pull/1/merge', 'HEAD');
+    const merge = git(up, 'rev-parse', 'HEAD');
+    // After that run: the author merges the base in and pushes again. And one who committed on a laptop and then ran `git pull`.
+    git(up, 'checkout', '-q', '-b', 'pushed-again', 'pr');
+    git(up, 'merge', '-q', '--no-ff', '-m', 'Merge main', 'main');
+    const again = commit('one-more');
+    git(up, 'checkout', '-q', '-b', 'pulled', opened);
+    commit('on-the-laptop');
+    git(up, 'merge', '-q', '--no-ff', '-m', 'Merge the pushed branch', 'pr');
+    git(up, 'checkout', '-q', 'main');
+    /** What actions/checkout does: one ref, at a depth, checked out detached. */
+    const checkout = (name, ref, depth) => {
+      const dir = join(root, name);
+      mkdirSync(dir);
+      git(dir, 'init', '-q');
+      git(dir, 'fetch', '-q', ...(depth ? [`--depth=${depth}`] : []), `file://${up}`, ref);
+      git(dir, 'checkout', '-q', '--detach', 'FETCH_HEAD');
+      return dir;
+    };
+    const eventOf = (name, base, change) => {
+      writeFileSync(join(root, name), JSON.stringify({ action: 'reopened', number: 1, pull_request: { number: 1, base: { ref: 'main', sha: base }, head: { ref: 'pr', sha: change } } }));
+      return join(root, name);
+    };
+    const event = eventOf('event.json', opened, head);
+    made = {
+      root, opened, head, moved, merge, again, event, eventOf, git, checkout,
+      full: checkout('full', 'refs/pull/1/merge', 0), shallow: checkout('shallow', 'refs/pull/1/merge', 1), two: checkout('two', 'refs/pull/1/merge', 2), branch: checkout('branch', 'refs/heads/pr', 0),
+    };
+    return made;
+  };
+})();
+
+/** A security run on a pull_request event with the input on. The engine prints the arguments it was given. */
+const ARGS = "console.log('ENGINE ' + JSON.stringify(args)); ";
+const onPull = (report, { workspace = history().full, event = history().event, env = {}, engine = ARGS + writeReport(report) } = {}) => {
+  const r = runMode('security', engine, { CREDDA_COMPARE_WITH_BASE: 'true', GITHUB_EVENT_NAME: 'pull_request', GITHUB_SHA: history().merge, GITHUB_WORKSPACE: workspace, GITHUB_EVENT_PATH: event, ...env });
+  const ran = r.stdout.split('\n').filter((l) => l.startsWith('ENGINE ')).map((l) => JSON.parse(l.slice(7)));
+  return { ...r, ran, base: ran.map((a) => (a.includes('--base') ? a[a.indexOf('--base') + 1] : null)), count: r.outputs['security-new-or-unknown'] };
+};
+
+describe('compare-with-base: the commit the engine is given', () => {
+  it("the merge commit's first parent, not the older base the event still names", () => {
+    const r = onPull(engineReport(MIXED));
+    assert.equal(r.status, 0, r.stderr);
+    assert.notEqual(history().opened, history().moved);
+    assert.deepEqual(r.base, [history().moved]);
+  });
+  it("the event's base when the pull request's own commit is checked out", () => {
+    assert.deepEqual(onPull(engineReport(MIXED), { workspace: history().branch }).base, [history().opened]);
+  });
+  it('a checkout two commits deep holds the first parent, and that is enough', () => {
+    assert.deepEqual(onPull(engineReport(MIXED), { workspace: history().two }).base, [history().moved]);
+  });
+  it('a pull request that merged its base in, with its own commit checked out: the newer base its event names', () => {
+    const { checkout, eventOf, moved, again } = history();
+    assert.deepEqual(onPull(engineReport(MIXED), { workspace: checkout('again', 'refs/heads/pushed-again', 0), event: eventOf('again.json', moved, again) }).base, [moved]);
+  });
+  // Each of these was given a base, and the engine then calls an old or a self-made flaw "older": the gate passed.
+  it('no base for a commit this event is not about: the base branch itself, an old run on a newer branch, a merge the author made', () => {
+    const { checkout, eventOf, moved, head } = history();
+    const cases = {
+      'the base branch, which would be compared with itself': ['refs/heads/main', eventOf('on-base.json', moved, head)],
+      'the base branch, and an event that names an older base': ['refs/heads/main', history().event],
+      'an old run started again after the branch moved': ['refs/heads/pushed-again', history().event],
+      "the author's own merge, whose first parent is the author's commit": ['refs/heads/pulled', history().event],
+    };
+    for (const [i, [name, [ref, event]]] of Object.entries(cases).entries()) {
+      const r = onPull(unlabelled([MIXED[0]]), { workspace: checkout(`not-this-${i}`, ref, 0), event });
+      assert.deepEqual(r.base, [null], name);
+      assert.equal(r.count, '1', name);
+      assert.match(r.annotations[0], /^::warning::Achilles did not compare .* Use `actions\/checkout` without `ref:`\./, name);
+    }
+  });
+  it('no base when the base already holds the commit, or when the event names no head commit', () => {
+    const { checkout, eventOf, moved, opened } = history();
+    const held = onPull(unlabelled([MIXED[0]]), { workspace: checkout('held', 'refs/heads/main', 0), event: eventOf('held.json', moved, moved) });
+    assert.deepEqual([held.base, held.count], [[null], '1']);
+    assert.match(held.summary, /The base already holds the commit checked out, so there is nothing to compare it with\./);
+    const headless = onPull(unlabelled([MIXED[0]]), { event: eventOf('headless.json', opened, undefined) });
+    assert.deepEqual([headless.base, headless.count], [[null], '1']);
+    assert.match(headless.summary, /The event names no head commit\./);
+  });
+  it('stands beside --fix', () => {
+    const [args] = onPull(engineReport(MIXED), { env: { CREDDA_FIX: 'true' } }).ran;
+    assert.deepEqual(args.slice(-3), ['--base', history().moved, '--fix']);
+  });
+  it('git answers from the checkout alone: every question is asked with no way to a server', () => {
+    const { root } = history();
+    const bin = join(root, 'bin');
+    const seen = join(root, 'asked.txt');
+    mkdirSync(bin);
+    const real = spawnSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+    writeFileSync(join(bin, 'git'), `#!/bin/sh\necho "$GIT_ALLOW_PROTOCOL $GIT_NO_LAZY_FETCH $GIT_TERMINAL_PROMPT" >> '${seen}'\nexec '${real}' "$@"\n`, { mode: 0o755 });
+    const r = onPull(unlabelled(MIXED), { workspace: history().shallow, env: { PATH: `${bin}:${process.env.PATH}` } });
+    assert.match(r.summary, /The checkout is shallow/);
+    assert.deepEqual(readFileSync(seen, 'utf8').trim().split('\n'), ['none 1 0', 'none 1 0', 'none 1 0']);
+  });
+  it('a base that is not a commit id reaches neither git nor the engine', () => {
+    for (const sha of ['--upload-pack=touch pwned', '$(touch pwned)', 'main', '', null, 'B'.repeat(40)]) {
+      const event = join(history().root, 'odd-event.json');
+      writeFileSync(event, JSON.stringify({ pull_request: { number: 1, base: { sha }, head: { sha: history().head } } }));
+      const r = onPull(unlabelled(MIXED), { event });
+      assert.deepEqual(r.base, [null], String(sha));
+      assert.match(r.summary, /\*\*Not compared with the base\.\*\* The event names no base commit\./);
+      assert.equal(r.count, '3');
+    }
+  });
+});
+
+describe('compare-with-base: off, or on any other event, the run is what it was', () => {
+  const without = (r) => ({ summary: r.summary, annotations: r.annotations, outputs: r.outputs['security-findings'], upload: r.outputs['sarif-upload'], engine: r.base });
+  it('a push, a schedule and a manual run give the engine no base and write the same page', () => {
+    const report = unlabelled(MIXED);
+    const off = onPull(report, { env: { CREDDA_COMPARE_WITH_BASE: 'false' } });
+    assert.deepEqual(off.base, [null]);
+    assert.match(off.summary, /### 3 proven findings\n/);
+    assert.doesNotMatch(off.summary, /compared|older|new-or-unknown/i);
+    for (const name of ['push', 'schedule', 'workflow_dispatch']) {
+      const event = join(history().root, 'push.json');
+      writeFileSync(event, JSON.stringify({ ref: 'refs/heads/main' }));
+      assert.deepEqual(without(onPull(report, { event, env: { GITHUB_EVENT_NAME: name } })), without(off), name);
+    }
+  });
+  it('pull_request_target is not compared, and says so: its checkout is the base branch', () => {
+    const r = onPull(unlabelled(MIXED), { env: { GITHUB_EVENT_NAME: 'pull_request_target' } });
+    assert.deepEqual(r.base, [null]);
+    assert.match(r.annotations.join('\n'), /^::warning::compare-with-base is on, but this run's event is 'pull_request_target', not 'pull_request', so nothing is compared\./);
+  });
+  it('a merge queue is not compared, and says so: it is the last run before the merge', () => {
+    const event = join(history().root, 'queue.json');
+    writeFileSync(event, JSON.stringify({ action: 'checks_requested', merge_group: { base_sha: history().opened, head_sha: history().head } }));
+    const r = onPull(unlabelled(MIXED), { event, env: { GITHUB_EVENT_NAME: 'merge_group' } });
+    assert.deepEqual([r.base, r.count], [[null], '3']);
+    assert.match(r.annotations.join('\n'), /^::warning::compare-with-base is on, but this run's event is 'merge_group', not 'pull_request', so nothing is compared\./);
+  });
+  it('a value that is not true or false is off, says so, and counts every proven finding', () => {
+    const r = onPull(unlabelled([MIXED[0]]), { env: { CREDDA_COMPARE_WITH_BASE: 'yes' } });
+    assert.deepEqual([r.base, r.count], [[null], '1']);
+    assert.match(r.annotations.join('\n'), /^::warning::The `compare-with-base` input is .*, so it is off\. To turn it on, write 'true' in lower case\./);
+  });
+  it('nothing was compared, so the output counts every proven finding', () => {
+    assert.equal(onPull(unlabelled(MIXED), { env: { CREDDA_COMPARE_WITH_BASE: 'false' } }).count, '3');
+  });
+});
+
+describe('compare-with-base: a comparison that could not run', () => {
+  const says = (r, why) => {
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.summary, why);
+    assert.match(r.annotations[0], /^::warning::Achilles did not compare this pull request with its base\. /);
+    assert.match(r.annotations[0], why);
+  };
+  it('a shallow checkout keeps the result, names fetch-depth: 0 and counts every finding', () => {
+    const r = onPull(unlabelled(MIXED), { workspace: history().shallow });
+    says(r, /The checkout is shallow, so it does not hold the base commit\. Set `fetch-depth: 0` under `with:` on the `actions\/checkout` step of this job\./);
+    assert.deepEqual(r.base, [null], 'the engine is not asked for what it would refuse without a report');
+    assert.equal(r.outputs['security-findings'], '3');
+    assert.equal(r.count, '3');
+    assert.match(r.summary, /\*\*Not compared with the base\.\*\*.* So this run cannot say whether the 3 proven findings are new, and `security-new-or-unknown` counts them as new\./);
+    assert.match(r.summary, /### 3 proven findings\n/);
+    assert.doesNotMatch(r.summary, /introduced|older finding/);
+  });
+  it('says so when nothing was proven too, before the first finding makes it matter', () => {
+    const r = onPull(engineReport([], { compared: false }), { workspace: history().shallow });
+    says(r, /fetch-depth: 0/);
+    assert.equal(r.count, '0');
+    assert.match(r.summary, /Nothing was proven on this run, so there was no finding to compare\./);
+  });
+  it('an engine that refuses the base before it scans is run again without it', () => {
+    const r = onPull(null, { engine: `${ARGS} if (args.includes('--base')) process.exit(2); ${writeReport(unlabelled(MIXED))}` });
+    says(r, /The engine refused the base commit\. Its own message is in this step's log\./);
+    assert.deepEqual(r.base, [history().moved, null]);
+    assert.equal(r.count, '3');
+  });
+  it('any other failure of the engine is red, as it was, and is not run twice', () => {
+    const r = onPull(null, { engine: `${ARGS} process.exit(8);` });
+    assert.equal(r.status, 1);
+    assert.equal(r.ran.length, 1);
+    assert.equal(r.count, undefined);
+  });
+  it('an engine that takes the base and writes no comparison', () => {
+    const r = onPull(unlabelled(MIXED));
+    says(r, /The engine was given the base commit and wrote no comparison\. This is an Achilles failure\./);
+    assert.equal(r.count, '3');
+  });
+  it('a comparison whose counts are not those of its findings: no label in it is believed', () => {
+    const good = engineReport([MIXED[0]]);
+    assert.equal(newOrUnknown(good), 0);
+    for (const counts of [{ introduced: 1, preExisting: 0, unattributed: 0 }, { introduced: 0, preExisting: 2, unattributed: 0 }, {}, undefined]) {
+      const r = onPull({ ...good, attribution: { ...good.attribution, counts } });
+      says(r, /The engine's comparison does not match its own findings, so it is not used\. This is an Achilles failure\./);
+      assert.equal(r.count, '1', JSON.stringify(counts));
+      assert.doesNotMatch(r.summary, /older finding|\*\*Compared with the base:\*\* 1/);
+    }
+    for (const attribution of ['yes', 1, [], null]) assert.equal(onPull({ ...good, attribution }).count, '1', JSON.stringify(attribution));
+  });
+  it('a directory that is not a checkout, a checkout of something else, and a fork that does not hold the base', () => {
+    const { root, git, moved, head, eventOf, branch } = history();
+    const bare = join(root, 'no-git');
+    mkdirSync(bare, { recursive: true });
+    says(onPull(unlabelled(MIXED), { workspace: bare }), /git could not read the checkout: `fatal: not a git repository.*`\. Check that `actions\/checkout` ran/);
+    const other = join(root, 'other');
+    mkdirSync(other, { recursive: true });
+    git(other, 'init', '-q');
+    git(other, 'commit', '-q', '--allow-empty', '-m', 'x');
+    says(onPull(unlabelled(MIXED), { workspace: other }), /The commit checked out is not the head of this pull request, or GitHub's merge of it\./);
+    const fork = onPull(unlabelled(MIXED), { workspace: branch, event: eventOf('fork.json', moved, head) });
+    says(fork, /The checkout does not hold the base `[0-9a-f]{12}`\. Use `actions\/checkout` with `fetch-depth: 0`, and without `repository:` and `ref:`\./);
+    assert.equal(fork.count, '3');
+  });
+});
+
+describe('compare-with-base: what the job summary and the annotation say', () => {
+  it('introduced first, then older, then not compared, each with the reason the engine gives', () => {
+    const r = onPull(engineReport(MIXED));
+    const at = (text) => {
+      const i = r.summary.indexOf(text);
+      assert.ok(i > 0, `${text}\n${r.summary}`);
+      return i;
+    };
+    const order = [
+      '**Compared with the base:** 1 introduced by this pull request (PROTOTYPE_POLLUTION), 1 older (PATH_TRAVERSAL), 1 not compared (ARCHIVE_TRAVERSAL).',
+      '### 1 finding this pull request introduced\n', '#### 1. Prototype pollution', '**Compared with the base:** the base ran clean',
+      '### 1 older finding\n', 'a finding of the same class in the same package on the base commit', 'or puts one in the place of the old one, this run does not tell it from the old one', '#### 2. Path traversal', '**Compared with the base:** also proven at the base',
+      '### 1 finding that could not be compared\n', '#### 3. Archive traversal', '**Compared with the base:** the base was ABSTAINED',
+    ].map(at);
+    assert.deepEqual(order, [...order].sort((a, b) => a - b));
+    assert.doesNotMatch(r.summary, /### 3 proven findings/);
+    assert.match(r.summary, /fail the job when the `security-new-or-unknown` output is above 0\. On this run it is 2\./);
+    assert.match(r.annotations.join('\n'), /^::warning::Achilles proved 3 findings: 1 introduced by this pull request \(PROTOTYPE_POLLUTION\), 1 older \(PATH_TRAVERSAL\), 1 not compared \(ARCHIVE_TRAVERSAL\)\. This job stays green\./);
+    assert.equal(r.annotations.length, 1);
+  });
+  it('only older findings: the count is 0, and they are still listed and still an annotation', () => {
+    const r = onPull(engineReport([MIXED[0]]));
+    assert.equal(r.count, '0');
+    assert.equal(r.outputs['security-findings'], '1');
+    assert.match(r.summary, /### 1 older finding\n/);
+    assert.doesNotMatch(r.summary, /pull request introduced\n|could not be compared\n/);
+    assert.match(r.annotations.join('\n'), /proved 1 finding: 1 older \(PATH_TRAVERSAL\)/);
+  });
+  it('a base that did not run compares nothing, and no finding is called older or new', () => {
+    const r = onPull(engineReport([engineFinding('PROTOTYPE_POLLUTION', BASE_FAILED)]));
+    assert.equal(r.count, '1');
+    assert.match(r.summary, /### 1 finding that could not be compared\n/);
+    assert.match(r.summary, /a rerun did not run\\: the base tree cccccccccccc/);
+  });
+  it('claims are said not to be compared, and the reach counts are said to be of this code only', () => {
+    const r = onPull(engineReport(MIXED));
+    assert.match(r.summary, /Claims are not compared with the base, so a claim here may be older than this pull request\./);
+    assert.match(r.summary, /- Comparison with the base: Achilles started 1 more scan on the base commit \(`cccccccccccc`\)\. The counts on this page are only for the first scan of this code\./);
+    assert.match(reachSection(engineReport([])).join('\n'), /nothing was proven, so there was nothing to compare and the base was not scanned/);
+    assert.doesNotMatch(claimsSection(engineReport(MIXED)).join('\n'), /not compared/);
+  });
+  it('a workspace: each package is compared on its own', () => {
+    const at = (p, attribution) => engineFinding(`${p}/PROTOTYPE_POLLUTION`, attribution, { package: p });
+    const report = {
+      ...engineReport([at('packages/a', NEW), at('packages/b', OLD)]),
+      workspaceScan: { total: 2, cap: 10, considered: 2, scanned: 2, exercised: 2, notTested: [], overCap: [] },
+      packages: ['packages/a', 'packages/b'].map((path) => ({ path, scope: 'full', exercised: true })),
+    };
+    const r = onPull(report);
+    assert.equal(r.count, '1');
+    const [introduced, older] = r.summary.split('### 1 older finding');
+    assert.match(introduced, /in package `packages\/a`/);
+    assert.match(older, /in package `packages\/b`/);
+  });
+  it('a reason that quotes the repository cannot form markup or a second line', () => {
+    const r = onPull(engineReport([engineFinding('PROTOTYPE_POLLUTION', { ...UNKNOWN, reason: 'the base was CRASHED: <img src=x> [a](https://evil.test)\n# heading\n::error::forged' })]));
+    const line = r.summary.split('\n').find((l) => l.startsWith('**Compared with the base:** the base was CRASHED'));
+    assert.ok(line.includes('\\<img') && !/(^|[^\\])[<[]/.test(line), line);
+    assert.doesNotMatch(r.summary, /^# heading/m);
+    assert.ok(!r.stdout.includes('forged'));
+  });
+  it('code scanning keeps every proven finding: one left out of the file would be closed as fixed', () => {
+    const r = onPull(null, { engine: `${writeReport(engineReport([MIXED[0]]))} writeFileSync(join(opt('--out'), 'security.sarif'), '{"runs":[{"results":[{}]}]}');`, env: { CREDDA_UPLOAD_SARIF: 'true' } });
+    assert.equal(r.outputs['sarif-upload'], 'true');
+    assert.match(readFileSync(r.outputs['sarif-path'], 'utf8'), /"results":\[\{\}\]/);
+  });
+});
+
+describe('security-new-or-unknown: what it counts', () => {
+  const one = (attribution, oracle = 'witness-external') => engineReport([engineFinding('PROTOTYPE_POLLUTION', attribution, { oracle })]);
+  it('leaves out only a finding the engine proved at the base', () => {
+    assert.deepEqual([NEW, UNKNOWN, BASE_FAILED, null, { label: 'SOMETHING_LATER' }, {}].map((a) => newOrUnknown(one(a))), [1, 1, 1, 1, 1, 1]);
+    assert.equal(newOrUnknown(one(OLD)), 0);
+    assert.equal(byAge(one({ label: 'SOMETHING_LATER' })).unknown.length, 1);
+  });
+  it('a label with no record of a comparison beside it is not believed', () => {
+    const { attribution: _a, ...report } = one(OLD);
+    assert.equal(newOrUnknown(report), 1);
+  });
+  it('leaves out what the engine marks as a claim, and the summary says so', () => {
+    assert.deepEqual(['witness-external', 'witness-single-input', 'claim'].map((o) => newOrUnknown(one(NEW, o))), [1, 1, 0]);
+    const r = onPull(one(NEW, 'claim'));
+    assert.equal(r.count, '0');
+    assert.match(r.summary, /No witness run confirmed 1 of the findings, so `security-new-or-unknown` does not count it\./);
+  });
+  it('counts a finding of an engine that names no oracle, as v0.1.30 and older do: 0 there would pass a proven finding', () => {
+    // The finding of core docs/measurements/fix-real-code-2026-12/logs/minimist.security.json, without its program.
+    const finding = { id: 'PROTOTYPE_POLLUTION', language: 'javascript', class: 'PROTOTYPE_POLLUTION', cwe: 'CWE-1321', site: PKG_SITE, sentence: 'proven', program: '', programFile: 'p.cjs' };
+    const older = { ...unlabelled([]), findings: [finding] };
+    // That engine has no --base either: it exits 2, and runs again without it.
+    const r = onPull(null, { engine: `${ARGS} if (args.includes('--base')) process.exit(2); ${writeReport(older)}` });
+    assert.deepEqual([r.outputs['security-findings'], r.count], ['1', '1']);
+    assert.doesNotMatch(r.summary, /No witness run confirmed/);
+    assert.equal(onPull(older, { env: { CREDDA_COMPARE_WITH_BASE: 'false' } }).count, '1');
+  });
+});
+
+/**
+ * A workflow expression, by GitHub's rules: two values of different types are compared as numbers, '' and a missing value
+ * are 0, and other text is not a number, which makes `>` false. Only what the gate uses. Its answers below were also
+ * read off GitHub's own evaluator (@actions/expressions, in the VS Code extension 0.32.3) on 2026-12-12, and agreed.
+ */
+function githubExpression(text, context) {
+  const tokens = text.match(/'[^']*'|\d+|==|!=|>|&&|\|\||[()]|[\w.-]+/g);
+  const number = (v) => (v === null ? 0 : typeof v === 'boolean' ? Number(v) : Number(v));
+  const equal = (a, b) => (typeof a === typeof b && a !== null ? a === b : number(a) === number(b));
+  const primary = () => {
+    const token = tokens.shift();
+    if (token === '(') {
+      const v = either();
+      assert.equal(tokens.shift(), ')');
+      return v;
+    }
+    if (token.startsWith("'")) return token.slice(1, -1);
+    if (/^\d+$/.test(token)) return Number(token);
+    return token.split('.').reduce((o, key) => o?.[key] ?? null, context);
+  };
+  const compare = () => {
+    const a = primary();
+    if (!['==', '!=', '>'].includes(tokens[0])) return a;
+    const op = tokens.shift();
+    const b = primary();
+    return op === '>' ? number(a) > number(b) : equal(a, b) === (op === '==');
+  };
+  const chain = (next, op, stop) => () => {
+    let v = next();
+    while (tokens[0] === op) {
+      tokens.shift();
+      const w = next();
+      v = stop(v) ? v : w;
+    }
+    return v;
+  };
+  const both = chain(compare, '&&', (v) => !v);
+  const either = chain(both, '||', (v) => Boolean(v));
+  const v = either();
+  assert.equal(tokens.length, 0, `read to the end: ${tokens.join(' ')}`);
+  return Boolean(v);
+}
+
+describe('the gate example in action.yml', () => {
+  const yml = readFileSync(join(ROOT, 'action.yml'), 'utf8');
+  const gate = /^ {4}# {7}- if: (.+)$/m.exec(yml)[1];
+  const stops = (outputs, event = 'pull_request', expression = gate) => githubExpression(expression, { github: { event_name: event }, steps: { achilles: { outputs } } });
+  it('stops a pull request on a new finding and on one that could not be compared, and lets older ones through', () => {
+    assert.equal(stops(onPull(engineReport([MIXED[1]])).outputs), true, 'introduced');
+    assert.equal(stops(onPull(engineReport([MIXED[2]])).outputs), true, 'not compared');
+    assert.equal(stops(onPull(engineReport([engineFinding('PROTOTYPE_POLLUTION', BASE_FAILED)])).outputs), true, 'the base did not run');
+    assert.equal(stops(onPull(engineReport([MIXED[0]])).outputs), false, 'older');
+    assert.equal(stops(onPull(engineReport([])).outputs), false, 'nothing proven');
+  });
+  it('stops a pull request with a proven finding when the checkout is shallow or the input is off', () => {
+    assert.equal(stops(onPull(unlabelled([MIXED[0]]), { workspace: history().shallow }).outputs), true);
+    assert.equal(stops(onPull(unlabelled([MIXED[0]]), { env: { CREDDA_COMPARE_WITH_BASE: 'false' } }).outputs), true);
+  });
+  it('stops when there is no answer to read, which `> 0` and `!= \'0\'` written alone do not', () => {
+    const name = 'steps.achilles.outputs.security-new-or-unknown';
+    for (const outputs of [{}, { 'security-new-or-unknown': '' }]) assert.equal(stops(outputs), true);
+    assert.equal(stops({}, 'pull_request', `${name} > 0`), false);
+    assert.equal(stops({ 'security-new-or-unknown': '' }, 'pull_request', `${name} > 0`), false);
+    assert.equal(stops({}, 'pull_request', `${name} != '0'`), false);
+  });
+  it('written the short way, it still stops on every run of this action that proved something not known to be older', () => {
+    for (const report of [engineReport([MIXED[1]]), engineReport([MIXED[2]]), unlabelled([MIXED[0]])]) {
+      for (const short of ['> 0', "!= '0'"]) assert.equal(stops(onPull(report).outputs, 'pull_request', `steps.achilles.outputs.security-new-or-unknown ${short}`), true, short);
+    }
+  });
+  it('does nothing on a push', () => {
+    assert.equal(stops({ 'security-new-or-unknown': '4' }, 'push'), false);
+  });
+  it('reads an output the action declares, and the example turns on the input it declares', () => {
+    assert.match(yml, /\n {2}security-new-or-unknown:\n[\s\S]*?value: \$\{\{ steps\.credda\.outputs\.security-new-or-unknown \}\}/);
+    assert.match(yml, /\n {2}compare-with-base:\n/);
+    assert.match(yml, /\n {4}# {11}compare-with-base: 'true'\n/);
+    // The gate also stops when there is no answer, so its message cannot say that something was proven.
+    assert.match(yml, /echo "::error::Achilles proved a finding that may be new in this pull request, or the scan gave no answer\./);
+    // Whoever reads only the output's description still meets the limit.
+    assert.match(yml, /\n {2}security-new-or-unknown:\n[\s\S]*?same class in the same package, and does not count it\.[\s\S]*?\n {4}value:/);
+    assert.match(yml, /\n {8}CREDDA_COMPARE_WITH_BASE: \$\{\{ inputs\.compare-with-base \}\}\n/);
   });
 });

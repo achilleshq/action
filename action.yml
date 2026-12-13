@@ -319,6 +319,55 @@ inputs:
       pull-requests: write in your workflow's permissions. Never posts on a pull
       request from a fork. Ignored by the other modes.
     default: "false"
+  compare-with-base:
+    # Security mode only, off by default, and only on a `pull_request` event. A push, a schedule, a manual run and a run
+    # with this off are what they always were. When something is proven, the engine scans the code before the pull request
+    # as well (`credda security --base`) and labels each finding: introduced, older, or not compared, with the reason.
+    # When nothing is proven, nothing more is scanned.
+    #
+    # THE CHECKOUT NEEDS HISTORY. actions/checkout fetches one commit unless `fetch-depth: 0` is set, and then there is
+    # nothing to compare with. The scan still runs and reports, and the job says it did not compare. Leave `ref:` out: the
+    # checkout must be this pull request's head, or GitHub's merge of it, or nothing is compared.
+    #
+    # THE GATE, and why it is written this way. `security-new-or-unknown` is always a number on a finished security run, and
+    # a finding that could not be compared counts as new, so `> 0` alone never lets one through. The `== ''` covers what this
+    # action cannot: a version of it from before this output, a wrong step id, or a scan that was skipped or that failed under
+    # `continue-on-error`. GitHub reads a missing output as 0. Keep the gate in the job that scans: a matrix keeps one job
+    # output for all its jobs, and GitHub counts a required job that was skipped as passed.
+    #
+    #       - uses: actions/checkout@v4
+    #         with:
+    #           fetch-depth: 0
+    #       - uses: achilleshq/action@v1
+    #         id: achilles
+    #         with:
+    #           mode: security
+    #           compare-with-base: 'true'
+    #       - if: github.event_name == 'pull_request' && (steps.achilles.outputs.security-new-or-unknown == '' || steps.achilles.outputs.security-new-or-unknown > 0)
+    #         run: |
+    #           echo "::error::Achilles proved a finding that may be new in this pull request, or the scan gave no answer. See the job summary."
+    #           exit 1
+    #
+    # WHAT THIS GATE LETS THROUGH. The engine keeps one finding per class for a package, and a repository with one package is
+    # one package. When the base already has a proven finding of a class, a pull request that adds another of that class to the
+    # package, or puts another in its place, is reported as older and passes. Fix the older finding first, and then a new one
+    # stops the pull request. Claims never count. A merge queue (`merge_group`) is not compared, and this gate does nothing
+    # there. GitHub starts no run when a pull request is pointed at another base branch: push a commit to it.
+    #
+    # The base is scanned as it is in git: a package that loads only after a build step does not load there, so its findings
+    # are not compared, and count.
+    description: >-
+      In security mode on a pull_request event, tell the proven findings this
+      pull request introduced from the ones that were there before. Needs
+      fetch-depth: 0 on actions/checkout. When something is proven, the code
+      before the pull request is scanned too, so that run takes nearly twice as
+      long: 104 to 105 seconds and not 58 to 59. Measured on 2026-12-12 with the
+      engine alone on one tiny package, three runs each, on a PC with 14 cores
+      that already had the sandbox image. Not measured on a GitHub runner or on a
+      large repository. When nothing is proven, nothing more is scanned. Gate on
+      the security-new-or-unknown output, and read there what it cannot tell.
+      Ignored on other events and by the other modes.
+    default: "false"
   ci-verdict:
     # Any mode, and off by default. Reads the jobs of THIS workflow run from
     # GitHub's API and labels each one that finished without passing: "CI, not
@@ -722,6 +771,16 @@ outputs:
       and every class in Python, can only be reported as claims (see
       security-claims). Empty in the other modes.
     value: ${{ steps.credda.outputs.security-findings }}
+  security-new-or-unknown:
+    description: >-
+      In security mode, how many proven findings may be new. With
+      compare-with-base on a pull_request event: the ones this pull request
+      introduced, plus the ones that could not be compared with the base. When
+      nothing was compared, every proven finding. So a comparison that failed is
+      never 0 while something is proven. It cannot tell a second finding from an
+      older one of the same class in the same package, and does not count it.
+      Empty in the other modes.
+    value: ${{ steps.credda.outputs.security-new-or-unknown }}
   security-claims:
     description: >-
       In security mode, how many probe successes and fuzzer hits nothing
@@ -1012,6 +1071,9 @@ runs:
         # Security mode's pr-comment; run.mjs posts or edits the one comment
         # with GH_TOKEN above, on a pull_request event from the same repository.
         CREDDA_PR_COMMENT: ${{ inputs.pr-comment }}
+        # Security mode's compare-with-base. The commit to compare with is not passed here: run.mjs reads it from the
+        # event file, so no value from the event is ever in an expression or a shell.
+        CREDDA_COMPARE_WITH_BASE: ${{ inputs.compare-with-base }}
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
         # Your own OpenAI-compatible model. See the comment above model-base-url
         # for why any of the three names the provider outright.

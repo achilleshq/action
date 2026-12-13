@@ -373,6 +373,116 @@ export function securityClaims(result) {
   return { total: [...claimed.values()].reduce((a, b) => a + b, 0), claimed: [...claimed], refused: [...refused] };
 }
 
+/* ------------------------------ comparison with the base ------------------------------ */
+
+/*
+ * With `compare-with-base` the engine runs every proven finding again at the merge base (`--base`) and adds
+ * `attribution` to each finding and to the report: a label, the reason, and what each base run said (core
+ * apps/cli/src/security-attribution.ts). Below, `compare` is what run.mjs knows of it: null when nobody asked or the
+ * event is not a pull_request, otherwise `{ why }`, where `why` is empty when the comparison ran and says why not when
+ * it did not.
+ */
+
+/**
+ * Whether the engine says no witness run confirmed this finding: `oracle: 'claim'`, which only its unsafe claim tier writes.
+ * Engines up to v0.1.30 name no oracle at all. Such a finding is not known to be a claim, so it counts.
+ */
+const onlyClaimed = (finding) => finding?.oracle === 'claim';
+
+/**
+ * The `security-new-or-unknown` output: the proven findings that may be new. A finding is left out only when the engine
+ * proved the same one at the base (`PRE_EXISTING`). One it could not compare is counted, and so is every finding of a run
+ * that compared nothing. Only a finding the engine itself marks as a claim is left out.
+ *
+ * WHY ONE NUMBER THAT FAILS CLOSED, and not an empty value or a second output. People write `> 0` after an output. In a
+ * workflow expression '' is 0 and any other text is not a number, so `'' > 0` and `'not-compared' > 0` are both false:
+ * the gate would pass and say nothing. A second output protects only the person who also reads it. This is always a
+ * number, and it is 0 only when nothing was proven or the engine proved every one of them at the base too.
+ */
+export const newOrUnknown = (result) => {
+  const { introduced, unknown } = byAge(result);
+  return [...introduced, ...unknown].filter((f) => !onlyClaimed(f)).length;
+};
+
+/**
+ * The comparison the engine wrote, or null when there is none to rely on. The engine counts its labels as it writes them, so
+ * a count that is not the number of findings with that label means the record is damaged, and no label in it is believed.
+ */
+export function comparison(result) {
+  const record = result?.attribution;
+  if (record === null || typeof record !== 'object') return null;
+  const { findings } = securityCounts(result);
+  const adds = (key, label) => record.counts?.[key] === findings.filter((f) => f?.attribution?.label === label).length;
+  return adds('introduced', 'INTRODUCED') && adds('preExisting', 'PRE_EXISTING') && adds('unattributed', 'UNATTRIBUTED') ? record : null;
+}
+
+/** The proven findings by what the comparison said of each. No comparison, or a label this action does not know, is `unknown`. */
+export function byAge(result) {
+  const ages = { introduced: [], older: [], unknown: [] };
+  for (const f of securityCounts(result).findings) {
+    const label = comparison(result) === null ? '' : f?.attribution?.label;
+    ages[label === 'INTRODUCED' ? 'introduced' : label === 'PRE_EXISTING' ? 'older' : 'unknown'].push(f);
+  }
+  return ages;
+}
+
+/** The proven findings as one part of a sentence: "1 introduced by this pull request (A), 2 older (B, C)". Class names are engine tokens. */
+export function ageText(result) {
+  const { introduced, older, unknown } = byAge(result);
+  return [[introduced, 'introduced by this pull request'], [older, 'older'], [unknown, 'not compared']]
+    .filter(([list]) => list.length > 0)
+    .map(([list, words]) => `${list.length} ${words} (${[...new Set(list.map((f) => classToken(f.class)))].join(', ')})`)
+    .join(', ');
+}
+
+/** The job summary's answer to "is it new?", under the first line. [] when nobody asked, or nothing was proven and the comparison could run. */
+export function comparisonLines(result, compare) {
+  if (compare === null) return [];
+  const { findings } = securityCounts(result);
+  const n = findings.length;
+  const lines = [];
+  if (compare.why !== '') {
+    lines.push(`**Not compared with the base.** ${compare.why} ${n === 0
+      ? 'Nothing was proven on this run, so there was no finding to compare.'
+      : `So this run cannot say whether ${n === 1 ? 'the proven finding is' : `the ${n} proven findings are`} new, and \`security-new-or-unknown\` counts ${n === 1 ? 'it' : 'them'} as new.`}`, '');
+  } else if (n > 0) {
+    lines.push(`**Compared with the base:** ${ageText(result)}.`, '');
+  }
+  const loose = findings.filter(onlyClaimed).length;
+  if (loose > 0) lines.push(`No witness run confirmed ${loose} of the findings, so \`security-new-or-unknown\` does not count ${loose === 1 ? 'it' : 'them'}.`, '');
+  return lines;
+}
+
+/**
+ * The proven findings in the order the job summary lists them, each group with its heading. One group, as it always was,
+ * unless the comparison ran: then the introduced ones, the older ones, and the ones that could not be compared.
+ */
+export function findingGroups(result, compare) {
+  const { findings } = securityCounts(result);
+  const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+  if (compare === null || compare.why !== '') return [{ heading: [`### ${plural(findings.length, 'proven finding')}`, ''], findings }];
+  const { introduced, older, unknown } = byAge(result);
+  return [
+    { heading: [`### ${plural(introduced.length, 'finding')} this pull request introduced`, ''], findings: introduced },
+    {
+      heading: [
+        `### ${plural(older.length, 'older finding')}`, '',
+        'Achilles proved a finding of the same class in the same package on the base commit. It still needs a fix. `security-new-or-unknown` does not count it.', '',
+        // Measured on the engine's own attribution code, 2026-12-12: its id for a package probe has no function name.
+        'The engine keeps one finding of each class for a package. If this pull request adds another flaw of a class listed here to the same package, or puts one in the place of the old one, this run does not tell it from the old one.', '',
+      ],
+      findings: older,
+    },
+    {
+      heading: [
+        `### ${plural(unknown.length, 'finding')} that could not be compared`, '',
+        'This run cannot say whether this pull request introduced what is listed here. `security-new-or-unknown` counts it, so that an unknown never reads as zero.', '',
+      ],
+      findings: unknown,
+    },
+  ].filter((g) => g.findings.length > 0);
+}
+
 /* ------------------------------ what to read first ------------------------------ */
 
 /**
@@ -433,6 +543,8 @@ export function findingIntro(finding, n, result) {
   const fn = exportName(finding);
   const lines = [`#### ${n}. ${words?.title ?? classToken(finding?.class)}${fn ? ` in ${codeSpan(fn)}` : ''}`, ''];
   const add = (label, text) => lines.push(`**${label}** ${text}`, '');
+  // The engine's reason can quote what the base run printed: the repository's text, so it is escaped.
+  if (finding?.attribution?.reason) add('Compared with the base:', plain(finding.attribution.reason, 400));
   if (words) {
     add('What it is:', words.what);
     add('What an attacker could do, if untrusted input reaches it:', words.attacker);
@@ -467,7 +579,7 @@ export function summaryLead(result) {
 }
 
 /** What to do next, for each way a security run can end. */
-export function nextSteps(result) {
+export function nextSteps(result, compare = null) {
   const steps = [];
   if (reachWarning(result) !== null) {
     steps.push('Do not read the green job as a pass. Your code was not tested.');
@@ -488,7 +600,9 @@ export function nextSteps(result) {
     steps.push('Decide whether untrusted input can reach it. The exploit shows the code is unsafe when it is called with hostile input. It does not show that your product passes it such input.');
     steps.push('Replay it. Each finding below has the command.');
     steps.push('Fix it and push. The next run tries the exploits again.');
-    steps.push('This job stays green whatever it finds. To block a merge, fail the job when the `security-findings` output is above 0.');
+    steps.push(compare === null
+      ? 'This job stays green whatever it finds. To block a merge, fail the job when the `security-findings` output is above 0.'
+      : `This job stays green whatever it finds. To block a merge on new findings only, fail the job when the \`security-new-or-unknown\` output is above 0. On this run it is ${newOrUnknown(result)}.`);
   } else {
     if ((securityClaims(result)?.total ?? 0) > 0) steps.push('Look at each claim below. It may be a real defect or a false alarm: nothing independent confirmed it.');
     else if (partialReach(result)) steps.push('There is nothing to fix from this run, but part of this repository was not tested.');
@@ -530,12 +644,13 @@ export const CANNOT_PROVE =
  * refused, when there is any, then always the line that says what cannot be
  * proven, so a green job with no finding is not read as a full pass.
  */
-export function claimsSection(result) {
+export function claimsSection(result, compare = null) {
   const c = securityClaims(result);
   const lines = [];
   if (c !== null && c.total > 0) {
     lines.push(`### ${c.total} claim${c.total === 1 ? '' : 's'}, not counted as findings`, '');
     lines.push('A probe or the fuzzer says it succeeded, and nothing independent confirmed it. Check these by hand.', '');
+    if (compare !== null) lines.push('Claims are not compared with the base, so a claim here may be older than this pull request.', '');
     lines.push(...c.claimed.map(([label, n]) => `- ${label}: ${n}`), '');
     lines.push('Where to look:', '', ...claimPlaces(result), '');
     lines.push("Set `keep-report: 'true'` to keep `security.json`, which also has what each probe printed.", '');
@@ -1016,6 +1131,15 @@ export function reachSection(result) {
     items.push(`Achilles could not delete its temp directory ${name(oneLine(dir).slice(0, 300))}. It holds only a copy of the checkout. Delete it by hand.`);
   }
   if (left.length > MAX_FAILED) items.push(`${left.length - MAX_FAILED} more temp directories were left behind. security.json lists them.`);
+  const compared = comparison(result);
+  if (compared !== null) {
+    const onBase = whole(compared.runs?.base) ?? 0;
+    const again = whole(compared.runs?.head) ?? 0;
+    const at = /^[0-9a-f]{40,64}$/.test(String(compared.base?.mergeBase)) ? ` (${codeSpan(compared.base.mergeBase.slice(0, 12))})` : '';
+    items.push(onBase === 0
+      ? 'Comparison with the base: nothing was proven, so there was nothing to compare and the base was not scanned.'
+      : `Comparison with the base: Achilles started ${onBase} more scan${onBase === 1 ? '' : 's'} on the base commit${at}${again > 0 ? ` and ${again} more on this code` : ''}. The counts on this page are only for the first scan of this code.`);
+  }
   if (items.length === 0) items.push('security.json records nothing about what this run reached.');
   lines.push(...items.map((i) => `- ${i}`), '');
   if (w !== null) lines.push(...workspaceLines(w, name, text));
