@@ -736,7 +736,8 @@ outputs:
   security-fixes:
     description: >-
       In security mode with fix on, how many fixes the check-fix gates proved
-      (FIX_PROVEN). Empty when fix is off.
+      (FIX_PROVEN). A fix that was rejected, or that was not judged because the
+      gates reached no verdict on it, is not counted. Empty when fix is off.
     value: ${{ steps.credda.outputs.security-fixes }}
   fix-patches:
     description: >-

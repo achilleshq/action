@@ -470,6 +470,17 @@ describe('a result left by an earlier step of the same job', () => {
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(readdirSync(r.outputs['fix-patches']), ['fix-CLASS_B.md', 'fix-CLASS_B.patch']);
   });
+  it('security with fix: a fix that was not judged is no proven fix in any output, and no annotation', () => {
+    for (const [over, counts] of [[{ status: 'FIX_REJECTED', stoppedAt: 'not-judged' }, { rejected: 1 }], [{ status: 'NOT_JUDGED' }, { rejected: 0, notJudged: 1 }]]) {
+      const attempts = [{ class: 'PROTOTYPE_POLLUTION', language: 'javascript', findings: [], verdict: 'UNPROVEN', gates: [{ gate: 'exploit', status: 'PASS' }], reason: 'The test suite was not run.', ...over }];
+      const r = runMode('security', writeReport({ ...CLEAN_REPORT, fixes: { modelBacked: true, provider: 'p', counts: { proven: 0, notAttempted: 0, ...counts }, attempts } }), { CREDDA_FIX: 'true', CREDDA_OPEN_PULL_REQUEST: 'true' });
+      assert.equal(r.status, 0, r.stderr);
+      assert.deepEqual([r.outputs['security-fixes'], r.outputs['fix-patches'], r.annotations], ['0', '', []]);
+      assert.equal(readFileSync(r.outputs['fix-delivery-path'], 'utf8'), '[]');
+      assert.match(r.summary, /0 rejected, 1 not judged, 0 not attempted/);
+      assert.match(r.summary, /- \*\*Not judged\*\* PROTOTYPE_POLLUTION/);
+    }
+  });
   it('sweep: the candidates of an earlier step are not investigated as this run\'s', () => {
     const r = runMode('sweep', ["if (args[0] === 'discover') writeFileSync(join(opt('--out'), '01-old.md'), 'c');", '']);
     assert.equal(r.status, 0, r.stderr);

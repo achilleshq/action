@@ -635,6 +635,14 @@ describe('fix outcomes, from engine-written security.json with a fixes key', () 
   };
   const opened = (url = PR) => record([{ class: 'PROTOTYPE_POLLUTION', language: 'javascript', outcome: 'opened', url }]);
   const byId = (got) => Object.fromEntries(got.proven.map((f) => [f.id, f.fix]));
+  /** The fixture whose one fix the gates rejected, with that attempt changed, as readFindings gives it. */
+  const withAttempt = (over) => {
+    const report = JSON.parse(readFileSync(join(FIX, 'broke/security.json'), 'utf8'));
+    report.fixes.attempts = [{ ...report.fixes.attempts[0], ...over }];
+    const path = join(mkdtempSync(join(tmpdir(), 'credda-fixrep-')), 'security.json');
+    writeFileSync(path, JSON.stringify(report));
+    return readFindings(path);
+  };
 
   it('a proven fix with an opened pull request carries the URL; a declined class says rejected', () => {
     const fix = byId(readFindings(join(FIX, 'model/security.json'), opened()));
@@ -688,6 +696,32 @@ describe('fix outcomes, from engine-written security.json with a fixes key', () 
     assert.ok(adf.includes(`"href":"${PR}"`));
     assert.match(adf, /Fix proven by the check-fix gates\. Pull request opened: /);
     assert.match(JSON.stringify(jiraDescription(me, RUN, 'fp')), /Fix rejected \(stopped at declined\)\./);
+  });
+
+  it('a fix that was not judged says so with the reason, in either form, and never "rejected"', () => {
+    const reason = "The exploit no longer works on the fix. The package's own tests could not check it <https://evil.test|here> *now*.";
+    for (const over of [{ status: 'FIX_REJECTED', stoppedAt: 'not-judged' }, { status: 'NOT_JUDGED', stoppedAt: undefined }]) {
+      const got = withAttempt({ verdict: 'UNPROVEN', ...over, reason: `The patch was not judged, so it is not kept: ${reason}` });
+      const f = got.proven.find((x) => x.id === 'PROTOTYPE_POLLUTION');
+      assert.deepEqual(f.fix, { text: `Fix not judged. ${reason}`, url: '' });
+      const slack = slackMessage({ repository: REPO, mode: 'security', outcome: '', runUrl: RUN, findings: [f], unprovenCount: 0, statedFindings: 0 });
+      const block = slack.blocks.find((b) => b.text?.text?.includes('Fix not judged')).text.text;
+      assert.ok(block.endsWith("\nFix not judged. The exploit no longer works on the fix. The package's own tests could not check it &lt;https://evil.test|here&gt; *now*."), block);
+      const linear = linearDescription(f, RUN, 'fp');
+      assert.ok(linear.includes('\nFix not judged\\. The exploit no longer works on the fix\\.'), linear);
+      assert.ok(!linear.includes('<https://evil.test'), linear);
+      const jira = JSON.stringify(jiraDescription(f, RUN, 'fp'));
+      assert.ok(jira.includes('"Fix not judged. The exploit no longer works on the fix.'), jira);
+      for (const text of [block, linear, jira]) assert.doesNotMatch(text, /rejected/i);
+    }
+  });
+
+  it('the longest reason leaves room for the finding in a Slack message, also when every character is escaped', () => {
+    const { proven } = withAttempt({ status: 'NOT_JUDGED', reason: '&'.repeat(5000) });
+    const { blocks } = slackMessage({ repository: REPO, mode: 'security', outcome: '', runUrl: RUN, findings: proven, unprovenCount: 0, statedFindings: 0 });
+    const block = blocks.find((b) => b.text?.text?.includes('Fix not judged')).text.text;
+    assert.ok(block.length <= 3000, String(block.length));
+    assert.ok(block.includes('Usual fix:'), block.slice(0, 300));
   });
 
   it('integrate.mjs reads the delivery record the run step wrote', async () => {

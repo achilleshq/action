@@ -165,12 +165,38 @@ export const pullRequestUrl = (url) =>
   /^https:\/\/[A-Za-z0-9.-]+(?::[0-9]{1,5})?\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\/pull\/[0-9]{1,10}$/.test(String(url ?? '')) ? String(url) : '';
 
 /**
+ * Whether the check-fix gates reached no verdict on a patch. That is no
+ * rejection and no proof. An engine says it in one of two ways: FIX_REJECTED
+ * with `stoppedAt: 'not-judged'`, which its `counts.rejected` includes, or the
+ * status NOT_JUDGED, with a `counts.notJudged` of its own. Every place that
+ * lists or counts attempts asks here, so no surface calls one rejected.
+ */
+export const notJudged = (a) => a?.status === 'NOT_JUDGED' || (a?.status === 'FIX_REJECTED' && a?.stoppedAt === 'not-judged');
+
+/**
+ * The engine's reason for that, on one line and cut to `max`. Not escaped: it
+ * can quote an installer or a test run, so each format escapes it as it does a
+ * finding's sentence. The engine's opening words, which only say "not judged"
+ * again, are left out.
+ */
+export function notJudgedReason(a, max) {
+  const said = oneLine(a?.reason).replace(/^The patch was not judged, so it is not kept: /, '').trim();
+  if (said === '') return 'The engine gave no reason.';
+  return said.length > max ? `${said.slice(0, max)}...` : said;
+}
+
+/** The most of that reason a Slack, Linear or Jira text carries. Escaped for Slack, where `&` is five characters, it still leaves room for the finding. */
+const TRACKER_REASON_MAX = 400;
+
+/**
  * What happened to the fix for one finding, as `{ text, url }`, or null when the
  * run made no fix record (`fix` off) or no attempt names the finding. The
  * verdict is the engine's `fixes` record in security.json; whether a pull
  * request was opened is the delivery record run.mjs wrote (`delivered`, one
  * entry per FIX_PROVEN attempt). Only engine tokens are used, never the
  * model's own words, and `url` is '' unless it is shaped like a pull request.
+ * The one exception is a patch that was not judged, where the engine's reason
+ * is the whole answer (notJudgedReason).
  */
 export function fixFor(fixes, delivered, findingId) {
   const attempts = Array.isArray(fixes?.attempts) ? fixes.attempts : [];
@@ -189,6 +215,8 @@ export function fixFor(fixes, delivered, findingId) {
     if (d.outcome === 'already-proposed') return { text: `${proven} A pull request for it was already open${url ? ':' : '.'}`, url };
     return { text: `${proven} No pull request was opened. The job summary says why.`, url: '' };
   }
+  // Before FIX_REJECTED: the older of its two forms has that status.
+  if (notJudged(a)) return { text: `Fix not judged. ${notJudgedReason(a, TRACKER_REASON_MAX)}`, url: '' };
   if (a.status === 'FIX_REJECTED') {
     const verdict = engineToken(a.verdict);
     const step = engineToken(a.stoppedAt);
