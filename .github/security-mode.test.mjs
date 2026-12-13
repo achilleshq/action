@@ -704,6 +704,169 @@ describe('a comment or pull request body GitHub would refuse for its length', ()
   });
 });
 
+/*
+ * security.json stays with the customer. An engine may add fields to it at any time, such as lines of the scanned code.
+ * This action prints and sends only the fields it knows by name. Here every object of a report also holds fields nobody
+ * reads, each with a marker and the place it was put, and the marker must not come out anywhere. Every request the
+ * scripts make is answered by a stand-in and written to a file. Nothing leaves this machine.
+ */
+describe('a field of security.json that this action does not know', () => {
+  const MARK = 'FIELDNOBODYREADS';
+  /** A nested field with code, a script and printed text in it. */
+  const detail = (t) => {
+    const call = { path: t, shape: t, how: t, entry: t, method: t };
+    const line = { file: t, line: 5, column: 3, function: t, text: t };
+    return {
+      tier: t, call, effect: t,
+      arms: [{ id: t, role: t, mode: t, value: t, key: t, effect: true, found: [t], wallMs: 1 }],
+      diagnosis: {
+        call, pointer: { ...line, by: t, excerpt: { start: 4, lines: [t, t] }, callers: [line], dependency: t }, pointerNote: t,
+        replay: { script: t, affected: true, output: t }, replayNote: t, replaySaid: t,
+      },
+    };
+  };
+  /** The same value with such fields in every object of it, at every depth. */
+  const salted = (value, at = 'report') => {
+    if (Array.isArray(value)) return value.map((v, i) => salted(v, `${at}[${i}]`));
+    if (value === null || typeof value !== 'object') return value;
+    const t = `${MARK} in ${at}`;
+    const known = Object.entries(value).map(([k, v]) => [k, salted(v, `${at}.${k}`)]);
+    return { ...Object.fromEntries(known), [MARK]: t, commit: t, branch: t, scanned: { commit: t, branch: t }, lines: [t], detail: detail(t) };
+  };
+
+  // Every request of run.mjs, notify.mjs and integrate.mjs, and the receipt, end up in this file.
+  const RECORDER = `import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+    const file = process.env.RECORD;
+    const seen = () => (existsSync(file) ? readFileSync(file, 'utf8').trim().split('\\n').map((l) => JSON.parse(l)) : []);
+    globalThis.fetch = async (url, init = {}) => {
+      const { host, pathname } = new URL(url);
+      const body = String(init.body ?? '');
+      const method = init.method ?? 'GET';
+      const comment = seen().filter((r) => r.host === 'api.github.com' && r.body !== '').at(-1);
+      appendFileSync(file, JSON.stringify({ host, method, url: String(url), headers: init.headers ?? {}, body }) + '\\n');
+      const answer = (status, json) => new Response(JSON.stringify(json), { status });
+      if (host === 'api.github.com' && method === 'GET') return answer(200, comment ? [{ id: 1, user: { type: 'Bot' }, body: JSON.parse(comment.body).body }] : []);
+      if (host === 'api.linear.app') return answer(200, { data: body.includes('issueCreate') ? { issueCreate: { success: true, issue: { id: '1' } } } : { issues: { nodes: [] } } });
+      if (host === 'acme.atlassian.net') return answer(200, pathname.includes('/search') ? { issues: [] } : { key: 'SEC-1' });
+      return answer(method === 'POST' && host === 'api.github.com' ? 201 : 200, { id: 1 });
+    };`;
+  const RECEIPT = `import { appendFileSync } from 'node:fs';
+    export async function buildRunReport(facts) { return facts; }
+    export async function reportRun(report) { appendFileSync(process.env.RECORD, JSON.stringify({ host: 'receipt', body: JSON.stringify(report) }) + '\\n'); return { entitlement: 'allowed', recorded: true }; }`;
+  const engineFor = (report) => `const report = ${JSON.stringify(report)};
+    for (const a of report.fixes?.attempts ?? []) if (a.patch) { a.patchFile = join(opt('--out'), 'fix-' + a.class + '.patch'); writeFileSync(a.patchFile, a.patch); }
+    writeFileSync(join(opt('--out'), 'security.json'), JSON.stringify(report));`;
+
+  /** Runs the security step for each report in turn, as steps of one job, then each step after it. Returns all that came out, by where. */
+  const everySurface = (...reports) => {
+    const dir = mkdtempSync(join(tmpdir(), 'credda-fields-'));
+    roots.push(dir);
+    const record = join(dir, 'requests.jsonl');
+    writeFileSync(join(dir, 'recorder.mjs'), RECORDER);
+    const repo = { full_name: 'acme/widgets' };
+    writeFileSync(join(dir, 'event.json'), JSON.stringify({ repository: { private: false }, pull_request: { number: 12, head: { sha: 'a'.repeat(40), repo }, base: { sha: 'b'.repeat(40), repo } } }));
+    const shared = { NODE_OPTIONS: `--import=${join(dir, 'recorder.mjs')}`, RECORD: record, GITHUB_REPOSITORY: 'acme/widgets', GITHUB_RUN_ID: '42', CREDDA_ACTION_ROOT: ROOT, CREDDA_MODE: 'security' };
+    const r = runMode('security', reports.map(engineFor), {
+      ...shared, GITHUB_EVENT_NAME: 'pull_request', GITHUB_EVENT_PATH: join(dir, 'event.json'), GH_TOKEN: 'token', CREDDA_PR_COMMENT: 'true', CREDDA_FIX: 'true',
+      CREDDA_OPEN_PULL_REQUEST: 'true', CREDDA_KEEP_REPORT: 'true', CREDDA_UPLOAD_SARIF: 'true', CREDDA_EXTRA_PROBES: 'injection,ssrf,xss', CREDDA_METERING_URL: 'https://backend.credda.io/v1/runs',
+    }, RECEIPT);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(readFileSync(r.outputs['security-json-path'], 'utf8').includes(MARK), 'the report itself has the marker');
+    const later = {
+      PATH: process.env.PATH, ...shared, GITHUB_STEP_SUMMARY: join(r.root, 'summary.md'), CREDDA_SECURITY_JSON: r.outputs['security-json-path'], CREDDA_FIX_DELIVERY: r.outputs['fix-delivery-path'],
+      CREDDA_SECURITY_FINDINGS: r.outputs['security-findings'], CREDDA_NOTIFY_URL: 'https://hook.example.test/x', CREDDA_NOTIFY_ON: 'always', CREDDA_SLACK_WEBHOOK_URL: 'https://hooks.slack.com/services/T/B/C',
+      CREDDA_LINEAR_API_KEY: 'linear-key', CREDDA_LINEAR_TEAM_ID: 'team', CREDDA_JIRA_BASE_URL: 'https://acme.atlassian.net', CREDDA_JIRA_EMAIL: 'bot@acme.test', CREDDA_JIRA_API_TOKEN: 'jira-token', CREDDA_JIRA_PROJECT_KEY: 'SEC',
+    };
+    let log = r.stdout + r.stderr;
+    for (const [script, ...args] of [['notify.mjs'], ['integrate.mjs', 'slack'], ['integrate.mjs', 'linear'], ['integrate.mjs', 'jira']]) {
+      const step = spawnSync(process.execPath, [join(ROOT, script), ...args], { encoding: 'utf8', env: later });
+      assert.equal(step.status, 0, step.stderr);
+      log += step.stdout + step.stderr;
+    }
+    const patches = r.outputs['fix-patches'];
+    const out = {
+      'the log and its annotations': log,
+      'the job summary': readFileSync(join(r.root, 'summary.md'), 'utf8'),
+      'the step outputs': JSON.stringify(r.outputs),
+      'the record for later steps': readFileSync(r.outputs['fix-delivery-path'], 'utf8'),
+      'the text of a fix pull request': patches === '' ? '' : readdirSync(patches).filter((f) => f.endsWith('.md')).map((f) => readFileSync(join(patches, f), 'utf8')).join('\n'),
+    };
+    for (const q of readFileSync(record, 'utf8').trim().split('\n').map((l) => JSON.parse(l))) out[`a request to ${q.host}`] = `${out[`a request to ${q.host}`] ?? ''}${JSON.stringify(q)}\n`;
+    return out;
+  };
+  const leaks = (surfaces) => Object.entries(surfaces).flatMap(([where, text]) => [...new Set(text.match(new RegExp(`.{0,30}${MARK}.{0,80}`, 'gi')) ?? [])].map((m) => `${where}: ${m}`));
+
+  const pkg = { kind: 'package', file: 'package.json' };
+  const src = (line) => ({ kind: 'source', file: 'src/a.js', line });
+  const fuzz = { function: 'merge', fuzzer: 'f', seed: 1, iteration: 2, input: '({})' };
+  const finding = { id: 'PROTOTYPE_POLLUTION', language: 'javascript', class: 'PROTOTYPE_POLLUTION', cwe: 'CWE-1321', site: pkg, sentence: 'Calling `merge` once with an input leaves a property on Object.prototype.', programFile: 'p.cjs', program: 'p();', alsoThrough: [{ ...fuzz, function: 'set' }] };
+  const attempt = (cls, status, more) => ({ class: cls, language: 'javascript', findings: [cls], status, reason: 'why', gates: [{ gate: 'exploit', status: 'PASS', reason: 'ok' }], ...more });
+  const record = { functions: 2, calls: 9, hits: 2, proven: 1, targets: [{ name: 'merge', iterations: 9, stoppedBy: 'budget' }], note: 'a note',
+    dropped: [{ kind: 'slow', target: 'merge', iteration: 3, reason: 'the reproducer claimed the hit again in a fresh container, and no oracle' }],
+    reach: { from: 'src', node: '22.18.0', imported: ['src/a.js'], failed: [{ module: 'src/b.js', error: 'no such module' }], filesLoaded: 1, cap: 60 } };
+  /** One package with something for every part of every surface. */
+  const FULL = {
+    ...CLEAN_REPORT, note: 'a note', leftBehind: ['/tmp/x'], notScanned: { total: 1, listed: [{ path: 'api', manifest: 'go.mod' }] }, untested: [{ language: 'python', reason: 'it did not build' }],
+    findings: [finding, { ...finding, id: 'PROTOTYPE_POLLUTION@fuzz:merge', fuzz }, { ...finding, id: 'PATH_TRAVERSAL', class: 'PATH_TRAVERSAL', cwe: 'CWE-22', site: src(3) }],
+    probes: ['PROVEN', 'CLAIMED', 'REFUSED', 'CLEAN', 'ABSTAINED', 'TIMED_OUT', 'CRASHED', 'NOT_RUN', 'SOMETHING_NEW'].map((verdict, i) => ({ id: `SSRF@${i}`, class: 'SSRF', language: 'javascript', verdict, site: i % 2 ? pkg : src(i), said: 'said' })),
+    fuzz: record, pythonFuzz: record, python: { built: true, reach: { imported: ['a'], failed: [{ module: 'b', error: 'e' }], djangoMinimal: { apps: [], error: 'e' } }, dataFilesCopied: { files: 1, entries: [], skipped: [] } },
+    unproven: [{ id: 'u', rule: 'R', reason: 'x' }], unprovenByDesign: [{ ...finding, reason: 'x' }],
+    fixes: {
+      provider: 'p', modelBacked: true, counts: { proven: 1, rejected: 1, declinedProven: 1, notAttempted: 1 },
+      attempts: [
+        attempt('PROTOTYPE_POLLUTION', 'FIX_PROVEN', { verdict: 'FIX_PROVEN', patch: 'diff --git a/a.js b/a.js\n', filesChanged: ['a.js'], targetVerdicts: [{ targetId: 'PROTOTYPE_POLLUTION', verdict: 'FIXED', decidedBy: ['exploit'] }] }),
+        attempt('PATH_TRAVERSAL', 'FIX_REJECTED', { stoppedAt: 'check-fix', verdict: 'BROKE_FEATURE', gates: [{ gate: 'functional', status: 'FAIL', reason: 'broke' }] }),
+        attempt('SSRF', 'DECLINED_PROVEN'), attempt('OTHER', 'NOT_ATTEMPTED'), attempt('OTHER', 'SOMETHING_NEW'),
+      ],
+    },
+  };
+  const FAILED = { ...CLEAN_REPORT, installed: false, installError: 'E404', probes: [{ id: 'A', class: 'A', verdict: 'ABSTAINED', site: pkg, said: 'said' }], fuzz: { functions: 0, calls: 0, note: 'not run' } };
+  const spaces = (exercised) => ({
+    ...CLEAN_REPORT, findings: exercised ? [{ ...finding, id: 'packages/a/PROTOTYPE_POLLUTION', package: 'packages/a' }] : [], workspaceScan: { total: 3, considered: 3, scanned: 2, exercised, cap: 2, notTested: ['packages/b'], overCap: ['packages/c'] },
+    packages: [{ path: 'packages/a', name: 'a', scope: 'full', exercised: exercised > 0, summary: { attempted: 1, clean: 1 }, fuzz: record }, { path: 'packages/b', untested: [{ language: 'javascript', reason: 'why' }] }, { path: 'packages/c', scopeReason: 'over the cap' }],
+  });
+
+  it('comes out nowhere, when a report has something for every part of every surface', () => {
+    const surfaces = everySurface(salted(FULL));
+    // First, that each surface is there and says what it should, so that an empty one cannot pass.
+    for (const where of ['the job summary', 'the text of a fix pull request', 'the record for later steps', 'the log and its annotations', ...['api.github.com', 'hooks.slack.com', 'api.linear.app', 'acme.atlassian.net'].map((h) => `a request to ${h}`)]) {
+      assert.match(surfaces[where] ?? '', /PROTOTYPE_POLLUTION/, where);
+    }
+    assert.match(surfaces['a request to hook.example.test'], /provenFindings/);
+    assert.match(surfaces['a request to receipt'], /SECURITY_PROVEN/);
+    assert.match(surfaces['the step outputs'], /security-reach/);
+    for (const part of ['### Fixes', 'not counted as findings', 'refused claim', 'listed as unproven', 'Not scanned:', 'temp directory', 'Python modules', 'Loaded from source', '### Extra probe classes']) assert.ok(surfaces['the job summary'].includes(part), part);
+    assert.deepEqual(leaks(surfaces), []);
+  });
+
+  it('comes out nowhere, when the package did not install, for a workspace, and after an earlier comment', () => {
+    for (const reports of [[FAILED], [spaces(1)], [spaces(0)], [FULL, { ...CLEAN_REPORT, engineVersion: '0.1.31' }]]) {
+      const surfaces = everySurface(...reports.map((r) => salted(r)));
+      assert.match(surfaces['the job summary'], /Achilles security/);
+      assert.deepEqual(leaks(surfaces), []);
+    }
+  });
+
+  it('comes out nowhere, for every report in the fixtures that an engine wrote', () => {
+    const dir = join(ROOT, '.github', 'fixtures');
+    const reports = readdirSync(dir, { recursive: true }).map(String).filter((f) => /^security-.*\.json$/.test(f)).map((f) => [f, JSON.parse(readFileSync(join(dir, f), 'utf8'))]).filter(([, r]) => Array.isArray(r.findings));
+    assert.ok(reports.length >= 10, String(reports.length));
+    for (const [file, report] of reports) assert.deepEqual(leaks(everySurface(salted(report))), [], file);
+  });
+
+  it('the search finds the marker when it is there, escaped or in another case', () => {
+    assert.equal(leaks({ a: `x ${MARK} in report`, b: `**${MARK.toLowerCase()}**`, c: 'nothing' }).length, 2);
+  });
+
+  it('keep-report copies four files by name, whatever else the engine wrote beside them', () => {
+    const FOUR = ['security.json', 'security.md', 'security.sarif', 'unproven.sarif'];
+    const beside = ['finding-01-a.html', 'finding-01-a.md', 'finding-01-a-replay.cjs', 'security.html', 'security.json.bak', 'fix-A.patch', 'pages/index.html', 'pages/security.json'];
+    const r = runMode('security', `const { mkdirSync } = await import('node:fs'); mkdirSync(join(opt('--out'), 'pages')); for (const f of ${JSON.stringify([...FOUR, ...beside])}) writeFileSync(join(opt('--out'), f), 'x'); ${writeReport(CLEAN_REPORT)}`, { CREDDA_KEEP_REPORT: 'true' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(readdirSync(r.outputs['security-report-path'], { recursive: true }).sort(), FOUR);
+  });
+});
+
 describe('an input that is blank, misspelt or of the wrong type', () => {
   const posts = (comment) => runMode('investigate', `${INVESTIGATED} ${REPORTS}`, { CREDDA_COMMENT: comment });
   it('comment: no, off and a typo post nothing and say so; True and FALSE are read as written', () => {
