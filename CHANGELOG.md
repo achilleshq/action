@@ -8,6 +8,15 @@ section is live on `@v1` from that date (UTC).
 
 Not on `@v1` yet.
 
+### Changed: a fix that was not judged is counted as not judged
+
+- **Before:** with `fix` on, a fix the check-fix gates gave no answer on was
+  listed and counted as rejected.
+- **Now:** with an engine that reports it, such a fix is listed as `NOT_JUDGED`
+  and counted as "not judged" on the job summary, apart from the rejected ones.
+  Its finding says "Fix not judged". Reports from older engines read as before.
+- **What to do:** nothing.
+
 ### Added: the `security-claims` output, and claims named on the job summary
 
 - **Before:** the job summary counted claims as "with a verdict this action does
