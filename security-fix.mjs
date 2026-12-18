@@ -163,6 +163,8 @@ export function fixesSummary({ fixes, usable, broken, delivery, openPullRequest,
   lines.push(
     `Provider ${plain(fixes.provider, 60)}. ${n(c.proven ?? 0)} proven by the check-fix gates, ` +
       `${n(c.rejected ?? 0)} rejected, ` +
+      // Newer engines count a fix the gates gave no answer on apart from a rejection. Older ones have no such field.
+      `${c.notJudged === undefined ? '' : `${n(c.notJudged)} not judged, `}` +
       // Engines from core#232 on count a decline of a proven finding apart from a rejection.
       `${c.declinedProven === undefined ? '' : `${n(c.declinedProven)} declined a proven finding, `}` +
       `${n(c.notAttempted ?? 0)} not attempted. Only a fix the gates ` +
@@ -195,6 +197,8 @@ export function fixesSummary({ fixes, usable, broken, delivery, openPullRequest,
         ? `Stopped at the check-fix gates, verdict ${token(a.verdict)}${failed.length > 0 ? `. Failed: ${failed.join('; ')}` : ''}.`
         : `Stopped at ${a.stoppedAt === undefined ? 'an unnamed step' : token(a.stoppedAt)}.`;
       lines.push(`${head}. ${where}`, `  ${plain(a.reason, 400)}`, '');
+    } else if (a.status === 'NOT_JUDGED') {
+      lines.push(`${head}. Not judged: the check-fix gates gave no answer on the patch. This is not a rejection, and no patch is kept.`, `  ${plain(a.reason, 400)}`, '');
     } else if (a.status === 'DECLINED_PROVEN') {
       lines.push(`${head}. The model declined to patch a finding the exploit proved. This counts as a failure.`, `  ${plain(a.reason, 400)}`, '');
     } else {

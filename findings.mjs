@@ -195,6 +195,9 @@ export function fixFor(fixes, delivered, findingId) {
     if (a.stoppedAt === 'check-fix' && verdict) return { text: `Fix rejected by the check-fix gates (${verdict}).`, url: '' };
     return { text: `Fix rejected${step ? ` (stopped at ${step})` : ''}.`, url: '' };
   }
+  if (a.status === 'NOT_JUDGED') {
+    return { text: 'Fix not judged: the check-fix gates gave no answer, so no patch was kept.', url: '' };
+  }
   if (a.status === 'NOT_ATTEMPTED') {
     return { text: `Fix not attempted.${fixes?.modelBacked === false ? ' The provider is not model-backed.' : ''}`, url: '' };
   }
