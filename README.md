@@ -1893,6 +1893,9 @@ test/integrations.test.mjs  node:test over integrations.mjs and integrate.mjs, a
 test/fake-fetch.mjs        loaded only by that test with `--import`: sends each
                            request integrate.mjs makes to the local server. No
                            step loads it, so a real run cannot be redirected
+test/not-judged.test.mjs   node:test over a fix the gates did not judge: the Fixes
+                           count and line and its finding's text, with and
+                           without `counts.notJudged`. No dependency; `node --test` runs it
 .github/uses-steps.test.mjs  node:test over action.yml: a step that runs another
                            action reads no tool settings from the scanned
                            folder. No network; `node --test` runs it

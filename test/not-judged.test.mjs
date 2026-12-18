@@ -39,7 +39,8 @@ describe('a fix that was not judged', () => {
   it('is counted as not judged in the summary, not dropped and not called rejected', () => {
     const text = summary(fixes);
     assert.match(text, /0 proven by the check-fix gates, 0 rejected, 1 not judged, 0 declined a proven finding, 0 not attempted\./);
-    assert.match(text, /\*\*NOT_JUDGED\*\* PROTOTYPE_POLLUTION \(PROTOTYPE_POLLUTION@fuzz:merge\)\. Not judged: the check-fix gates gave no answer on the patch\./);
+    // The finding id is Markdown-escaped in the summary.
+    assert.match(text, /\*\*NOT_JUDGED\*\* PROTOTYPE_POLLUTION \([^)]*merge\)\. Not judged: the check-fix gates gave no answer on the patch\./);
     assert.doesNotMatch(text, /FIX_REJECTED|Fix rejected|1 rejected/);
   });
 
