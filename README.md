@@ -683,11 +683,11 @@ documents the configuration as it runs with the early teams we work with.
 
 **What to pin.** `@v1` is a moving tag. We move it with each engine release, so a
 workflow on `@v1` can change without a change on your side. To stay on one
-version, pin a commit. This is the commit `@v1` points at on 2026-12-12, with
+version, pin a commit. This is the commit `@v1` points at on 2026-12-14, with
 engine v0.1.31:
 
 ```yaml
-      - uses: achilleshq/action@e2de67073ac58bddbbb54abdf4a395462036b214
+      - uses: achilleshq/action@20bfde4efb7ec6881499c8fd06de7b8d70baa30b
 ```
 
 A commit fixes the action and, through its `engine.lock.json`, the engine. It does
@@ -883,7 +883,7 @@ engine download is load-bearing, because it is the code itself.
 Two inputs remove both requests to us. They are separate:
 
 ```yaml
-- uses: achilleshq/action@e2de67073ac58bddbbb54abdf4a395462036b214
+- uses: achilleshq/action@20bfde4efb7ec6881499c8fd06de7b8d70baa30b
   with:
     engine-archive: /opt/credda/engine-v0.1.31.tar.gz   # no engine request, no token
     metering-url: ''                                    # no receipt
@@ -917,7 +917,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: achilleshq/action
-          ref: e2de67073ac58bddbbb54abdf4a395462036b214   # the commit you pin
+          ref: 20bfde4efb7ec6881499c8fd06de7b8d70baa30b   # the commit you pin
       - env:
           CREDDA_LICENSE: ${{ secrets.CREDDA_LICENSE }}   # private repositories only
         run: |
