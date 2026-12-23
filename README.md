@@ -638,6 +638,10 @@ Three guardrails hold it:
 - **Achilles proposes and never merges.** There is no merge call anywhere on this
   path.
 
+A pull request goes to the branch the run scanned. A run on `pull_request`, on a
+tag, or on a checkout that is not at the run's own commit opens none, and the job
+summary says why.
+
 ```yaml
 # .github/workflows/credda-sweep.yml
 name: Achilles sweep

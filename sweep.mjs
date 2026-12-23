@@ -74,6 +74,8 @@ function guardToken() {
  *   maxFiles: string,
  *   maxCandidates: number,
  *   openPullRequest: boolean,
+ *   baseBranch: string,
+ *   baseRefusal: string,
  *   output: (name: string, value: string) => void,
  *   writeSummary: (text: string) => void,
  *   runUrl: () => string,
@@ -92,6 +94,8 @@ export async function sweep(ctx) {
     maxFiles,
     maxCandidates,
     openPullRequest,
+    baseBranch,
+    baseRefusal,
     output,
     writeSummary,
     runUrl,
@@ -293,7 +297,12 @@ export async function sweep(ctx) {
   /** @type {Map<string, { status: string, message: string, url: string }>} */
   const delivery = new Map();
 
-  if (openPullRequest && verified.length > 0) {
+  if (openPullRequest && verified.length > 0 && baseRefusal !== '') {
+    console.log(`::warning::Achilles opened no pull request: ${baseRefusal}`);
+    for (const one of verified) {
+      delivery.set(one.provenance, { status: 'would-propose', message: `No pull request was opened: ${baseRefusal}`, url: '' });
+    }
+  } else if (openPullRequest && verified.length > 0) {
     const base = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: workspace, encoding: 'utf8' });
     const baseSha = String(base.stdout ?? '').trim();
     if (base.status !== 0 || baseSha === '') {
@@ -355,6 +364,7 @@ export async function sweep(ctx) {
             'regression test in this commit failed on the unpatched tree and passes on this one. ' +
             'Credda proposes; a human decides.',
           prTitle: pullRequestTitleForFinding(),
+          baseBranch,
         });
 
         delivery.set(one.provenance, {
