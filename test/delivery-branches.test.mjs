@@ -11,6 +11,7 @@ import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { branchNameForFinding } from '../delivery.mjs';
+import { sendNotification } from '../notification.mjs';
 import { deliverSecurityFixes } from '../security-fix.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -275,5 +276,29 @@ describe('delivery leaves the caller\'s checkout as it was', () => {
     keepingGh(s);
     assert.equal(deliver(s, 'a.js').outcome, 'opened');
     assert.equal(git(s.ws, 'symbolic-ref', '--short', 'HEAD'), 'main');
+  });
+});
+
+describe('notify-url', () => {
+  const facts = { investigationId: '', repository: 'acme/widgets', outcome: '', statedFindings: 1, established: false, reportUrl: null, actionVersion: 'v0' };
+  const send = async (url) => {
+    const calls = [];
+    const fetch = async (to, init) => {
+      calls.push({ to, init });
+      return { ok: true, status: 200 };
+    };
+    return { calls, ...(await sendNotification({ url, facts, fetch })) };
+  };
+
+  it('makes no request to a URL that is not https', async () => {
+    const r = await send('http://hooks.example.test/services/SECRETPART');
+    assert.equal(r.calls.length, 0);
+    assert.equal(r.sent, false);
+    assert.match(r.line, /must start with https:\/\//);
+    assert.doesNotMatch(r.line, /SECRETPART/);
+  });
+  it('follows no redirect', async () => {
+    const r = await send('https://hooks.example.test/x');
+    assert.equal(r.calls[0].init.redirect, 'error');
   });
 });

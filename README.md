@@ -1485,6 +1485,9 @@ when the run established something (investigate mode) or stated at least one
 finding (discover mode); otherwise the step says so in the log and sends
 nothing. When `notify-url` is empty the step is skipped and says nothing at all.
 
+**The URL must start with `https://`, and a redirect is not followed.** With any
+other URL no request is made, and the log says so.
+
 **It cannot fail your job.** One request, a ten-second timeout, no retry. A
 refusal, a hang or a 500 is one line in the log naming the status or the error,
 and the job stays whatever colour the steps before it made it.
@@ -1906,6 +1909,10 @@ test/fake-fetch.mjs        loaded only by that test with `--import`: sends each
 .github/uses-steps.test.mjs  node:test over action.yml: a step that runs another
                            action reads no tool settings from the scanned
                            folder. No network; `node --test` runs it
+test/delivery-branches.test.mjs  node:test over where a proposed fix goes, what its
+                           branch is called, what delivery leaves in the checkout,
+                           and the notify-url request. A stand-in engine, a local
+                           bare repository and a gh stub. No network
 .github/labels.test.mjs    node:test over labels.mjs and the label default in
                            action.yml and run.mjs. No dependency; `node --test` runs it
 .github/notify.test.mjs    node:test over notification.mjs: the body, the Slack

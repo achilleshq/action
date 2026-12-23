@@ -140,10 +140,15 @@ export function isSlackWebhook(url) {
  */
 export async function sendNotification({ url, facts, fetch, timeoutMs = 10_000 }) {
   let host;
+  let protocol;
   try {
-    host = new URL(url).host;
+    ({ host, protocol } = new URL(url));
   } catch {
     return { sent: false, line: 'Notification was not delivered: notify-url is not a URL. It must start with https://. This run is unaffected.' };
+  }
+  // The path of a webhook is its secret, so it goes over an encrypted connection to the address given, or nowhere.
+  if (protocol !== 'https:') {
+    return { sent: false, line: 'Notification was not delivered: notify-url must start with https://, so no request was made. This run is unaffected.' };
   }
   const slack = isSlackWebhook(url);
   const body = slack ? { text: notificationSentence(facts) } : notificationBody(facts);
@@ -152,6 +157,7 @@ export async function sendNotification({ url, facts, fetch, timeoutMs = 10_000 }
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
+      redirect: 'error',
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) {
