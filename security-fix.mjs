@@ -25,7 +25,7 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 
 import { deliverPullRequest } from './deliver-core.mjs';
 import { branchNameForSecurityFix, pullRequestTitleForSecurityFix } from './delivery.mjs';
-import { codeSpan, engineVersionText, fitBody, plain, pullRequestUrl, securityCounts, siteText } from './findings.mjs';
+import { codeSpan, engineVersionText, fitBody, markdownText, notJudged, notJudgedReason, plain, pullRequestUrl, securityCounts, siteText } from './findings.mjs';
 
 export { plain };
 
@@ -160,9 +160,15 @@ export function fixesSummary({ fixes, usable, broken, delivery, openPullRequest,
   }
   const c = fixes.counts ?? {};
   const n = (v) => (Number.isInteger(v) && v >= 0 ? String(v) : '?');
+  // Patches that were not judged are counted apart. An engine with no `counts.notJudged` has them in `counts.rejected`.
+  const open = all.filter(notJudged);
+  const within = (c.notJudged ?? null) === null ? open.filter((a) => a.status === 'FIX_REJECTED').length : 0;
+  const rejected = within === 0 ? (c.rejected ?? 0) : Number.isInteger(c.rejected) ? c.rejected - within : undefined;
+  const unjudged = c.notJudged ?? (open.length > 0 ? open.length : undefined);
   lines.push(
     `Provider ${plain(fixes.provider, 60)}. ${n(c.proven ?? 0)} proven by the check-fix gates, ` +
-      `${n(c.rejected ?? 0)} rejected, ` +
+      `${n(rejected)} rejected, ` +
+      `${unjudged === undefined ? '' : `${n(unjudged)} not judged, `}` +
       // Engines from core#232 on count a decline of a proven finding apart from a rejection.
       `${c.declinedProven === undefined ? '' : `${n(c.declinedProven)} declined a proven finding, `}` +
       `${n(c.notAttempted ?? 0)} not attempted. Only a fix the gates ` +
@@ -172,7 +178,7 @@ export function fixesSummary({ fixes, usable, broken, delivery, openPullRequest,
   const attempts = Array.isArray(fixes.attempts) ? fixes.attempts : [];
   if (attempts.length === 0) lines.push('No finding was proven, so there was nothing to fix.', '');
   for (const a of attempts) {
-    const head = `- **${token(a.status)}** ${token(a.class)}${a.language === 'python' ? ', Python' : ''} (${(a.findings ?? []).map((id) => plain(id, 80)).join(', ')})`;
+    const head = `- **${notJudged(a) ? 'Not judged' : token(a.status)}** ${token(a.class)}${a.language === 'python' ? ', Python' : ''} (${(a.findings ?? []).map((id) => plain(id, 80)).join(', ')})`;
     const gates = (a.gates ?? []).map((g) => `${token(g.gate)} ${token(g.status)}`).join(', ');
     if (a.status === 'FIX_PROVEN') {
       const bad = broken.find((b) => b.attempt === a);
@@ -189,6 +195,14 @@ export function fixesSummary({ fixes, usable, broken, delivery, openPullRequest,
       else if (d.outcome === 'not-attempted') note = d.message;
       else note = `No pull request was opened. ${d.message} ${plain(d.detail, 400)}`.trim();
       lines.push(`${head}. Gates: ${gates}.`, `  ${note}`, '');
+    } else if (notJudged(a)) {
+      // No verdict word here: a patch can stop at "not judged" with every gate passed, and that is still no proof.
+      lines.push(
+        `${head}.${gates === '' ? '' : ` Gates: ${gates}.`}`,
+        `  ${markdownText(notJudgedReason(a, 800))}`,
+        '  This is not a rejection, and it is not a proof. The patch was not kept, and no pull request was opened for it.',
+        '',
+      );
     } else if (a.status === 'FIX_REJECTED') {
       const failed = (a.gates ?? []).filter((g) => g.status === 'FAIL').map((g) => `${token(g.gate)}: ${plain(g.reason, 200)}`);
       const where = a.stoppedAt === 'check-fix' && a.verdict !== undefined
