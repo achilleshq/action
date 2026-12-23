@@ -22,6 +22,8 @@
 // denies. A pull request is a much louder claim than a comment, so the rule is
 // stricter here, not looser.
 
+import { createHash } from 'node:crypto';
+
 /**
  * Whether this run may be delivered as a pull request, and why not when it may
  * not.
@@ -145,38 +147,52 @@ export function branchNameFor(issueNumber) {
  * provenance rather than from an issue number.
  *
  * DETERMINISTIC AND DISTINCT PER CANDIDATE, and that is the whole of the
- * idempotency argument for sweep -- the same reason `branchNameFor` above is
- * deterministic for the issue path. A sweep re-run on an unchanged tree
- * rediscovers the same candidates, so the same provenance produces the same
- * branch name, and `deliver-pr.mjs`/`deliver-core.mjs` meet the branch a
- * previous run pushed rather than opening a second proposal or force-pushing
- * over the first. Two DIFFERENT candidates must never collide on one name, or a
- * second finding would silently overwrite the first's proposal -- so the whole
- * provenance is slugged, not just a prefix of it.
+ * idempotency argument for sweep, the same reason `branchNameFor` above is
+ * deterministic for the issue path. A candidate report is named
+ * `NN-class-file-line.md`, where NN is its place in the run's list. The name is
+ * made from the class, the file and the line, not from NN, so a candidate keeps
+ * its branch when another one leaves the list, and `deliver-core.mjs` meets the
+ * branch a previous run pushed. A short hash of the whole of that and of the
+ * base branch keeps names apart that the length cut would join, and keeps one
+ * finding proposed into two branches apart. `twin` tells apart two candidates of
+ * one run that differ only in NN.
  *
- * The provenance is the candidate report's own filename, which `credda discover
- * --out` writes deterministically from the candidate's class, file and line. It
- * is engine-generated text about the repository, not a reporter's words, but it
- * is still sanitised to a bounded `[a-z0-9-]` slug here rather than trusted --
- * a branch ref that a repository path flowed into unfiltered is a ref-injection
- * waiting to happen. An empty slug throws, exactly as an unusable issue number
- * does above: a branch that cannot be named is a push that does not happen.
+ * The provenance is engine-generated text about the repository, not a reporter's
+ * words, but it is still sanitised to a bounded `[a-z0-9-]` slug here rather than
+ * trusted -- a branch ref that a repository path flowed into unfiltered is a
+ * ref-injection waiting to happen. An empty slug throws, exactly as an unusable
+ * issue number does above: a branch that cannot be named is a push that does not
+ * happen.
  *
  * @param {string} provenance the candidate report's filename or stable id
+ * @param {string} [baseBranch] the branch the proposal goes to
+ * @param {number} [twin] 0 for the first candidate of a run with this name
  * @returns {string}
  */
-export function branchNameForFinding(provenance) {
-  const raw = String(provenance ?? '');
-  // Drop a single trailing extension (`.md`, `.json`) so two spellings of one
-  // candidate cannot become two branches, then slug the rest.
-  const slug = refSlug(raw.replace(/\.[^./]*$/, ''));
+export function branchNameForFinding(provenance, baseBranch = '', twin = 0) {
+  const name = findingName(provenance);
+  const slug = refSlug(name).slice(0, 69).replace(/-+$/g, '');
   if (slug === '') {
     throw new Error(
       `A sweep pull request branch needs a candidate provenance, and got '${String(provenance)}'. ` +
         'Nothing was pushed.',
     );
   }
-  return `credda/sweep-${slug}`;
+  return `credda/sweep-${slug}-${shortHash([name, baseBranch, twin])}`;
+}
+
+/**
+ * A candidate's provenance without its place in the list and without one
+ * trailing extension (`.md`, `.json`), so two spellings of one candidate cannot
+ * become two branches.
+ */
+export function findingName(provenance) {
+  return String(provenance ?? '').replace(/\.[^./]*$/, '').replace(/^\d+-/, '');
+}
+
+/** Ten hex characters that stand for `parts`. */
+export function shortHash(parts) {
+  return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 10);
 }
 
 /** A bounded `[a-z0-9-]` slug, safe inside a branch ref. */

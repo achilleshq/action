@@ -10,6 +10,8 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { branchNameForFinding } from '../delivery.mjs';
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const roots = [];
 after(() => {
@@ -119,4 +121,30 @@ describe('sweep proposes against the branch it scanned', () => {
       assert.match(r.stdout, /^::warning::Achilles opened no pull request: /m);
     });
   }
+});
+
+describe('a sweep branch is named for the finding, not for its place in the list', () => {
+  it('a candidate keeps its branch when an earlier one is gone', () => {
+    const name = '02-undeclared-dependency-b-js-4';
+    assert.equal(branchNameForFinding(`${name}.md`, 'main'), branchNameForFinding('01-undeclared-dependency-b-js-4.md', 'main'));
+    assert.match(branchNameForFinding(`${name}.md`, 'main'), /^credda\/sweep-undeclared-dependency-b-js-4-[0-9a-f]{10}$/);
+  });
+  it('two findings stay apart: another line, another base branch, a long path cut short, one name twice', () => {
+    const long = `01-stateful-matcher-${'deep-'.repeat(20)}`;
+    const names = [
+      branchNameForFinding('01-x-a-js-3.md', 'main'),
+      branchNameForFinding('01-x-a-js-4.md', 'main'),
+      branchNameForFinding('01-x-a-js-3.md', 'release'),
+      branchNameForFinding('02-x-a-js-3.md', 'main', 1),
+      branchNameForFinding(`${long}a-js-3.md`, 'main'),
+      branchNameForFinding(`${long}b-js-3.md`, 'main'),
+    ];
+    assert.equal(new Set(names).size, names.length);
+    for (const n of names) assert.ok(n.length <= 'credda/sweep-'.length + 80, n);
+  });
+  it('a run with two reports that differ only in their number opens two pull requests', () => {
+    const s = scenario({ candidates: ['01-x-a-txt-1.md', '02-x-a-txt-1.md'] });
+    s.sweep();
+    assert.equal(created(s).length, 2);
+  });
 });

@@ -51,7 +51,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
 import { deliverPullRequest } from './deliver-core.mjs';
-import { branchNameForFinding, decideDelivery, pullRequestTitleForFinding } from './delivery.mjs';
+import { branchNameForFinding, decideDelivery, findingName, pullRequestTitleForFinding } from './delivery.mjs';
 import { fitBody, unreadSource } from './findings.mjs';
 
 /** A guard token a candidate body cannot know, to suspend workflow commands. */
@@ -346,7 +346,11 @@ export async function sweep(ctx) {
 
         let branch;
         try {
-          branch = branchNameForFinding(one.provenance);
+          // Candidates of this run that differ only in their place in the list get their own branches.
+          const twin = reportFiles
+            .slice(0, reportFiles.indexOf(one.provenance))
+            .filter((name) => findingName(name) === findingName(one.provenance)).length;
+          branch = branchNameForFinding(one.provenance, baseBranch, twin);
         } catch (error) {
           delivery.set(one.provenance, { status: 'error', message: error.message, url: '' });
           continue;

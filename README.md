@@ -631,8 +631,9 @@ Three guardrails hold it:
   a single run. A mode whose first run opens twenty pull requests gets
   uninstalled the same afternoon.
 - **One idempotent pull request per finding.** Each candidate's branch is named
-  deterministically and distinctly from its provenance, so a re-run on an
-  unchanged tree meets its own previous branches. An existing branch with an open
+  from its class, file and line and from the base branch, so a re-run meets its
+  own previous branches when other candidates have left the list. A finding whose
+  line moves gets a new name. An existing branch with an open
   proposal is left alone and reported; a branch with no open proposal is refused
   rather than overwritten. Achilles never force-pushes.
 - **Achilles proposes and never merges.** There is no merge call anywhere on this
