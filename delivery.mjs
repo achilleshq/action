@@ -212,15 +212,20 @@ function refSlug(text) {
  * refuses, exactly as for sweep. The class is an engine token and is still
  * checked here rather than trusted.
  *
+ * With `parts`, the name of a second proposal of that class and language: it
+ * ends in a short hash of them, for the findings and the base branch that the
+ * open proposal on the first name is not for.
+ *
  * @param {string} cls the probe class, e.g. PROTOTYPE_POLLUTION
  * @param {string} language 'javascript' or 'python'
+ * @param {unknown[]} [parts] what the second proposal is for
  * @returns {string}
  */
-export function branchNameForSecurityFix(cls, language) {
+export function branchNameForSecurityFix(cls, language, parts) {
   if (!/^[A-Z][A-Z0-9_]{0,63}$/.test(String(cls))) {
     throw new Error(`A security fix branch needs a probe class, and got '${String(cls)}'. Nothing was pushed.`);
   }
-  return `credda/security-fix-${refSlug(cls)}${language === 'python' ? '-python' : ''}`;
+  return `credda/security-fix-${refSlug(cls)}${language === 'python' ? '-python' : ''}${parts === undefined ? '' : `-${shortHash(parts)}`}`;
 }
 
 /**

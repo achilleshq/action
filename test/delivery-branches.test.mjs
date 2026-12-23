@@ -11,6 +11,7 @@ import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { branchNameForFinding } from '../delivery.mjs';
+import { deliverSecurityFixes } from '../security-fix.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const roots = [];
@@ -146,5 +147,98 @@ describe('a sweep branch is named for the finding, not for its place in the list
     const s = scenario({ candidates: ['01-x-a-txt-1.md', '02-x-a-txt-1.md'] });
     s.sweep();
     assert.equal(created(s).length, 2);
+  });
+});
+
+/** A security report with one proven prototype pollution in `file`, its patch written beside it. */
+function proven(s, file) {
+  const out = mkdtempSync(join(s.root, 'security-'));
+  const patchFile = join(out, 'fix-PROTOTYPE_POLLUTION.patch');
+  writeFileSync(patchFile, PATCH);
+  const id = `PROTOTYPE_POLLUTION@${file}:1`;
+  const result = {
+    findings: [{ id, class: 'PROTOTYPE_POLLUTION', cwe: 'CWE-1321', language: 'javascript', site: { file, line: 1 }, sentence: 'x' }],
+    fixes: {
+      attempts: [{ status: 'FIX_PROVEN', verdict: 'FIX_PROVEN', class: 'PROTOTYPE_POLLUTION', language: 'javascript', findings: [id], filesChanged: [file], gates: [{ gate: 'exploit', status: 'PASS' }], patchFile }],
+    },
+  };
+  return { result, out };
+}
+
+/**
+ * A gh stub that keeps the pull requests it opens and lists them by head, as
+ * `pr list --json url,baseRefName,body` or as the one URL the delivery asks for.
+ */
+function keepingGh(s) {
+  const prs = join(s.root, 'prs.json');
+  writeFileSync(prs, '[]');
+  writeFileSync(
+    join(s.bin, 'gh'),
+    `#!/usr/bin/env node
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+const opt = (name) => args[args.indexOf(name) + 1];
+const prs = JSON.parse(fs.readFileSync(${JSON.stringify(prs)}, 'utf8'));
+if (args[1] === 'create') {
+  const url = 'https://github.example/acme/widgets/pull/' + (prs.length + 1);
+  prs.push({ url, head: opt('--head'), baseRefName: opt('--base'), body: fs.readFileSync(opt('--body-file'), 'utf8') });
+  fs.writeFileSync(${JSON.stringify(prs)}, JSON.stringify(prs));
+  console.log(url);
+} else {
+  const open = prs.filter((p) => p.head === opt('--head'));
+  console.log(args.includes('--jq') ? (open[0]?.url ?? '') : JSON.stringify(open));
+}
+`,
+  );
+  return () => JSON.parse(readFileSync(prs, 'utf8'));
+}
+
+/** Delivers the proven fix in `file` against `baseBranch`, from the commit the workspace is on. */
+function deliver(s, file, baseBranch = 'main') {
+  const { result, out } = proven(s, file);
+  const path = process.env.PATH;
+  process.env.PATH = `${s.bin}:${path}`;
+  try {
+    const done = deliverSecurityFixes({
+      result, outDir: out, patchDir: join(out, 'patches'), workspace: s.ws, repository: 'acme/widgets',
+      baseBranch, baseRefusal: '', openPullRequest: true, runUrl: () => 'https://github.com/acme/widgets/actions/runs/42',
+    });
+    return [...done.delivery.values()][0];
+  } finally {
+    process.env.PATH = path;
+  }
+}
+
+describe('a security fix is "already proposed" only when the open pull request is for it', () => {
+  const first = 'credda/security-fix-prototype-pollution';
+
+  it('a finding in another file gets its own pull request, once', () => {
+    const s = scenario();
+    const prs = keepingGh(s);
+    assert.equal(deliver(s, 'a.js').outcome, 'opened');
+    const other = deliver(s, 'b.js');
+    assert.equal(other.outcome, 'opened', other.message);
+    assert.deepEqual(prs().map((p) => p.head.replace(/-[0-9a-f]{10}$/, '-<id>')), [first, `${first}-<id>`]);
+    for (const file of ['a.js', 'b.js']) assert.equal(deliver(s, file).outcome, 'already-proposed', file);
+    assert.equal(prs().length, 2);
+  });
+
+  it('the same finding against another base branch gets its own pull request', () => {
+    const s = scenario();
+    const prs = keepingGh(s);
+    deliver(s, 'a.js');
+    git(s.ws, 'push', '-q', 'origin', 'HEAD:refs/heads/release');
+    assert.equal(deliver(s, 'a.js', 'release').outcome, 'opened');
+    assert.deepEqual(prs().map((p) => p.baseRefName), ['main', 'release']);
+  });
+
+  it('the second pull request still counts when the first branch is gone', () => {
+    const s = scenario();
+    const prs = keepingGh(s);
+    deliver(s, 'a.js');
+    deliver(s, 'b.js');
+    git(s.origin, 'branch', '-q', '-D', first);
+    assert.equal(deliver(s, 'b.js').outcome, 'already-proposed');
+    assert.equal(prs().length, 2);
   });
 });

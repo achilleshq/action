@@ -577,6 +577,9 @@ gate as the engine reported it, and the engine version. A person should review
 it before merging. Achilles never merges. A run on a `pull_request` event scans a
 merge commit, so its fixes are attached and not proposed.
 
+When the pull request open on a class's branch is for other findings or another
+base branch, the new fix goes to `credda/security-fix-<class>-<id>` instead.
+
 ```yaml
 on:
   push:

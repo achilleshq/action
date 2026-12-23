@@ -24,7 +24,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, statSy
 import { isAbsolute, join, relative, sep } from 'node:path';
 
 import { deliverPullRequest } from './deliver-core.mjs';
-import { branchNameForSecurityFix, pullRequestTitleForSecurityFix } from './delivery.mjs';
+import { branchNameForSecurityFix, pullRequestTitleForSecurityFix, shortHash } from './delivery.mjs';
 import { codeSpan, engineVersionText, fitBody, markdownText, notJudged, notJudgedReason, plain, pullRequestUrl, securityCounts, siteText } from './findings.mjs';
 
 export { plain };
@@ -83,12 +83,73 @@ export function provenFixes(fixes, outDir) {
   return { usable, broken };
 }
 
+/**
+ * What one fix is for, as tokens: each of its findings by class, file and fuzzed
+ * function (never the line, which moves), and each file the patch changes. The
+ * pull request body carries them in a hidden line.
+ */
+function coverTokens(attempt, findings) {
+  const own = findings.filter((f) => (attempt.findings ?? []).includes(f.id));
+  return [...new Set([
+    ...own.map((f) => shortHash([String(f.class), String(f.site?.file ?? ''), String(f.fuzz?.function ?? '')])),
+    ...(Array.isArray(attempt.filesChanged) ? attempt.filesChanged : []).map((file) => shortHash(['changed', String(file)])),
+  ])].sort();
+}
+
+const COVERS = /^<!-- credda:covers((?: [0-9a-f]{10})*) -->\r?$/m;
+
+/**
+ * Whether an open pull request is this fix: it goes to the same base branch and
+ * lists every token. A body with no such line says nothing about its findings,
+ * so only its base branch is compared.
+ */
+function proposes(pr, baseBranch, tokens) {
+  if (pr?.baseRefName !== baseBranch) return false;
+  const listed = COVERS.exec(String(pr.body ?? ''));
+  if (listed === null) return true;
+  const has = new Set(listed[1].trim().split(' '));
+  return tokens.every((t) => has.has(t));
+}
+
+/** The open pull requests from `branch`, or [] when GitHub gave no list: the delivery asks again and reports that. */
+function openFrom(branch, repository, workspace) {
+  const r = spawnSync(
+    'gh',
+    ['pr', 'list', '--repo', repository, '--head', branch, '--state', 'open', '--json', 'url,baseRefName,body'],
+    { cwd: workspace, encoding: 'utf8' },
+  );
+  try {
+    const list = r.status === 0 ? JSON.parse(r.stdout) : [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The branch one fix goes to: the class's own, unless the pull request open on it
+ * is for other findings or another base branch. Then a second name made from
+ * both, which a re-run meets again.
+ */
+function securityFixBranch({ cls, language, tokens, baseBranch, repository, workspace }) {
+  const first = branchNameForSecurityFix(cls, language);
+  const second = branchNameForSecurityFix(cls, language, [baseBranch, tokens]);
+  const remote = spawnSync('git', ['ls-remote', '--heads', 'origin', `refs/heads/${first}`, `refs/heads/${second}`], { cwd: workspace, encoding: 'utf8' });
+  const heads = String(remote.stdout ?? '').split('\n').map((line) => line.split('\t')[1] ?? '');
+  if (heads.includes(`refs/heads/${second}`) && openFrom(second, repository, workspace).length > 0) return second;
+  if (!heads.includes(`refs/heads/${first}`)) return first;
+  const open = openFrom(first, repository, workspace);
+  return open.length === 0 || open.some((pr) => proposes(pr, baseBranch, tokens)) ? first : second;
+}
+
 /** The pull request body for one proven fix. */
 export function securityFixBody({ attempt, findings, engineVersion, baseBranch, baseSha, runUrl }) {
   const own = findings.filter((f) => (attempt.findings ?? []).includes(f.id));
   const cwe = own.find((f) => /^CWE-[0-9]+$/.test(String(f.cwe)))?.cwe ?? '';
   const lines = [
     `## ${pullRequestTitleForSecurityFix(attempt.class, cwe)}`,
+    '',
+    `<!-- credda:covers ${coverTokens(attempt, findings).join(' ')} -->`,
     '',
     `Credda security ran an exploit against ${codeSpan(baseBranch)} at ${plain(baseSha.slice(0, 12), 12)} and it proved ` +
       `${own.length === 1 ? 'this finding' : `these ${String(own.length)} findings`}` +
@@ -290,7 +351,9 @@ export function deliverSecurityFixes({ result, outDir, patchDir, workspace, repo
     spawnSync('git', ['checkout', '--force', baseSha], { cwd: workspace, encoding: 'utf8' });
     let branch;
     try {
-      branch = branchNameForSecurityFix(p.attempt.class, p.attempt.language);
+      branch = securityFixBranch({
+        cls: p.attempt.class, language: p.attempt.language, tokens: coverTokens(p.attempt, findings), baseBranch, repository, workspace,
+      });
     } catch (error) {
       delivery.set(p.attempt, { outcome: 'refused', message: error.message, detail: '', url: '', forgeRefusal: false });
       continue;
