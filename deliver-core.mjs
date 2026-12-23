@@ -274,3 +274,33 @@ export function deliverPullRequest({
     forgeRefusal: false,
   };
 }
+
+/**
+ * The caller's checkout, while proposals are cut from `baseSha`.
+ *
+ * `reset` checks `baseSha` out before a proposal, so a branch never carries the
+ * one before it, and `release` puts HEAD back on the branch it was on. Checking
+ * out would drop an uncommitted change to a tracked file, which an earlier step
+ * of the job may have made for a later one. With such a change `refusal` says so,
+ * and the caller proposes nothing.
+ *
+ * @param {string} workspace
+ * @param {string} baseSha
+ * @returns {{ refusal: string, reset: () => boolean, release: () => void }}
+ */
+export function holdCheckout(workspace, baseSha) {
+  const changed = run('git', ['status', '--porcelain', '--untracked-files=no', '--ignore-submodules=all'], workspace);
+  const branch = run('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], workspace);
+  const checkout = (ref) => run('git', ['checkout', '--force', ref], workspace).status === 0;
+  return {
+    refusal:
+      changed.status !== 0
+        ? 'git could not say whether the workspace has uncommitted changes, so no branch was cut.'
+        : changed.out !== ''
+          ? 'The workspace has uncommitted changes to tracked files, and cutting a branch would discard them. ' +
+            'Run this action before the step that makes them, or restore them first.'
+          : '',
+    reset: () => checkout(baseSha),
+    release: () => void checkout(branch.status === 0 && branch.out !== '' ? branch.out : baseSha),
+  };
+}

@@ -242,3 +242,38 @@ describe('a security fix is "already proposed" only when the open pull request i
     assert.equal(prs().length, 2);
   });
 });
+
+describe('delivery leaves the caller\'s checkout as it was', () => {
+  it('sweep: an uncommitted change to a tracked file is kept, and nothing is proposed', () => {
+    const s = scenario();
+    writeFileSync(join(s.ws, 'notes.txt'), 'stamped by an earlier step\n');
+    const r = s.sweep();
+    assert.equal(readFileSync(join(s.ws, 'notes.txt'), 'utf8'), 'stamped by an earlier step\n');
+    assert.equal(created(s).length, 0);
+    assert.match(r.summary, /uncommitted changes to tracked files/);
+  });
+  it('security: the same', () => {
+    const s = scenario();
+    const prs = keepingGh(s);
+    writeFileSync(join(s.ws, 'notes.txt'), 'stamped by an earlier step\n');
+    const d = deliver(s, 'a.js');
+    assert.equal(d.outcome, 'refused');
+    assert.match(d.message, /uncommitted changes to tracked files/);
+    assert.equal(readFileSync(join(s.ws, 'notes.txt'), 'utf8'), 'stamped by an earlier step\n');
+    assert.equal(prs().length, 0);
+  });
+  it('sweep: HEAD is back on its branch afterwards, and untracked files are kept', () => {
+    const s = scenario();
+    writeFileSync(join(s.ws, 'built.txt'), 'output of an earlier step\n');
+    s.sweep();
+    assert.equal(created(s).length, 1);
+    assert.equal(git(s.ws, 'symbolic-ref', '--short', 'HEAD'), 'main');
+    assert.equal(readFileSync(join(s.ws, 'built.txt'), 'utf8'), 'output of an earlier step\n');
+  });
+  it('security: HEAD is back on its branch afterwards', () => {
+    const s = scenario();
+    keepingGh(s);
+    assert.equal(deliver(s, 'a.js').outcome, 'opened');
+    assert.equal(git(s.ws, 'symbolic-ref', '--short', 'HEAD'), 'main');
+  });
+});

@@ -23,7 +23,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 
-import { deliverPullRequest } from './deliver-core.mjs';
+import { deliverPullRequest, holdCheckout } from './deliver-core.mjs';
 import { branchNameForSecurityFix, pullRequestTitleForSecurityFix, shortHash } from './delivery.mjs';
 import { codeSpan, engineVersionText, fitBody, markdownText, notJudged, notJudgedReason, plain, pullRequestUrl, securityCounts, siteText } from './findings.mjs';
 
@@ -337,6 +337,13 @@ export function deliverSecurityFixes({ result, outDir, patchDir, workspace, repo
     return { usable, broken, delivery, patchDir };
   }
 
+  const held = holdCheckout(workspace, baseSha);
+  if (held.refusal !== '') {
+    console.log(`::warning::Credda opened no pull request. ${held.refusal}`);
+    for (const p of prepared) delivery.set(p.attempt, { outcome: 'refused', message: held.refusal, detail: '', url: '', forgeRefusal: false });
+    return { usable, broken, delivery, patchDir };
+  }
+
   let forgeBlocked = false;
   for (const p of prepared) {
     if (forgeBlocked) {
@@ -348,7 +355,7 @@ export function deliverSecurityFixes({ result, outDir, patchDir, workspace, repo
       continue;
     }
     // Each proposal is cut from the scanned commit, never from a previous fix's branch.
-    spawnSync('git', ['checkout', '--force', baseSha], { cwd: workspace, encoding: 'utf8' });
+    held.reset();
     let branch;
     try {
       branch = securityFixBranch({
@@ -380,6 +387,6 @@ export function deliverSecurityFixes({ result, outDir, patchDir, workspace, repo
       if (decision.forgeRefusal) forgeBlocked = true;
     }
   }
-  spawnSync('git', ['checkout', '--force', baseSha], { cwd: workspace, encoding: 'utf8' });
+  held.release();
   return { usable, broken, delivery, patchDir };
 }

@@ -50,7 +50,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync }
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
-import { deliverPullRequest } from './deliver-core.mjs';
+import { deliverPullRequest, holdCheckout } from './deliver-core.mjs';
 import { branchNameForFinding, decideDelivery, findingName, pullRequestTitleForFinding } from './delivery.mjs';
 import { fitBody, unreadSource } from './findings.mjs';
 
@@ -297,11 +297,15 @@ export async function sweep(ctx) {
   /** @type {Map<string, { status: string, message: string, url: string }>} */
   const delivery = new Map();
 
-  if (openPullRequest && verified.length > 0 && baseRefusal !== '') {
-    console.log(`::warning::Achilles opened no pull request: ${baseRefusal}`);
+  const proposeNone = (why) => {
+    console.log(`::warning::Achilles opened no pull request: ${why}`);
     for (const one of verified) {
-      delivery.set(one.provenance, { status: 'would-propose', message: `No pull request was opened: ${baseRefusal}`, url: '' });
+      delivery.set(one.provenance, { status: 'would-propose', message: `No pull request was opened: ${why}`, url: '' });
     }
+  };
+
+  if (openPullRequest && verified.length > 0 && baseRefusal !== '') {
+    proposeNone(baseRefusal);
   } else if (openPullRequest && verified.length > 0) {
     const base = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: workspace, encoding: 'utf8' });
     const baseSha = String(base.stdout ?? '').trim();
@@ -318,8 +322,10 @@ export async function sweep(ctx) {
         });
       }
     } else {
+      const held = holdCheckout(workspace, baseSha);
       let forgeBlocked = false;
-      for (const one of verified) {
+      if (held.refusal !== '') proposeNone(held.refusal);
+      for (const one of held.refusal === '' ? verified : []) {
         if (forgeBlocked) {
           delivery.set(one.provenance, {
             status: 'would-propose',
@@ -334,8 +340,7 @@ export async function sweep(ctx) {
 
         // Return to the pristine base before cutting each branch, discarding the
         // previous candidate's working-tree changes.
-        const reset = spawnSync('git', ['checkout', '--force', baseSha], { cwd: workspace, encoding: 'utf8' });
-        if (reset.status !== 0) {
+        if (!held.reset()) {
           delivery.set(one.provenance, {
             status: 'error',
             message: `Could not return the checkout to its base commit, so this candidate was not proposed.`,
@@ -379,9 +384,8 @@ export async function sweep(ctx) {
         if (decision.outcome === 'refused' && decision.forgeRefusal) forgeBlocked = true;
       }
 
-      // Leave the checkout back on its base commit, not on the last candidate's
-      // branch.
-      spawnSync('git', ['checkout', '--force', baseSha], { cwd: workspace, encoding: 'utf8' });
+      // Leave the checkout as it was found, not on the last candidate's branch.
+      if (held.refusal === '') held.release();
     }
   }
 

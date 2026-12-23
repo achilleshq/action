@@ -644,7 +644,9 @@ Three guardrails hold it:
 
 A pull request goes to the branch the run scanned. A run on `pull_request`, on a
 tag, or on a checkout that is not at the run's own commit opens none, and the job
-summary says why.
+summary says why. So does a run, sweep or security, whose workspace has
+uncommitted changes to tracked files: cutting a branch would discard them. A run
+that opens pull requests leaves the checkout on the branch it found it on.
 
 ```yaml
 # .github/workflows/credda-sweep.yml
