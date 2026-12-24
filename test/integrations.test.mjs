@@ -890,3 +890,6 @@ describe('the ticket fingerprint', () => {
     assert.match(fingerprint('acme/widgets', { id: 'PROTOTYPE_POLLUTION', class: 'PROTOTYPE_POLLUTION' }), /^creddafp[0-9a-f]{20}$/);
   });
 });
+
+// CI names each test file, and this one is run with it.
+import './triage-gaps.test.mjs';

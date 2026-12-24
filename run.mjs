@@ -906,7 +906,8 @@ async function triage() {
 
   const guard = `credda-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
   console.log(`::stop-commands::${guard}`);
-  const run = credda(['triage', issueFile, '--repo', workspace], ['ignore', 'pipe', 'inherit']);
+  // `--report-gaps`: without it a report with no code and no command gets no comment, and the reporter is never asked.
+  const run = credda(['triage', issueFile, '--repo', workspace, '--report-gaps'], ['ignore', 'pipe', 'inherit']);
   console.log(`::${guard}::`);
 
   /*

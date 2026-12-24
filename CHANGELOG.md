@@ -8,6 +8,13 @@ section is live on `@v1` from that date (UTC).
 
 Not on `@v1` yet.
 
+### Changed: `triage` asks for code when a report has none
+
+- **Before:** an issue with no code block and no command got no comment.
+- **Now:** it gets one that asks for them, and says when the report names no
+  version or shows no error text. This needs an engine newer than v0.1.31; with
+  v0.1.31 such an issue is still silent. A complete report still gets no comment.
+
 ### Added: the `security-claims` output, and claims named on the job summary
 
 - **Before:** the job summary counted claims as "with a verdict this action does
