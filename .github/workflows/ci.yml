@@ -39,7 +39,16 @@ name: CI
 on:
   push:
     branches: [main]
+    # The documents no check here reads. README.md, SYNC.md and CHANGELOG.md are
+    # read by the checks below, so they are tested like code.
+    #
+    # No check of this workflow is required on main. If one becomes required, take
+    # the filter off pull_request: a workflow it skips never reports.
+    paths-ignore: [CLAUDE.md, .github/SECURITY.md, .github/pull_request_template.md]
+  # A draft runs nothing. Marking it ready for review runs CI.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: [CLAUDE.md, .github/SECURITY.md, .github/pull_request_template.md]
   workflow_dispatch:
 
 permissions:
@@ -52,16 +61,17 @@ permissions:
 # more. `credda-app`'s build.yml has carried this since it was written and this
 # workflow did not.
 #
-# `cancel-in-progress` is FALSE on main deliberately. Off main a superseded run
-# is waste; on main it is the record of whether that commit is good, and
-# cancelling it to save a minute is how a broken main goes unnoticed.
+# On main too: the newest commit contains the older ones, and `release-canary`,
+# which decides where `@v1` may go, keeps its own record for every commit there.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   shipped-tree:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # Full history is not needed; the tracked file list at this commit is.
       - uses: actions/checkout@v4
@@ -69,10 +79,12 @@ jobs:
         run: node .github/check-shipped.mjs
 
   manifest:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     # `action.yml` is the whole install: GitHub parses it before it runs a step,
     # so a fault here is not one customer's bad run, it is every install at once.
     # Its own job, so that a failure names the manifest rather than the tree.
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       # Named rather than assumed: this check needs Ruby, which the runner image
@@ -84,11 +96,13 @@ jobs:
         run: ruby .github/check-manifest.rb
 
   notification:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     # `notification.mjs` is the one shipped module that is a pure function of
     # values plus a POST whose `fetch` is handed in, so it is the one whose
     # meaning CAN be checked here without the engine, a network or a customer.
     # `node --test` is Node's own runner; nothing is installed for it.
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4

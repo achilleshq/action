@@ -34,16 +34,16 @@ permissions:
 # more. `credda-app`'s build.yml has carried this since it was written and this
 # workflow did not.
 #
-# `cancel-in-progress` is FALSE on main deliberately. Off main a superseded run
-# is waste; on main it is the record of whether that commit is good, and
-# cancelling it to save a minute is how a broken main goes unnoticed.
+# On main too: the question is whether the engine is served now, and the newest
+# run answers it.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   engine:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
