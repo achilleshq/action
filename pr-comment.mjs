@@ -9,6 +9,10 @@
 //   * One comment per pull request, found by MARKER on its first line and
 //     written by a bot (or by the token's own user, for a personal token). A
 //     person who pastes the marker into their own comment does not make it ours.
+//   * On a run that compared the pull request with its base, only the findings
+//     the pull request introduced are listed. The others are counted, with the
+//     reason, so "not listed" is never read as "not proven". A run that could
+//     not compare lists every proven finding and says so.
 //   * Only PROVEN findings are listed. A clean run with no earlier comment
 //     posts nothing. A clean run with an earlier comment edits it to say the
 //     earlier findings no longer prove.
@@ -23,7 +27,7 @@
 
 import { createHash } from 'node:crypto';
 
-import { codeSpan, findingPackage, nothingProvenText, oneLine, packageWords, partialReach, plain, reachWarning, securityClaims, siteText } from './findings.mjs';
+import { codeSpan, comparison, findingPackage, nothingProvenText, oneLine, packageWords, partialReach, plain, reachWarning, securityClaims, siteText } from './findings.mjs';
 
 /** The hidden first line that names Credda's comment. */
 export const MARKER = '<!-- credda:security -->';
@@ -82,8 +86,7 @@ export function prCommentPlan({ enabled, eventName, event }) {
  * The proven findings, one entry per fingerprint, in the engine's order.
  * `count` is how many proven findings share the fingerprint.
  */
-export function provenEntries(result) {
-  const findings = Array.isArray(result?.findings) ? result.findings : [];
+export function provenEntries(result, findings = Array.isArray(result?.findings) ? result.findings : []) {
   const byFp = new Map();
   for (const f of findings) {
     const fp = securityFingerprint(f, result);
@@ -92,6 +95,27 @@ export function provenEntries(result) {
     else byFp.set(fp, { fingerprint: fp, finding: f, count: 1 });
   }
   return [...byFp.values()];
+}
+
+/**
+ * The findings the comment lists: with a comparison the engine wrote and that
+ * matches its own findings, those it names in `attribution.comment`, introduced
+ * by this pull request and proven by a witness. Otherwise every proven finding.
+ */
+export function commentFindings(result) {
+  const findings = Array.isArray(result?.findings) ? result.findings : [];
+  const record = comparison(result);
+  if (record === null) return findings;
+  const ids = new Set(Array.isArray(record.comment) ? record.comment.map(String) : []);
+  return findings.filter((f) => ids.has(String(f?.id)));
+}
+
+/** Why a compared finding is not listed: `older`, `unsure`, or `claim` when no witness proved it. */
+function unlistedReason(finding) {
+  const label = finding?.attribution?.label;
+  // The engine leaves an INTRODUCED finding out of its list for one reason only: no witness proved it.
+  if (finding?.oracle === 'claim' || label === 'INTRODUCED') return 'claim';
+  return label === 'PRE_EXISTING' ? 'older' : 'unsure';
 }
 
 /** The fingerprints in a comment's hidden lines: `proven` this comment listed and `gone` it said no longer prove. */
@@ -117,9 +141,10 @@ function ranClean(result, cls) {
 }
 
 /** One finding that was proven before and is not proven now: both commits, and whether it was really tested again. */
-function goneLine(fp, was, result, headSha) {
+function goneLine(fp, was, result, headSha, claimed) {
   const on = headSha ? `commit \`${headSha.slice(0, 7)}\`` : 'this run';
   const before = was ? `**${was.cls}** (\`${fp}\`) was proven on ${was.sha ? `commit \`${was.sha.slice(0, 7)}\`` : 'an earlier commit'}.` : `\`${fp}\` was proven on an earlier commit.`;
+  if (claimed) return `- ${before} On ${on} it was found again, but no witness proved it.`;
   if (was && ranClean(result, was.cls)) return `- ${before} On ${on} every ${was.cls} check ran and none proved it.`;
   return `- ${before} On ${on} it was not proven, but its check did not run to a clean result, so this does not show it is fixed.`;
 }
@@ -142,28 +167,52 @@ function entryLines({ fingerprint, finding, count }, result) {
 /**
  * The comment body, or null when there is nothing to say: no proven finding
  * and no earlier comment. `earlier` is the earlier comment's body, or null.
+ * `compare` is what run.mjs knows of the comparison with the base: null when
+ * there was none to make, otherwise `{ why }`, empty when it ran.
  */
-export function commentBody({ result, earlier, runUrl, headSha }) {
-  const entries = provenEntries(result);
+export function commentBody({ result, earlier, runUrl, headSha, compare = null }) {
+  const all = Array.isArray(result?.findings) ? result.findings : [];
+  const shown = compare !== null && compare.why === '' ? commentFindings(result) : all;
+  const entries = provenEntries(result, shown);
   const now = entries.map((e) => e.fingerprint);
   if (entries.length === 0 && earlier === null) return null;
   const before = earlier === null ? { proven: [], gone: [] } : readHidden(earlier);
-  const gone = [...new Set([...before.proven, ...before.gone])].filter((f) => !now.includes(f));
+  const unlisted = all.filter((f) => !shown.includes(f)).map((f) => ({ finding: f, fp: securityFingerprint(f, result), why: unlistedReason(f) }));
+  const has = (why) => unlisted.filter((u) => u.why === why);
+  const [older, unsure, claims] = [has('older'), has('unsure'), has('claim')];
+  const stillProven = [...unsure, ...older];
+  const earlierFps = [...new Set([...before.proven, ...before.gone])].filter((f) => !now.includes(f));
+  // Listed before, proven again, and not listed now: never "no longer proven".
+  const still = earlierFps.flatMap((fp) => stillProven.find((u) => u.fp === fp) ?? []);
+  const gone = earlierFps.filter((fp) => !still.some((u) => u.fp === fp));
   const commit = headSha ? ` The pull request's head was \`${headSha.slice(0, 7)}\` when this run started.` : '';
   const where = `The full report is on the job summary of [this run](${runUrl}).`;
   const was = earlier === null ? new Map() : readWas(earlier);
   for (const e of entries) was.set(e.fingerprint, { cls: String(e.finding.class), sha: headSha ?? '' });
-  const remembered = [...now, ...gone].slice(0, MAX_REMEMBERED).flatMap((fp) => {
+  for (const u of still) was.set(u.fp, { cls: String(u.finding.class), sha: headSha ?? '' });
+  const provenNow = [...now, ...still.map((u) => u.fp)];
+  const remembered = [...provenNow, ...gone].slice(0, MAX_REMEMBERED).flatMap((fp) => {
     const w = was.get(fp);
     return w && /^[A-Z][A-Z0-9_]{0,63}$/.test(w.cls) ? [`<!-- credda:was ${fp} ${w.cls}${w.sha ? ` ${w.sha}` : ''} -->`] : [];
   });
-  const goneLines = gone.slice(0, MAX_LISTED).map((fp) => goneLine(fp, was.get(fp), result, headSha));
+  const goneLines = gone.slice(0, MAX_LISTED).map((fp) => goneLine(fp, was.get(fp), result, headSha, claims.some((u) => u.fp === fp)));
   if (gone.length > MAX_LISTED) goneLines.push(`- and ${gone.length - MAX_LISTED} more.`);
   const retested = gone.length > 0 && gone.every((fp) => was.has(fp) && ranClean(result, was.get(fp).cls));
-  const lines = [MARKER, hiddenLine('proven', now), hiddenLine('gone', gone), ...remembered, ''];
+  const stillLines = still.slice(0, MAX_LISTED).map((u) => `- **${/^[A-Z][A-Z0-9_]{0,63}$/.test(String(u.finding.class)) ? u.finding.class : 'UNNAMED_CLASS'}** (\`${u.fp}\`) is still proven. ${
+    u.why === 'older' ? 'It was not introduced by this pull request.' : 'This run could not tell whether this pull request introduced it.'}`);
+  if (still.length > MAX_LISTED) stillLines.push(`- and ${still.length - MAX_LISTED} more.`);
+  if (stillLines.length > 0) stillLines.unshift('Listed before and still proven:', '');
+  // Counted, never listed: "not listed" must not be read as "not proven".
+  const notListed = [];
+  // The engine's word is about the class in the package, not the one line of code (see findingGroups in findings.mjs).
+  if (older.length > 0) notListed.push(`${plural(older.length, 'proven finding')} ${older.length === 1 ? 'is' : 'are'} older: the base has a proven finding of the same class in the same package.`);
+  if (unsure.length > 0) notListed.push(`For ${plural(unsure.length, 'proven finding')} this run could not tell whether this pull request introduced ${unsure.length === 1 ? 'it' : 'them'}.`);
+  if (notListed.length > 0) notListed.push(`${stillProven.length === 1 ? 'It is' : 'They are'} on the job summary and not listed here.`);
+  const lines = [MARKER, hiddenLine('proven', provenNow), hiddenLine('gone', gone), ...remembered, ''];
   if (entries.length > 0) {
-    const n = (result.findings ?? []).length;
-    lines.push(`### Achilles security: ${plural(n, 'proven finding')}`, '');
+    const introduced = compare !== null && compare.why === '';
+    lines.push(`### Achilles security: ${plural(shown.length, 'proven finding')}${introduced ? ' introduced by this pull request' : ''}`, '');
+    if (compare !== null && !introduced) lines.push(`**Not compared with the base,** so a finding below may be older than this pull request. ${compare.why}`, '');
     lines.push('Each finding below was proven by running an exploit in a container with no network. Patterns no exploit proved are not listed.', '');
     for (const e of entries.slice(0, MAX_LISTED)) lines.push(...entryLines(e, result), '');
     if (entries.length > MAX_LISTED) {
@@ -171,18 +220,27 @@ export function commentBody({ result, earlier, runUrl, headSha }) {
       const rest = entries.slice(MAX_LISTED).reduce((n, e) => n + e.count, 0);
       lines.push(`${plural(rest, 'more proven finding')} ${rest === 1 ? 'is' : 'are'} not listed here. The job summary lists every proven finding.`, '');
     }
+    if (stillLines.length > 0) lines.push(...stillLines, '');
     if (gone.length > 0) {
       lines.push('No longer proven on this run:', '', ...goneLines, '');
       // A finding in code this run did not exercise was not tested, so its absence is not a fix.
       if (partialReach(result)) lines.push('**Part of what was in scope was not exercised on this run,** so a finding no longer proven may not have been tested. The job summary says what was not exercised.', '');
     }
+    if (notListed.length > 0) lines.push(notListed.join(' '), '');
+  } else if (stillProven.length > 0) {
+    // Something is proven, so nothing here may read as a clean run.
+    lines.push(`### Achilles security: ${plural(stillProven.length, 'proven finding')}, none ${unsure.length > 0 ? 'shown to be introduced' : 'introduced'} by this pull request`, '');
+    lines.push(notListed.join(' '), '');
+    if (stillLines.length > 0) lines.push(...stillLines, '');
+    if (goneLines.length > 0) lines.push('No longer proven on this run:', '', ...goneLines, '');
+    if (partialReach(result)) lines.push('**Part of what was in scope was not exercised on this run.** The job summary says what.', '');
   } else {
     lines.push(retested ? '### Achilles security: the earlier findings no longer prove' : '### Achilles security: nothing proven on this run, and the earlier findings were not all tested again', '');
     lines.push(...(gone.length > 0 ? goneLines : ['An earlier run listed findings here. On this run no exploit proved them again.']), '');
     const warning = reachWarning(result);
     if (warning !== null) lines.push(`**${warning.lead}** ${warning.why}`, '');
     else if (partialReach(result)) lines.push('**Part of what was in scope was not exercised on this run.** The job summary says what.', '');
-    lines.push(nothingProvenText(securityClaims(result)?.total), '');
+    lines.push(nothingProvenText(Math.max(securityClaims(result)?.total ?? 0, claims.length)), '');
   }
   lines.push(`${where}${commit} Achilles edits this comment in place on each run.`, '');
   return lines.join('\n');
@@ -233,7 +291,7 @@ function refused(what, r) {
  * Returns `{ action, line }`: action is 'posted', 'updated', 'unchanged',
  * 'none' (nothing to say) or 'failed'. Never throws.
  */
-export async function syncSecurityComment({ fetch, apiUrl, token, repository, number, result, runUrl, headSha = '', timeoutMs = TIMEOUT_MS }) {
+export async function syncSecurityComment({ fetch, apiUrl, token, repository, number, result, runUrl, headSha = '', compare = null, timeoutMs = TIMEOUT_MS }) {
   try {
     if (!token) return { action: 'failed', line: 'The pull request comment was not posted: no GitHub token reached this step. This run is unaffected.' };
     if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(String(repository))) return { action: 'failed', line: 'The pull request comment was not posted: GITHUB_REPOSITORY is not owner/name. This run is unaffected.' };
@@ -263,7 +321,8 @@ export async function syncSecurityComment({ fetch, apiUrl, token, repository, nu
       if (r.json.length < 100) break;
     }
 
-    const body = commentBody({ result, earlier: earlier === null ? null : earlier.body, runUrl, headSha });
+    const body = commentBody({ result, earlier: earlier === null ? null : earlier.body, runUrl, headSha, compare });
+    if (body === null && (result?.findings ?? []).length > 0) return { action: 'none', line: 'No proven finding was shown to be introduced by this pull request and there is no earlier Achilles comment, so nothing was posted. The job summary lists what was proven.' };
     if (body === null) return { action: 'none', line: 'No exploit proved a finding and there is no earlier Achilles comment, so nothing was posted on the pull request.' };
     if (earlier !== null) {
       if (earlier.body === body) return { action: 'unchanged', line: 'The Achilles comment on the pull request already says this.' };

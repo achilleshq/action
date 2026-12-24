@@ -1163,7 +1163,8 @@ function discoverSummary(stated, proposed, finished, unread) {
 /**
  * `compare-with-base`: the commit to compare this pull request with, as `{ base, why }`. `why` is empty, or says why there
  * is no such commit and `base` is null. Returns null when the input is off or the event is not a pull_request, and then
- * the run is what it always was.
+ * the run is what it always was. `pr-comment` asks for it too, when the run will comment: the comment lists only what the
+ * pull request introduced.
  *
  * ASKED BEFORE THE ENGINE RUNS, because the engine refuses a base it cannot use before it scans anything: it exits 2 and
  * writes no report. The checkout actions/checkout gives by default holds one commit, so that would cost every such run
@@ -1182,8 +1183,9 @@ function discoverSummary(stated, proposed, finished, unread) {
  * The event is data. A commit id is checked to be hex and is passed as one argument, never through a shell.
  */
 function compareBase() {
-  if (!onOff(env('CREDDA_COMPARE_WITH_BASE', 'false'), 'compare-with-base')) return null;
   const eventName = process.env['GITHUB_EVENT_NAME'] ?? '';
+  const comments = prCommentPlan({ enabled: onOff(env('CREDDA_PR_COMMENT', 'false'), 'pr-comment'), eventName, event }).act;
+  if (!onOff(env('CREDDA_COMPARE_WITH_BASE', 'false'), 'compare-with-base') && !comments) return null;
   if (eventName !== 'pull_request') {
     // An event that carries a pull request, or the merge queue's, is a surprise. A push or a schedule is not.
     console.log(`${event.pull_request || event.merge_group ? '::warning::' : ''}compare-with-base is on, but this run's event is ${eventName ? `'${oneLine(eventName).slice(0, 40)}'` : 'not named'}, not 'pull_request', so nothing is compared.`);
@@ -1230,7 +1232,7 @@ function compareBase() {
  * By default it posts nothing. The findings go to the job summary, and the
  * SARIF file goes to code scanning through the upload step in action.yml.
  * With `pr-comment: true` on a pull_request event it keeps one comment on the
- * pull request that lists only proven findings (pr-comment.mjs).
+ * pull request that lists only the proven findings it introduced (pr-comment.mjs).
  *
  * The job stays green whatever was found, so a team can gate on the
  * `security-findings` output when it chooses to. It goes red only when the
@@ -1383,6 +1385,7 @@ async function security() {
       result,
       runUrl: runUrl(),
       headSha: plan.headSha,
+      compare,
     });
     console.log(synced.action === 'failed' ? `::warning::${oneLine(synced.line)}` : synced.line);
   } else if (plan.reason !== null) {
