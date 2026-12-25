@@ -851,6 +851,31 @@ describe('integrate.mjs, run as the action runs it', () => {
   });
 });
 
+describe('the compare-with-base gate in action.yml, when the scan could not exercise the code', () => {
+  const yml = readFileSync(join(root, 'action.yml'), 'utf8');
+  const gates = [...yml.matchAll(/^ {4}# {7}- if: (.+)\n {4}# {9}run: \|\n {4}# {11}echo "(.+)"\n {4}# {11}exit 1$/gm)];
+  const fixture = (name) => JSON.parse(readFileSync(join(root, '.github', 'fixtures', 'security-reach', `${name}.json`), 'utf8'));
+
+  it('has a second step on `limited`, after the one that stops when there is no answer', () => {
+    assert.equal(gates.length, 2);
+    // GitHub does not run a step after a failed one, so fromJSON never meets the empty value the first step stops on.
+    assert.match(gates[0][1], /security-new-or-unknown == ''/);
+    assert.equal(gates[1][1], "github.event_name == 'pull_request' && fromJSON(steps.achilles.outputs.security-reach).limited");
+    assert.match(gates[1][2], /^::error::Achilles could not exercise this repository's code/);
+  });
+
+  it('is needed: a package that did not load counts 0 new findings, and only `limited` tells it from a clean run', async () => {
+    const { newOrUnknown, reachRecord } = await import('../findings.mjs');
+    const read = (name) => [newOrUnknown(fixture(name)), reachRecord(fixture(name)).limited];
+    assert.deepEqual(read('ts-not-loaded'), [0, true]);
+    assert.deepEqual(read('ts-loaded'), [0, false]);
+  });
+
+  it('is said in the description of the output too', () => {
+    assert.match(yml, /\n {2}security-new-or-unknown:\n[\s\S]*?also 0 when the scan could not exercise the code[\s\S]*?\n {4}value:/);
+  });
+});
+
 describe('off by default (action.yml)', () => {
   const yml = readFileSync(join(root, 'action.yml'), 'utf8');
   const stepFor = (name) => {

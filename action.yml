@@ -347,12 +347,24 @@ inputs:
     #         run: |
     #           echo "::error::Achilles proved a finding that may be new in this pull request, or the scan gave no answer. See the job summary."
     #           exit 1
+    #       - if: github.event_name == 'pull_request' && fromJSON(steps.achilles.outputs.security-reach).limited
+    #         run: |
+    #           echo "::error::Achilles could not exercise this repository's code, so 0 findings is not a pass. See the job summary."
+    #           exit 1
     #
-    # WHAT THIS GATE LETS THROUGH. The engine keeps one finding per class for a package, and a repository with one package is
-    # one package. When the base already has a proven finding of a class, a pull request that adds another of that class to the
-    # package, or puts another in its place, is reported as older and passes. Fix the older finding first, and then a new one
-    # stops the pull request. Claims never count. A merge queue (`merge_group`) is not compared, and this gate does nothing
-    # there. GitHub starts no run when a pull request is pointed at another base branch: push a commit to it.
+    # THE SECOND STEP stops a pull request that breaks the package, so that it does not load and nothing can be proven: the
+    # count is 0 then. Keep it after the first step, which has already failed the job when there is no answer to read. An
+    # application that exports no functions gives the probes nothing to call, so leave this step out there: it would stop
+    # every pull request.
+    #
+    # WHAT THIS GATE LETS THROUGH. A run that exercised only part of the code passes: `partial` in `security-reach` is true
+    # then, so gate on that too if you need all of it.
+    #
+    # The engine keeps one finding per class for a package, and a repository with one package is one package. When the base
+    # already has a proven finding of a class, a pull request that adds another of that class to the package, or puts
+    # another in its place, is reported as older and passes. Fix the older finding first, and then a new one stops the pull
+    # request. Claims never count. A merge queue (`merge_group`) is not compared, and this gate does nothing there. GitHub
+    # starts no run when a pull request is pointed at another base branch: push a commit to it.
     #
     # The base is scanned as it is in git: a package that loads only after a build step does not load there, so its findings
     # are not compared, and count.
@@ -779,6 +791,9 @@ outputs:
       nothing was compared, every proven finding. So a comparison that failed is
       never 0 while something is proven. It cannot tell a second finding from an
       older one of the same class in the same package, and does not count it.
+      It is also 0 when the scan could not exercise the code, or missed a
+      finding in a part it did not exercise: gate on limited, and on partial if
+      you need all of it, in security-reach too.
       Empty in the other modes.
     value: ${{ steps.credda.outputs.security-new-or-unknown }}
   security-claims:
