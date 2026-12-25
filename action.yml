@@ -795,7 +795,8 @@ outputs:
   security-fixes:
     description: >-
       In security mode with fix on, how many fixes the check-fix gates proved
-      (FIX_PROVEN). Empty when fix is off.
+      (FIX_PROVEN). A fix that was rejected, or that was not judged because the
+      gates reached no verdict on it, is not counted. Empty when fix is off.
     value: ${{ steps.credda.outputs.security-fixes }}
   fix-patches:
     description: >-
@@ -948,7 +949,22 @@ runs:
     # install rather than caching it, so none of that has to be traded off --
     # and the step below fetches ONE verified artifact, not a dependency tree,
     # so there is still nothing here worth a cache.
+    #
+    # THE `env:` BELOW IS ON EVERY STEP THAT RUNS ANOTHER ACTION. The runner starts such a step in the scanned folder, and
+    # tools take settings from the folder they are in. These steps are about the runner and the report, so they read no
+    # tool settings from the scanned folder: the runner's own tools answer, with the runner's own settings.
+    # .github/uses-steps.test.mjs fails for a step that runs another action without them.
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      env:
+        YARN_IGNORE_PATH: '1'
+        YARN_RC_FILENAME: ../achilles-reads-no-settings.yml
+        COREPACK_ENABLE_PROJECT_SPEC: '0'
+        COREPACK_ENV_FILE: '0'
+        GIT_CONFIG_COUNT: '1'
+        GIT_CONFIG_KEY_0: log.showSignature
+        GIT_CONFIG_VALUE_0: 'false'
+        GIT_ALLOW_PROTOCOL: none
+        GIT_NO_LAZY_FETCH: '1'
       with:
         node-version: '24'
         # On by default since setup-node v5: a repository whose package.json names npm in `packageManager` would
@@ -1136,6 +1152,17 @@ runs:
       if: inputs.mode == 'security' && inputs.upload-sarif == 'true' && steps.credda.outputs.sarif-upload == 'true'
       continue-on-error: true
       uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+      # The settings that keep this step from reading the scanned folder's: see the setup-node step.
+      env:
+        YARN_IGNORE_PATH: '1'
+        YARN_RC_FILENAME: ../achilles-reads-no-settings.yml
+        COREPACK_ENABLE_PROJECT_SPEC: '0'
+        COREPACK_ENV_FILE: '0'
+        GIT_CONFIG_COUNT: '1'
+        GIT_CONFIG_KEY_0: log.showSignature
+        GIT_CONFIG_VALUE_0: 'false'
+        GIT_ALLOW_PROTOCOL: none
+        GIT_NO_LAZY_FETCH: '1'
       with:
         sarif_file: ${{ steps.credda.outputs.sarif-path }}
         category: credda-security
