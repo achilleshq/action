@@ -763,34 +763,10 @@ the fetch step with a `402`:
 runner where its Docker sandbox is unavailable rather than running your code on
 the host.
 
-### If your workflow says `codereefai/action@v1`
+### If your workflow says `Credda-io/action@v1`
 
-It keeps working, and you do not have to change it today.
-
-CodeReef was renamed to Credda, and this repository was **transferred** from
-`codereefai` to `Credda-io`. The transfer is the thing that matters here: GitHub
-leaves a redirect behind a transferred repository, so `uses: codereefai/action@v1`
-still resolves to this action, at the same tags, with the same digests. You can
-check that for yourself without trusting this paragraph:
-
-```
-gh api repos/codereefai/action --jq .full_name
-# achilleshq/action
-```
-
-**A transfer is what buys that, and nothing else does.** Had the new name been
-stood up as a *fresh* repository next to the old one, there would be no
-redirect: `codereefai/action@v1` would have kept resolving to whatever the old
-repository still contained, or stopped resolving at all, and every workflow
-carrying the old reference would have broken on a day its owner did not choose.
-For the same reason, publishing `achilleshq/action@v1` as the install reference
-*before* the transfer would have been a dead reference in a README.
-
-The order was: transfer first, then change the docs. `Credda-io/action@v1` is
-what the examples above show and what to use in new workflows. Update the old
-reference at your leisure -- when you next touch the file is soon enough. The
-redirect is a courtesy GitHub maintains, not a contract we control, so it is
-worth doing eventually rather than never.
+This repository moved from `Credda-io` to `achilleshq`. Change the line to
+`uses: achilleshq/action@v1`, the one every example above shows.
 
 ### If your issues use the `codereef` label
 

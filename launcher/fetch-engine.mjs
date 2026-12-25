@@ -147,9 +147,8 @@ export const ENGINE_AUDIENCE = 'https://backend.credda.io/v1/engine';
  * off a dev box. That precondition is now met and was met in order:
  *
  *   1. The engine store was populated -- `engine/v0.1.2/engine.tar.gz` uploaded
- *      to `credda-deploy-artifacts-940031346042`, exempted from the bucket's
- *      30-day expiry lifecycle, with the backend instance role granted
- *      `s3:GetObject` on `engine/*`.
+ *      to the backend's private storage, kept out of its expiry rule, with the
+ *      backend granted read access to the engine archives.
  *   2. The backend was wired -- `ENGINE_S3_BUCKET` / `ENGINE_S3_REGION` set on
  *      the production host and `credda-api` restarted, so `POST /v1/engine`
  *      serves the bytes rather than answering `503 storage-unavailable`.
