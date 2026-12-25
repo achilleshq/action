@@ -1869,6 +1869,9 @@ test/integrations.test.mjs  node:test over integrations.mjs and integrate.mjs, a
 test/fake-fetch.mjs        loaded only by that test with `--import`: sends each
                            request integrate.mjs makes to the local server. No
                            step loads it, so a real run cannot be redirected
+test/deliver-core.test.mjs  node:test over the commit deliver-core.mjs pushes: its
+                           author and committer, against a local bare repository
+                           and a gh stub. No network; `node --test` runs it
 .github/uses-steps.test.mjs  node:test over action.yml: a step that runs another
                            action reads no tool settings from the scanned
                            folder. No network; `node --test` runs it

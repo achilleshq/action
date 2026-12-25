@@ -38,6 +38,19 @@ import { existsSync, readFileSync } from 'node:fs';
 
 import { explainForgeRefusal, patchRefusal } from './delivery.mjs';
 
+/**
+ * The author and committer of a proposed fix.
+ *
+ * The branch is pushed with the credential `actions/checkout` persisted on
+ * `origin`, which is the job's own `GITHUB_TOKEN`. That token acts as
+ * `github-actions[bot]`, so the commit names that account and its noreply
+ * address. The action has no input that sets another identity.
+ */
+export const COMMIT_IDENTITY = Object.freeze({
+  name: 'github-actions[bot]',
+  email: '41898282+github-actions[bot]@users.noreply.github.com',
+});
+
 /** Runs a command with no shell, in the given checkout, and returns its status. */
 function run(command, args, cwd) {
   const result = spawnSync(command, args, {
@@ -196,9 +209,10 @@ export function deliverPullRequest({
     );
   }
 
-  // The identity on the commit: Credda, not the person who triggered the run.
-  run('git', ['config', 'user.name', 'Credda'], workspace);
-  run('git', ['config', 'user.email', 'credda@users.noreply.github.com'], workspace);
+  // The identity on the commit: the bot that owns the token the push uses, not
+  // the person who triggered the run. See COMMIT_IDENTITY.
+  run('git', ['config', 'user.name', COMMIT_IDENTITY.name], workspace);
+  run('git', ['config', 'user.email', COMMIT_IDENTITY.email], workspace);
 
   const created = run('git', ['checkout', '-b', branch], workspace);
   if (created.status !== 0) {
