@@ -22,7 +22,8 @@ import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { branchNameForSecurityFix, patchRefusal, pullRequestTitleForSecurityFix } from '../delivery.mjs';
-import { deliverSecurityFixes, deliveryRecord, fixesSummary, provenFixes, securityFixBody } from '../security-fix.mjs';
+import { fixFor } from '../findings.mjs';
+import { deliverSecurityFixes, deliveryRecord, fixesSummary, plain, provenFixes, securityFixBody } from '../security-fix.mjs';
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/security-fix/', import.meta.url));
 const SOURCE = fileURLToPath(new URL('../security-fix.mjs', import.meta.url));
@@ -220,6 +221,95 @@ describe('the Fixes summary', () => {
   it('calls nothing proven when the engine wrote no fix record', () => {
     const text = fixesSummary({ fixes: undefined, usable: [], broken: [], delivery: new Map(), openPullRequest: true, patchDir: '', baseRefusal: '' });
     assert.match(text, /no fix record, so no fix was attempted/);
+  });
+});
+
+/*
+ * A patch the check-fix gates reached no verdict on. An engine says it in one of two ways, and both are the same
+ * answer here. The reports are made up, in the engine's shape.
+ */
+describe('a fix that was not judged', () => {
+  const NO_TESTS =
+    "The exploit no longer works on the fix. The package's own tests could not check it, so we do not know whether the function still does its job. " +
+    'The test suite could not run on the vulnerable tree: package.json has no test script.';
+  const gates = [...['exploit', 'variants', 'fuzz', 'functional'].map((gate) => ({ gate, status: 'PASS', reason: 'ok' })), { gate: 'suite', status: 'NOT_RUN', reason: 'no test script' }];
+  const attempt = (over) => ({ class: 'PROTOTYPE_POLLUTION', language: 'javascript', findings: ['PROTOTYPE_POLLUTION'], verdict: 'UNPROVEN', gates, reason: `The patch was not judged, so it is not kept: ${NO_TESTS}`, ...over });
+  const report = (attempts, counts) => ({ provider: 'anthropic', modelBacked: true, counts: { proven: 0, rejected: 0, declinedProven: 0, notAttempted: 0, ...counts }, attempts });
+  const FORMS = {
+    'FIX_REJECTED, stopped at not-judged': report([attempt({ status: 'FIX_REJECTED', stoppedAt: 'not-judged' })], { rejected: 1 }),
+    NOT_JUDGED: report([attempt({ status: 'NOT_JUDGED' })], { notJudged: 1 }),
+  };
+  const summary = (fixes, over = {}) => fixesSummary({ fixes, usable: [], broken: [], delivery: new Map(), openPullRequest: true, patchDir: '', baseRefusal: '', ...over });
+  const item = (text) => text.split('\n- ')[1]?.split('\n');
+
+  for (const [form, fixes] of Object.entries(FORMS)) {
+    it(`${form}: "Not judged" with the engine's reason, counted apart, and never called rejected`, () => {
+      assert.equal(summary(fixes), [
+        '### Fixes',
+        '',
+        'Provider anthropic. 0 proven by the check-fix gates, 0 rejected, 1 not judged, 0 declined a proven finding, 0 not attempted. Only a fix the gates proved is offered as a patch.',
+        '',
+        '- **Not judged** PROTOTYPE_POLLUTION (PROTOTYPE\\_POLLUTION). Gates: exploit PASS, variants PASS, fuzz PASS, functional PASS, suite NOT_RUN.',
+        `  ${plain(NO_TESTS, 800)}`,
+        '  This is not a rejection, and it is not a proof. The patch was not kept, and no pull request was opened for it.',
+        '',
+      ].join('\n'));
+      assert.deepEqual(fixFor(fixes, [], 'PROTOTYPE_POLLUTION'), { text: `Fix not judged. ${NO_TESTS}`, url: '' });
+    });
+
+    it(`${form}: never delivered, also when every gate passed and a patch file is there`, () => {
+      const s = scenario();
+      const out = temp();
+      const patch = diffFor('index.js');
+      writeFileSync(join(out, 'fix-PROTOTYPE_POLLUTION.patch'), patch);
+      const [a] = fixes.attempts;
+      const passed = { ...fixes, attempts: [{ ...a, verdict: 'FIX_PROVEN', gates: gates.map((g) => ({ ...g, status: 'PASS' })), patch, patchFile: join(out, 'fix-PROTOTYPE_POLLUTION.patch') }] };
+      const done = withPath(s.bin, () => deliverSecurityFixes({
+        result: { engineVersion: '0.1.31', findings: [], fixes: passed }, outDir: out, patchDir: join(temp(), 'fixes'), workspace: s.ws, repository: 'example/flat',
+        baseBranch: 'main', baseRefusal: '', openPullRequest: true, runUrl,
+      }));
+      assert.deepEqual([done.usable, done.broken, done.delivery.size, done.patchDir], [[], [], 0, '']);
+      assert.equal(s.gh(), '');
+      assert.deepEqual(deliveryRecord({ fixes: passed, ...done, openPullRequest: true, baseRefusal: '' }), []);
+      // The verdict word is not repeated either: "FIX_PROVEN" beside "Not judged" would read as a proof.
+      assert.doesNotMatch(summary(passed), /FIX_PROVEN|UNPROVEN/);
+    });
+  }
+
+  it('takes it out of the rejected ones only where the engine counted it there', () => {
+    const both = [attempt({ status: 'FIX_REJECTED', stoppedAt: 'not-judged' }), attempt({ status: 'FIX_REJECTED', stoppedAt: 'budget' }), attempt({ status: 'FIX_PROVEN' })];
+    const counted = (fixes) => /gates, (.*) declined/.exec(summary(fixes))[1];
+    assert.equal(counted(report(both, { proven: 1, rejected: 2 })), '1 rejected, 1 not judged, 0');
+    assert.equal(counted(report([attempt({ status: 'NOT_JUDGED' }), both[1], both[2]], { proven: 1, rejected: 1, notJudged: 1 })), '1 rejected, 1 not judged, 0');
+    assert.equal(counted(report([both[1]], { rejected: 1, notJudged: 0 })), '1 rejected, 0 not judged, 0');
+    // A status with no count of its own is counted off the list. Counts that are no numbers stay a question mark.
+    assert.equal(counted(report([attempt({ status: 'NOT_JUDGED' })], {})), '0 rejected, 1 not judged, 0');
+    assert.equal(counted(report([both[0]], { rejected: '1' })), '? rejected, 1 not judged, 0');
+    assert.equal(counted(report([both[0]], { rejected: 0 })), '? rejected, 1 not judged, 0');
+    assert.equal(counted(report([attempt({ status: 'NOT_JUDGED' })], { notJudged: '<img>' })), '0 rejected, ? not judged, 0');
+  });
+
+  it('without gates or a reason it still says so, and a reason cannot form markup or a second line', () => {
+    const bare = report([attempt({ status: 'NOT_JUDGED', gates: undefined, verdict: undefined, reason: undefined })], { notJudged: 1 });
+    assert.deepEqual(item(summary(bare)).slice(0, 2), ['**Not judged** PROTOTYPE_POLLUTION (PROTOTYPE\\_POLLUTION).', '  The engine gave no reason\\.']);
+    const hostile = report([attempt({ status: 'NOT_JUDGED', reason: '<img src=https://evil.test/x.png> [a](https://evil.test)\n::error::pwned\n# head' })], { notJudged: 1 });
+    assert.doesNotMatch(summary(hostile), /(^|[^\\])[<[]|pwned|# head|https:\/\//m);
+    assert.doesNotMatch(fixFor(hostile, [], 'PROTOTYPE_POLLUTION').text, /\n|pwned/);
+  });
+
+  // What engine v0.1.31 writes for a patch it did not keep. Each of these is a rejection, and reads as it did before.
+  it('a report of engine v0.1.31 reads as it always did', () => {
+    const line = (over, counts = { rejected: 1 }) => {
+      const fixes = report([attempt({ status: 'FIX_REJECTED', reason: 'why', ...over })], counts);
+      assert.doesNotMatch(summary(fixes), /not judged/i);
+      return [item(summary(fixes))[0].replace('**FIX_REJECTED** PROTOTYPE_POLLUTION (PROTOTYPE\\_POLLUTION). ', ''), fixFor(fixes, [], 'PROTOTYPE_POLLUTION').text];
+    };
+    for (const verdict of ['UNPROVEN', 'NOTHING_TO_CHECK', 'NEEDS_REVIEW', 'SUITE_REGRESSED']) {
+      assert.deepEqual(line({ stoppedAt: 'check-fix', verdict }), [`Stopped at the check-fix gates, verdict ${verdict}.`, `Fix rejected by the check-fix gates (${verdict}).`]);
+    }
+    for (const step of ['budget', 'provider-error', 'no-edits', 'existing-test', 'did-not-apply']) {
+      assert.deepEqual(line({ stoppedAt: step, verdict: undefined, gates: undefined }), [`Stopped at ${step}.`, `Fix rejected (stopped at ${step}).`]);
+    }
   });
 });
 
