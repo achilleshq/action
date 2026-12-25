@@ -78,6 +78,20 @@ Not on `@v1` yet.
 - **What to do:** check that `comment` is `true`, `always` or `false` if you set it. If
   you removed code that an open alert names, dismiss that alert on GitHub.
 
+### Changed: a fix that was not judged is not called rejected
+
+- **Before:** with `fix` on, a patch on which the check-fix gates reached no
+  verdict, for example because the package has no tests that run, would read as
+  rejected.
+- **Now:** the job summary, Slack, Linear and Jira say *Not judged*, with the
+  engine's reason, and the job summary counts these apart. Engine v0.1.31 does not
+  report this outcome, so its runs read as before.
+- **Outputs:** unchanged. `security-fixes` counts proven fixes only. A fix that was
+  not judged has no patch in `fix-patches`, and no pull request is opened for it.
+- **What to do:** nothing. A script of yours that reads `fixes` in `security.json`
+  should treat `NOT_JUDGED`, and `FIX_REJECTED` with `stoppedAt` set to
+  `not-judged`, as no verdict.
+
 ## 2026-12-12: engine v0.1.31
 
 ### Changed: security mode reports PROVEN only when a separate witness run confirms it
