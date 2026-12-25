@@ -99,7 +99,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readF
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { decideDelivery } from './delivery.mjs';
+import { decideDelivery, proposalBase } from './delivery.mjs';
 import { DEFAULT_LABELS, deprecationWarning, matchLabel, parseLabels } from './labels.mjs';
 import {
   byteSize,
@@ -1249,19 +1249,13 @@ async function security() {
   let fixed = null;
   let fixDelivery = '';
   if (fix) {
-    // The scanned branch is the base a proposal goes to. A pull_request event
-    // checks out a merge commit GitHub made, and a branch cut from it would
-    // carry that merge, so a fix found there is attached and not proposed.
-    const baseBranch = process.env['GITHUB_HEAD_REF'] ? '' : process.env['GITHUB_REF_TYPE'] === 'branch' ? (process.env['GITHUB_REF_NAME'] ?? '') : '';
+    // The scanned branch is the base a proposal goes to. Without one, a fix is attached and not proposed.
+    const { baseBranch, refusal } = scannedBase();
     // A fix inside one package of a workspace is attached, not proposed: opening those pull requests has not been run on a real runner yet.
     const packaged = Array.isArray(result?.fixes?.attempts) && result.fixes.attempts.some((a) => typeof a?.package === 'string');
     const baseRefusal = packaged
       ? 'this is a workspace (monorepo) report, and Achilles does not open pull requests for fixes inside a workspace package yet.'
-      : process.env['GITHUB_HEAD_REF']
-      ? 'this run scanned the merge commit of a pull request, so a branch cut from it would carry that merge. Run security on push to the branch to have fixes proposed.'
-      : baseBranch === ''
-        ? 'this run did not scan a branch, so there is no branch to propose against.'
-        : '';
+      : refusal;
     const openPullRequest = onOff(env('CREDDA_OPEN_PULL_REQUEST', 'false'), 'open-pull-request');
     const patchDir = join(work, 'security-fixes');
     // The whole directory is the `fix-patches` output, so a patch an earlier step left would be handed over as this run's.
@@ -1448,6 +1442,19 @@ function securitySummary(findings, attempted, fuzzed, result) {
   return lines.join('\n');
 }
 
+/** The branch this run scanned, for the modes that propose fixes, or why none is proposed. See `proposalBase`. */
+function scannedBase() {
+  const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: workspace, encoding: 'utf8' });
+  return proposalBase({
+    mode,
+    headRef: process.env['GITHUB_HEAD_REF'] ?? '',
+    refType: process.env['GITHUB_REF_TYPE'] ?? '',
+    refName: process.env['GITHUB_REF_NAME'] ?? '',
+    runSha: process.env['GITHUB_SHA'] ?? '',
+    checkedOut: head.status === 0 ? String(head.stdout).trim() : '',
+  });
+}
+
 /* -------------------------------- dispatch -------------------------------- */
 
 if (mode === 'triage') {
@@ -1464,7 +1471,11 @@ if (mode === 'triage') {
   // discover + per-candidate investigate + open-a-PR-per-verified-fix. Runs on a
   // push like discover, so no issue event is required. The delivery gate is
   // read here and passed in; `sweep.mjs` reads no environment of its own.
+  // So is the branch a proposal goes to.
+  const base = scannedBase();
   await sweep({
+    baseBranch: base.baseBranch,
+    baseRefusal: base.refusal,
     credda,
     workspace,
     repository: env('GITHUB_REPOSITORY'),

@@ -585,6 +585,9 @@ gate as the engine reported it, and the engine version. A person should review
 it before merging. Achilles never merges. A run on a `pull_request` event scans a
 merge commit, so its fixes are attached and not proposed.
 
+When the pull request open on a class's branch is for other findings or another
+base branch, the new fix goes to `credda/security-fix-<class>-<id>` instead.
+
 ```yaml
 on:
   push:
@@ -639,12 +642,19 @@ Three guardrails hold it:
   a single run. A mode whose first run opens twenty pull requests gets
   uninstalled the same afternoon.
 - **One idempotent pull request per finding.** Each candidate's branch is named
-  deterministically and distinctly from its provenance, so a re-run on an
-  unchanged tree meets its own previous branches. An existing branch with an open
+  from its class, file and line and from the base branch, so a re-run meets its
+  own previous branches when other candidates have left the list. A finding whose
+  line moves gets a new name. An existing branch with an open
   proposal is left alone and reported; a branch with no open proposal is refused
   rather than overwritten. Achilles never force-pushes.
 - **Achilles proposes and never merges.** There is no merge call anywhere on this
   path.
+
+A pull request goes to the branch the run scanned. A run on `pull_request`, on a
+tag, or on a checkout that is not at the run's own commit opens none, and the job
+summary says why. So does a run, sweep or security, whose workspace has
+uncommitted changes to tracked files: cutting a branch would discard them. A run
+that opens pull requests leaves the checkout on the branch it found it on.
 
 ```yaml
 # .github/workflows/credda-sweep.yml
@@ -771,34 +781,10 @@ the fetch step with a `402`:
 runner where its Docker sandbox is unavailable rather than running your code on
 the host.
 
-### If your workflow says `codereefai/action@v1`
+### If your workflow says `Credda-io/action@v1`
 
-It keeps working, and you do not have to change it today.
-
-CodeReef was renamed to Credda, and this repository was **transferred** from
-`codereefai` to `Credda-io`. The transfer is the thing that matters here: GitHub
-leaves a redirect behind a transferred repository, so `uses: codereefai/action@v1`
-still resolves to this action, at the same tags, with the same digests. You can
-check that for yourself without trusting this paragraph:
-
-```
-gh api repos/codereefai/action --jq .full_name
-# achilleshq/action
-```
-
-**A transfer is what buys that, and nothing else does.** Had the new name been
-stood up as a *fresh* repository next to the old one, there would be no
-redirect: `codereefai/action@v1` would have kept resolving to whatever the old
-repository still contained, or stopped resolving at all, and every workflow
-carrying the old reference would have broken on a day its owner did not choose.
-For the same reason, publishing `achilleshq/action@v1` as the install reference
-*before* the transfer would have been a dead reference in a README.
-
-The order was: transfer first, then change the docs. `Credda-io/action@v1` is
-what the examples above show and what to use in new workflows. Update the old
-reference at your leisure -- when you next touch the file is soon enough. The
-redirect is a courtesy GitHub maintains, not a contract we control, so it is
-worth doing eventually rather than never.
+This repository moved from `Credda-io` to `achilleshq`. Change the line to
+`uses: achilleshq/action@v1`, the one every example above shows.
 
 ### If your issues use the `codereef` label
 
@@ -1483,6 +1469,9 @@ when the run established something (investigate mode) or stated at least one
 finding (discover mode); otherwise the step says so in the log and sends
 nothing. When `notify-url` is empty the step is skipped and says nothing at all.
 
+**The URL must start with `https://`, and a redirect is not followed.** With any
+other URL no request is made, and the log says so.
+
 **It cannot fail your job.** One request, a ten-second timeout, no retry. A
 refusal, a hang or a 500 is one line in the log naming the status or the error,
 and the job stays whatever colour the steps before it made it.
@@ -1901,9 +1890,16 @@ test/integrations.test.mjs  node:test over integrations.mjs and integrate.mjs, a
 test/fake-fetch.mjs        loaded only by that test with `--import`: sends each
                            request integrate.mjs makes to the local server. No
                            step loads it, so a real run cannot be redirected
+test/deliver-core.test.mjs  node:test over the commit deliver-core.mjs pushes: its
+                           author and committer, against a local bare repository
+                           and a gh stub. No network; `node --test` runs it
 .github/uses-steps.test.mjs  node:test over action.yml: a step that runs another
                            action reads no tool settings from the scanned
                            folder. No network; `node --test` runs it
+test/delivery-branches.test.mjs  node:test over where a proposed fix goes, what its
+                           branch is called, what delivery leaves in the checkout,
+                           and the notify-url request. A stand-in engine, a local
+                           bare repository and a gh stub. No network
 .github/labels.test.mjs    node:test over labels.mjs and the label default in
                            action.yml and run.mjs. No dependency; `node --test` runs it
 .github/notify.test.mjs    node:test over notification.mjs: the body, the Slack

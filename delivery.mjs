@@ -22,6 +22,8 @@
 // denies. A pull request is a much louder claim than a comment, so the rule is
 // stricter here, not looser.
 
+import { createHash } from 'node:crypto';
+
 /**
  * Whether this run may be delivered as a pull request, and why not when it may
  * not.
@@ -84,6 +86,29 @@ export function decideDelivery({ enabled, result }) {
 }
 
 /**
+ * The branch a proposal of `sweep` or `security` goes to: the one this run
+ * scanned. `refusal` says why there is none, and is '' when there is one.
+ *
+ * A pull_request event checks out a merge commit GitHub made, a tag is not a
+ * branch, and a checkout that is not at the run's own commit may hold commits the
+ * branch does not have.
+ *
+ * @param {{ mode: string, headRef: string, refType: string, refName: string, runSha: string, checkedOut: string }} input
+ * @returns {{ baseBranch: string, refusal: string }}
+ */
+export function proposalBase({ mode, headRef, refType, refName, runSha, checkedOut }) {
+  const refusal = headRef
+    ? `this run scanned the merge commit of a pull request, so a branch cut from it would carry that merge. Run ${mode} on push to the branch to have fixes proposed.`
+    : refType !== 'branch' || !refName
+      ? 'this run did not scan a branch, so there is no branch to propose against.'
+      : runSha && checkedOut && runSha !== checkedOut
+        ? 'the commit checked out is not the one this run was started for, so a branch cut from it could carry commits the ' +
+          `branch does not have. Run ${mode} on a push to the branch, with no \`ref:\` on \`actions/checkout\` and no commit made before this step.`
+        : '';
+  return { baseBranch: refusal === '' ? refName : '', refusal };
+}
+
+/**
  * The branch a proposal is pushed to.
  *
  * DETERMINISTIC, and that is the whole of the idempotency argument. A workflow
@@ -122,38 +147,52 @@ export function branchNameFor(issueNumber) {
  * provenance rather than from an issue number.
  *
  * DETERMINISTIC AND DISTINCT PER CANDIDATE, and that is the whole of the
- * idempotency argument for sweep -- the same reason `branchNameFor` above is
- * deterministic for the issue path. A sweep re-run on an unchanged tree
- * rediscovers the same candidates, so the same provenance produces the same
- * branch name, and `deliver-pr.mjs`/`deliver-core.mjs` meet the branch a
- * previous run pushed rather than opening a second proposal or force-pushing
- * over the first. Two DIFFERENT candidates must never collide on one name, or a
- * second finding would silently overwrite the first's proposal -- so the whole
- * provenance is slugged, not just a prefix of it.
+ * idempotency argument for sweep, the same reason `branchNameFor` above is
+ * deterministic for the issue path. A candidate report is named
+ * `NN-class-file-line.md`, where NN is its place in the run's list. The name is
+ * made from the class, the file and the line, not from NN, so a candidate keeps
+ * its branch when another one leaves the list, and `deliver-core.mjs` meets the
+ * branch a previous run pushed. A short hash of the whole of that and of the
+ * base branch keeps names apart that the length cut would join, and keeps one
+ * finding proposed into two branches apart. `twin` tells apart two candidates of
+ * one run that differ only in NN.
  *
- * The provenance is the candidate report's own filename, which `credda discover
- * --out` writes deterministically from the candidate's class, file and line. It
- * is engine-generated text about the repository, not a reporter's words, but it
- * is still sanitised to a bounded `[a-z0-9-]` slug here rather than trusted --
- * a branch ref that a repository path flowed into unfiltered is a ref-injection
- * waiting to happen. An empty slug throws, exactly as an unusable issue number
- * does above: a branch that cannot be named is a push that does not happen.
+ * The provenance is engine-generated text about the repository, not a reporter's
+ * words, but it is still sanitised to a bounded `[a-z0-9-]` slug here rather than
+ * trusted -- a branch ref that a repository path flowed into unfiltered is a
+ * ref-injection waiting to happen. An empty slug throws, exactly as an unusable
+ * issue number does above: a branch that cannot be named is a push that does not
+ * happen.
  *
  * @param {string} provenance the candidate report's filename or stable id
+ * @param {string} [baseBranch] the branch the proposal goes to
+ * @param {number} [twin] 0 for the first candidate of a run with this name
  * @returns {string}
  */
-export function branchNameForFinding(provenance) {
-  const raw = String(provenance ?? '');
-  // Drop a single trailing extension (`.md`, `.json`) so two spellings of one
-  // candidate cannot become two branches, then slug the rest.
-  const slug = refSlug(raw.replace(/\.[^./]*$/, ''));
+export function branchNameForFinding(provenance, baseBranch = '', twin = 0) {
+  const name = findingName(provenance);
+  const slug = refSlug(name).slice(0, 69).replace(/-+$/g, '');
   if (slug === '') {
     throw new Error(
       `A sweep pull request branch needs a candidate provenance, and got '${String(provenance)}'. ` +
         'Nothing was pushed.',
     );
   }
-  return `credda/sweep-${slug}`;
+  return `credda/sweep-${slug}-${shortHash([name, baseBranch, twin])}`;
+}
+
+/**
+ * A candidate's provenance without its place in the list and without one
+ * trailing extension (`.md`, `.json`), so two spellings of one candidate cannot
+ * become two branches.
+ */
+export function findingName(provenance) {
+  return String(provenance ?? '').replace(/\.[^./]*$/, '').replace(/^\d+-/, '');
+}
+
+/** Ten hex characters that stand for `parts`. */
+export function shortHash(parts) {
+  return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 10);
 }
 
 /** A bounded `[a-z0-9-]` slug, safe inside a branch ref. */
@@ -173,15 +212,20 @@ function refSlug(text) {
  * refuses, exactly as for sweep. The class is an engine token and is still
  * checked here rather than trusted.
  *
+ * With `parts`, the name of a second proposal of that class and language: it
+ * ends in a short hash of them, for the findings and the base branch that the
+ * open proposal on the first name is not for.
+ *
  * @param {string} cls the probe class, e.g. PROTOTYPE_POLLUTION
  * @param {string} language 'javascript' or 'python'
+ * @param {unknown[]} [parts] what the second proposal is for
  * @returns {string}
  */
-export function branchNameForSecurityFix(cls, language) {
+export function branchNameForSecurityFix(cls, language, parts) {
   if (!/^[A-Z][A-Z0-9_]{0,63}$/.test(String(cls))) {
     throw new Error(`A security fix branch needs a probe class, and got '${String(cls)}'. Nothing was pushed.`);
   }
-  return `credda/security-fix-${refSlug(cls)}${language === 'python' ? '-python' : ''}`;
+  return `credda/security-fix-${refSlug(cls)}${language === 'python' ? '-python' : ''}${parts === undefined ? '' : `-${shortHash(parts)}`}`;
 }
 
 /**
