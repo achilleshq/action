@@ -403,7 +403,7 @@ describe('delivery through deliver-core.mjs', () => {
     const branch = 'credda/security-fix-prototype-pollution';
     const pushed = git(s.origin, 'show', `${branch}:index.js`);
     assert.match(pushed, /key1 === 'constructor'/);
-    assert.equal(git(s.origin, 'log', '-1', '--format=%an %s', branch), 'Credda Credda: a proven fix for PROTOTYPE_POLLUTION (CWE-1321)');
+    assert.equal(git(s.origin, 'log', '-1', '--format=%an %s', branch), 'github-actions[bot] Credda: a proven fix for PROTOTYPE_POLLUTION (CWE-1321)');
     const create = s.gh().split('\n').find((l) => l.startsWith('pr create'));
     assert.match(create, /--head credda\/security-fix-prototype-pollution/);
     assert.match(create, /--base main/);
