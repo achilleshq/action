@@ -312,11 +312,18 @@ Give the step an id and check the count after it:
         id: achilles
         with:
           mode: security
-      - if: steps.achilles.outputs.security-findings != '0'
+      - if: steps.achilles.outputs.security-findings == '' || steps.achilles.outputs.security-findings > 0
         run: |
-          echo "::error::Achilles proved a finding. See the job summary."
+          echo "::error::Achilles proved a finding, or the scan gave no answer. See the job summary."
           exit 1
 ```
+
+**Keep both parts of the condition.** The output is missing when the step id does
+not match, when the scan step was skipped, and on a version of this action from
+before the output. GitHub counts a missing output as 0, so `> 0` or `!= '0'`
+alone lets that job pass with nothing tested. After a scan that failed under
+`continue-on-error` the output is empty, and `> 0` alone passes there too. The
+`== ''` part stops the job in each of these cases.
 
 **A red job does not block a merge on its own.** Make its check required in your
 branch rules. In the workflow at the top of this page the check is called
@@ -411,13 +418,14 @@ boolean. To fail it yourself when anything was not exercised:
         id: credda
         with:
           mode: security
-      - if: fromJSON(steps.credda.outputs.security-reach).limited || fromJSON(steps.credda.outputs.security-reach).partial
+      - if: steps.credda.outputs.security-reach == '' || fromJSON(steps.credda.outputs.security-reach).limited || fromJSON(steps.credda.outputs.security-reach).partial
         run: |
-          echo "::error::Achilles did not exercise all of this repository's code. See the job summary."
+          echo "::error::Achilles did not exercise all of this repository's code, or the scan gave no answer. See the job summary."
           exit 1
 ```
 
-Gate on `limited` alone to fail only when nothing was exercised.
+Leave out the last part to fail only when nothing was exercised. Keep the first
+part: it stops the job when there is no output to read.
 
 #### Monorepos
 
@@ -1924,6 +1932,10 @@ test/delivery-branches.test.mjs  node:test over where a proposed fix goes, what 
                            section, hostile paths and reasons, and every
                            single-package summary held to what it was before.
                            No network; `node --test` runs it
+.github/gate-examples.test.mjs  node:test over the conditions that stop a job, in
+                           this file and in action.yml's comments: each one stops
+                           when there is no output to read. No network;
+                           `node --test` runs it
 .github/canary.mjs         the verdict on one release-canary target
 .github/canary.test.mjs    node:test over that verdict, on real engine outputs. No
                            network; `node --test` runs it
@@ -1968,7 +1980,8 @@ node --test .github/uses-steps.test.mjs \
   .github/notify.test.mjs .github/security-fix.test.mjs \
   .github/security-mode.test.mjs .github/security-reach.test.mjs \
   test/integrations.test.mjs .github/security-workspace.test.mjs \
-  .github/labels.test.mjs .github/pr-comment.test.mjs .github/ci-verdict.test.mjs
+  .github/labels.test.mjs .github/pr-comment.test.mjs .github/ci-verdict.test.mjs \
+  .github/gate-examples.test.mjs
 ```
 
 The OIDC success path runs only in `smoke.yml` on GitHub. The layout of the
