@@ -1859,9 +1859,11 @@ README.md                  this file
 CHANGELOG.md               behaviour changes a workflow author needs to know about
 SYNC.md                    why the release procedure lives in the private engine
                            repository
+CLAUDE.md                  working notes for coding agents: when to push, and what
+                           the workflows enforce. No step reads it
 LICENSE                    Apache-2.0
 .gitignore                 one line: `node_modules/`, which nothing here creates
-.github/workflows/ci.yml   three jobs on every pull request and push to main: the
+.github/workflows/ci.yml   three jobs on every ready pull request and push to main: the
                            two checks below and the node --test suites. What can
                            be proved with no engine, no network and no customer
 .github/workflows/release-canary.yml  runs the pinned engine through this action
