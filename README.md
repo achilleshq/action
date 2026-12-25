@@ -577,6 +577,9 @@ gate as the engine reported it, and the engine version. A person should review
 it before merging. Achilles never merges. A run on a `pull_request` event scans a
 merge commit, so its fixes are attached and not proposed.
 
+When the pull request open on a class's branch is for other findings or another
+base branch, the new fix goes to `credda/security-fix-<class>-<id>` instead.
+
 ```yaml
 on:
   push:
@@ -631,12 +634,19 @@ Three guardrails hold it:
   a single run. A mode whose first run opens twenty pull requests gets
   uninstalled the same afternoon.
 - **One idempotent pull request per finding.** Each candidate's branch is named
-  deterministically and distinctly from its provenance, so a re-run on an
-  unchanged tree meets its own previous branches. An existing branch with an open
+  from its class, file and line and from the base branch, so a re-run meets its
+  own previous branches when other candidates have left the list. A finding whose
+  line moves gets a new name. An existing branch with an open
   proposal is left alone and reported; a branch with no open proposal is refused
   rather than overwritten. Achilles never force-pushes.
 - **Achilles proposes and never merges.** There is no merge call anywhere on this
   path.
+
+A pull request goes to the branch the run scanned. A run on `pull_request`, on a
+tag, or on a checkout that is not at the run's own commit opens none, and the job
+summary says why. So does a run, sweep or security, whose workspace has
+uncommitted changes to tracked files: cutting a branch would discard them. A run
+that opens pull requests leaves the checkout on the branch it found it on.
 
 ```yaml
 # .github/workflows/credda-sweep.yml
@@ -1451,6 +1461,9 @@ when the run established something (investigate mode) or stated at least one
 finding (discover mode); otherwise the step says so in the log and sends
 nothing. When `notify-url` is empty the step is skipped and says nothing at all.
 
+**The URL must start with `https://`, and a redirect is not followed.** With any
+other URL no request is made, and the log says so.
+
 **It cannot fail your job.** One request, a ten-second timeout, no retry. A
 refusal, a hang or a 500 is one line in the log naming the status or the error,
 and the job stays whatever colour the steps before it made it.
@@ -1875,6 +1888,10 @@ test/deliver-core.test.mjs  node:test over the commit deliver-core.mjs pushes: i
 .github/uses-steps.test.mjs  node:test over action.yml: a step that runs another
                            action reads no tool settings from the scanned
                            folder. No network; `node --test` runs it
+test/delivery-branches.test.mjs  node:test over where a proposed fix goes, what its
+                           branch is called, what delivery leaves in the checkout,
+                           and the notify-url request. A stand-in engine, a local
+                           bare repository and a gh stub. No network
 .github/labels.test.mjs    node:test over labels.mjs and the label default in
                            action.yml and run.mjs. No dependency; `node --test` runs it
 .github/notify.test.mjs    node:test over notification.mjs: the body, the Slack
