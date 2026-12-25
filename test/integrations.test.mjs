@@ -851,6 +851,42 @@ describe('integrate.mjs, run as the action runs it', () => {
   });
 });
 
+describe('the compare-with-base gate in action.yml, when the scan could not exercise all of the code', () => {
+  const yml = readFileSync(join(root, 'action.yml'), 'utf8');
+  const gates = [...yml.matchAll(/^ {4}# {7}- if: (.+)\n {4}# {9}run: \|\n {4}# {11}echo "(.+)"\n {4}# {11}exit 1$/gm)];
+  const fixture = (name, of = 'security-reach') => JSON.parse(readFileSync(join(root, '.github', 'fixtures', of, `${name}.json`), 'utf8'));
+
+  it('has a second step on no answer, `limited` and `partial`, after the one that stops when there is no answer', () => {
+    assert.equal(gates.length, 2);
+    // `== ''` is read first in the second step too, so fromJSON never meets an empty value.
+    assert.match(gates[0][1], /security-new-or-unknown == ''/);
+    const reach = 'steps.achilles.outputs.security-reach';
+    assert.equal(gates[1][1], `github.event_name == 'pull_request' && (${reach} == '' || fromJSON(${reach}).limited || fromJSON(${reach}).partial)`);
+    assert.match(gates[1][2], /^::error::Achilles could not test all of this repository's code, .*, or the scan gave no answer\./);
+  });
+
+  it('is needed: a package that did not load counts 0 new findings, and only `limited` tells it from a clean run', async () => {
+    const { newOrUnknown, reachRecord } = await import('../findings.mjs');
+    const read = (name) => [newOrUnknown(fixture(name)), reachRecord(fixture(name)).limited];
+    assert.deepEqual(read('ts-not-loaded'), [0, true]);
+    assert.deepEqual(read('ts-loaded'), [0, false]);
+  });
+
+  it('is needed for a run that tested only some packages: 0 new findings, not `limited`, and only `partial` tells it', async () => {
+    const { newOrUnknown, reachRecord } = await import('../findings.mjs');
+    for (const name of ['changesets', 'zod']) {
+      const report = fixture(name, 'security-workspace');
+      const { limited, partial } = reachRecord(report);
+      assert.deepEqual([newOrUnknown(report), limited, partial], [0, false, true], name);
+    }
+    assert.equal(reachRecord(fixture('ts-loaded')).partial, false);
+  });
+
+  it('is said in the description of the output too', () => {
+    assert.match(yml, /\n {2}security-new-or-unknown:\n[\s\S]*?also 0 when the scan could not exercise the code[\s\S]*?\n {4}value:/);
+  });
+});
+
 describe('off by default (action.yml)', () => {
   const yml = readFileSync(join(root, 'action.yml'), 'utf8');
   const stepFor = (name) => {
