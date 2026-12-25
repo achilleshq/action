@@ -95,4 +95,4 @@ jobs:
         with:
           node-version: '24'
       - name: notify-url says what it sends and never fails a job
-        run: node --test .github/notify.test.mjs .github/security-fix.test.mjs .github/security-mode.test.mjs .github/security-reach.test.mjs test/integrations.test.mjs .github/security-workspace.test.mjs .github/labels.test.mjs .github/pr-comment.test.mjs .github/ci-verdict.test.mjs .github/canary.test.mjs .github/gate-examples.test.mjs
+        run: node --test .github/uses-steps.test.mjs .github/notify.test.mjs .github/security-fix.test.mjs .github/security-mode.test.mjs .github/security-reach.test.mjs test/integrations.test.mjs .github/security-workspace.test.mjs .github/labels.test.mjs .github/pr-comment.test.mjs .github/ci-verdict.test.mjs .github/canary.test.mjs .github/gate-examples.test.mjs
