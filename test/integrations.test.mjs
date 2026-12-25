@@ -12,8 +12,8 @@
  */
 
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,6 +35,7 @@ import {
   SLACK_TEXT_LIMIT,
   slackMessage,
 } from '../integrations.mjs';
+import { commentBody, readHidden, securityFingerprint, syncSecurityComment } from '../pr-comment.mjs';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const RUN = 'https://github.com/acme/widgets/actions/runs/42';
@@ -924,5 +925,163 @@ describe('the ticket fingerprint', () => {
   // searching for this exact value. Change it and every open finding gets a second ticket on the next run.
   it('starts with creddafp, the prefix every ticket already filed carries', () => {
     assert.match(fingerprint('acme/widgets', { id: 'PROTOTYPE_POLLUTION', class: 'PROTOTYPE_POLLUTION' }), /^creddafp[0-9a-f]{20}$/);
+  });
+});
+
+/*
+ * The pull request comment lists only what the pull request introduced. The
+ * records have the shape core's apps/cli/src/security-attribution.ts writes; no
+ * container ran for them.
+ */
+describe('pr-comment with a comparison', () => {
+  const HEAD = 'c'.repeat(40);
+  const compared = (n, label, extra = {}) => finding(n, { oracle: 'witness-external', attribution: { label, reason: 'said by the engine' }, ...extra });
+  const reportOf = (...findings) => {
+    const count = (label) => findings.filter((f) => f.attribution?.label === label).length;
+    return {
+      findings,
+      probes: [],
+      attribution: {
+        counts: { introduced: count('INTRODUCED'), preExisting: count('PRE_EXISTING'), unattributed: count('UNATTRIBUTED') },
+        comment: findings.filter((f) => f.attribution?.label === 'INTRODUCED' && f.oracle !== 'claim').map((f) => f.id),
+      },
+    };
+  };
+  const bodyOf = (result, compare = { why: '' }, earlier = null) => commentBody({ result, earlier, runUrl: RUN, headSha: HEAD, compare });
+  const mixed = reportOf(compared(1, 'INTRODUCED'), compared(2, 'PRE_EXISTING'), compared(3, 'UNATTRIBUTED'));
+
+  it('lists the introduced finding, and counts the older one and the one it could not tell', () => {
+    const body = bodyOf(mixed);
+    assert.match(body, /### Achilles security: 1 proven finding introduced by this pull request/);
+    assert.match(body, /src\/merge1\.js/);
+    assert.doesNotMatch(body, /src\/merge[23]\.js/);
+    assert.match(body, /1 proven finding is older/);
+    assert.match(body, /For 1 proven finding this run could not tell/);
+    assert.deepEqual(readHidden(body).proven, [securityFingerprint(mixed.findings[0], mixed)]);
+  });
+
+  it('says nothing when the pull request introduced nothing and there is no earlier comment', async () => {
+    const old = reportOf(compared(2, 'PRE_EXISTING'));
+    assert.equal(bodyOf(old), null);
+    const fetch = async () => new Response('[]', { status: 200 });
+    const said = await syncSecurityComment({ fetch, apiUrl: '', token: 't', repository: REPO, number: 1, result: old, runUrl: RUN, headSha: HEAD, compare: { why: '' } });
+    assert.equal(said.action, 'none');
+    // The run did prove something, so the line may not say that nothing was proven.
+    assert.match(said.line, /^No proven finding was shown to be introduced/);
+  });
+
+  it('a finding listed before that is older now is still proven, never "no longer proven"', () => {
+    const before = commentBody({ result: { findings: [finding(2)], probes: [] }, earlier: null, runUrl: RUN, headSha: HEAD });
+    const after = bodyOf(reportOf(compared(2, 'PRE_EXISTING')), { why: '' }, before);
+    assert.match(after, /1 proven finding, none introduced by this pull request/);
+    assert.match(after, /is still proven\. It was not introduced by this pull request/);
+    assert.doesNotMatch(after, /No longer proven|no longer prove/);
+    assert.equal(readHidden(after).proven.length, 1);
+  });
+
+  it('a finding no witness proved is not listed and not called fixed', () => {
+    const claim = reportOf(compared(1, 'INTRODUCED', { oracle: 'claim' }));
+    assert.equal(bodyOf(claim), null);
+    const before = commentBody({ result: { findings: [finding(1)], probes: [] }, earlier: null, runUrl: RUN, headSha: HEAD });
+    assert.match(bodyOf(claim, { why: '' }, before), /found again, but no witness proved it/);
+  });
+
+  it('lists every proven finding, and says so, when the run could not compare or the record is damaged', () => {
+    const body = bodyOf({ findings: mixed.findings, probes: [] }, { why: 'The checkout is shallow.' });
+    assert.match(body, /### Achilles security: 3 proven findings\n/);
+    assert.match(body, /\*\*Not compared with the base,\*\*.*The checkout is shallow\./);
+    const damaged = { ...mixed, attribution: { ...mixed.attribution, counts: { introduced: 0, preExisting: 3, unattributed: 0 } } };
+    assert.match(bodyOf(damaged, { why: "The engine's comparison does not match its own findings." }), /src\/merge3\.js/);
+  });
+
+  /** run.mjs on a pull request of one commit, with a stand-in engine that writes `report`, and a stand-in GitHub API. */
+  const commentRuns = async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'credda-comment-base-'));
+    const ws = join(dir, 'ws');
+    mkdirSync(ws);
+    const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'commit.gpgsign=false', '-C', ws, ...args], { encoding: 'utf8' }).trim();
+    git('init', '-q');
+    git('commit', '-q', '--allow-empty', '-m', 'base');
+    const base = git('rev-parse', 'HEAD');
+    git('commit', '-q', '--allow-empty', '-m', 'change');
+    const head = git('rev-parse', 'HEAD');
+    // What actions/checkout gives without `fetch-depth: 0`: one commit, and no base.
+    const shallow = join(dir, 'shallow');
+    execFileSync('git', ['clone', '-q', '--depth=1', `file://${ws}`, shallow]);
+    const engine = join(dir, 'engine');
+    mkdirSync(join(engine, 'bundle'), { recursive: true });
+    writeFileSync(join(engine, 'bundle', 'reef.mjs'), [
+      "import { copyFileSync, writeFileSync } from 'node:fs';",
+      "import { join } from 'node:path';",
+      'const args = process.argv.slice(2);',
+      `writeFileSync(${JSON.stringify(join(dir, 'args.json'))}, JSON.stringify(args));`,
+      `copyFileSync(${JSON.stringify(join(dir, 'report.json'))}, join(args[args.indexOf('--out') + 1], 'security.json'));`,
+      '',
+    ].join('\n'));
+    const posted = [];
+    const server = createServer(async (req, res) => {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      if (req.method === 'POST') posted.push(JSON.parse(Buffer.concat(chunks).toString('utf8')).body);
+      res.writeHead(req.method === 'POST' ? 201 : 200, { 'content-type': 'application/json' });
+      res.end(req.method === 'POST' ? '{"id":1}' : '[]');
+    });
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    const run = async (from, prComment, { workspace = ws, report = mixed, compareInput = 'false' } = {}) => {
+      writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+      const eventPath = join(dir, 'event.json');
+      writeFileSync(eventPath, JSON.stringify({ pull_request: { number: 12, head: { sha: head, repo: { full_name: from } }, base: { sha: base, repo: { full_name: REPO } } } }));
+      for (const f of ['output', 'summary.md']) writeFileSync(join(dir, f), '');
+      const child = spawn(process.execPath, [join(root, 'run.mjs')], {
+        env: {
+          PATH: process.env.PATH, CREDDA_MODE: 'security', CREDDA_PR_COMMENT: prComment, CREDDA_COMPARE_WITH_BASE: compareInput, CREDDA_ACTION_ROOT: root, CREDDA_ENGINE_ROOT: engine,
+          GITHUB_WORKSPACE: workspace, RUNNER_TEMP: join(dir, 'tmp'), GITHUB_OUTPUT: join(dir, 'output'), GITHUB_STEP_SUMMARY: join(dir, 'summary.md'),
+          GITHUB_REPOSITORY: REPO, GITHUB_RUN_ID: '7', GITHUB_SHA: head, GITHUB_EVENT_NAME: 'pull_request', GITHUB_EVENT_PATH: eventPath,
+          GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GH_TOKEN: 'made-up', CREDDA_METERING_URL: '',
+        },
+      });
+      let err = '';
+      let log = '';
+      child.stdout.on('data', (d) => { log += d; });
+      child.stderr.on('data', (d) => { err += d; });
+      assert.equal(await new Promise((done) => child.on('close', done)), 0, err);
+      const args = JSON.parse(readFileSync(join(dir, 'args.json'), 'utf8'));
+      return { base: args.includes('--base') ? args[args.indexOf('--base') + 1] : null, log };
+    };
+    return { run, base, shallow, posted, close: () => server.close() };
+  };
+
+  it('run.mjs gives the engine the base when pr-comment is on, also with compare-with-base off, and not on a fork or with it off', async () => {
+    const { run, base, posted, close } = await commentRuns();
+    const runWith = async (...args) => (await run(...args)).base;
+    try {
+      assert.equal(await runWith(REPO, 'true'), base);
+      assert.equal(posted.length, 1);
+      assert.match(posted[0], /1 proven finding introduced by this pull request/);
+      assert.equal(await runWith('someone/widgets', 'true'), null);
+      assert.equal(await runWith(REPO, 'false'), null);
+      assert.equal(posted.length, 1);
+    } finally {
+      close();
+    }
+  });
+
+  it('a shallow checkout is a warning with pr-comment alone only when something was proven, and always with compare-with-base on', async () => {
+    const { run, shallow, posted, close } = await commentRuns();
+    const clean = { findings: [], probes: [] };
+    try {
+      const quiet = await run(REPO, 'true', { workspace: shallow, report: clean });
+      assert.equal(quiet.base, null);
+      assert.match(quiet.log, /^Achilles did not compare this pull request with its base\. The checkout is shallow/m);
+      assert.doesNotMatch(quiet.log, /::warning::Achilles did not compare/);
+      assert.equal(posted.length, 0);
+      const asked = await run(REPO, 'true', { workspace: shallow, report: clean, compareInput: 'true' });
+      assert.match(asked.log, /^::warning::Achilles did not compare .*The checkout is shallow/m);
+      const proven = await run(REPO, 'true', { workspace: shallow, report: { findings: [finding(1)], probes: [] } });
+      assert.match(proven.log, /^::warning::Achilles did not compare .*The checkout is shallow/m);
+      assert.equal(posted.length, 1);
+    } finally {
+      close();
+    }
   });
 });

@@ -306,6 +306,11 @@ inputs:
     # nothing posts nothing, unless an earlier comment exists: then that comment
     # is edited to say the earlier findings no longer prove.
     #
+    # It lists only what the pull request introduced. For that the run compares
+    # with the base as `compare-with-base` does, also when that input is off, and
+    # needs `fetch-depth: 0` on actions/checkout. Without the history it lists
+    # every proven finding and says it did not compare.
+    #
     # It needs `pull-requests: write` in YOUR workflow's `permissions:` block.
     # That scope is not in the "Least privilege" block at the top of this file,
     # for the same reason the open-pull-request scopes are not: a default
@@ -314,7 +319,10 @@ inputs:
     # refused post is a warning, never a failed job.
     description: >-
       In security mode on a pull_request event, keep one comment on the pull
-      request listing only proven findings, edited in place on each run. Posts
+      request listing only the proven findings it introduced, edited in place on
+      each run. Needs fetch-depth: 0 on actions/checkout to tell them from older
+      ones; without it every proven finding is listed, and the comment says so.
+      When something is proven, the base is scanned too, so that run takes longer. Posts
       nothing when nothing is proven and there is no earlier comment. Needs
       pull-requests: write in your workflow's permissions. Never posts on a pull
       request from a fork. Ignored by the other modes.
