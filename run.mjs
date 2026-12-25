@@ -1315,8 +1315,10 @@ async function security() {
   writeSummary(securitySummary(findings, probes, fuzzed, result, compare));
   // The job is green either way, so these two endings get an annotation. It says where to read, and never changes the result.
   const where = `Read the job summary: ${runUrl()}`;
-  // A comparison that did not run is said on every run, before the first finding makes it matter.
-  if (compare !== null && compare.why !== '') console.log(`::warning::Achilles did not compare this pull request with its base. ${compare.why}`);
+  // With `compare-with-base` on, a comparison that did not run is a warning on every run, before the first finding makes it
+  // matter. With only `pr-comment` on, nobody asked for one: it is a warning when something was proven, else a log line.
+  const asked = onOff(env('CREDDA_COMPARE_WITH_BASE', 'false'), 'compare-with-base');
+  if (compare !== null && compare.why !== '') console.log(`${asked || findings.length > 0 ? '::warning::' : ''}Achilles did not compare this pull request with its base. ${compare.why}`);
   if (findings.length > 0) {
     const classes = compare?.why === '' ? ageText(result) : [...new Set(findings.map((f) => classToken(f.class)))].join(', ');
     console.log(`::warning::Achilles proved ${findings.length} finding${findings.length === 1 ? '' : 's'}: ${classes}. This job stays green. ${where}`);

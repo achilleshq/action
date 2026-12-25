@@ -479,6 +479,11 @@ event keeps one comment on the pull request. It finds its own comment by a
 hidden first line, `<!-- credda:security -->`, and edits it in place on each
 run, so a pull request never collects a stack of them.
 
+- On `main` only, until `@v1` moves: the comment lists only the findings the pull
+  request introduced, and the run compares with the base for that. Set
+  `fetch-depth: 0` on `actions/checkout`, as below. Without it every proven
+  finding is listed, the comment says why, and the log says the run did not
+  compare.
 - The comment lists only findings an exploit proved. Each has a fingerprint
   built from its class, package, file and function. The line number is not in
   it, so a finding that moves down a file keeps its fingerprint. Each also
@@ -511,6 +516,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # the base commit, to tell new findings from older ones
       - uses: achilleshq/action@v1
         with:
           mode: security

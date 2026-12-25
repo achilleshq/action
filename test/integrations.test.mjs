@@ -958,7 +958,8 @@ describe('pr-comment with a comparison', () => {
     assert.match(bodyOf(damaged, { why: "The engine's comparison does not match its own findings." }), /src\/merge3\.js/);
   });
 
-  it('run.mjs gives the engine the base when pr-comment is on, also with compare-with-base off, and not on a fork or with it off', async () => {
+  /** run.mjs on a pull request of one commit, with a stand-in engine that writes `report`, and a stand-in GitHub API. */
+  const commentRuns = async () => {
     const dir = mkdtempSync(join(tmpdir(), 'credda-comment-base-'));
     const ws = join(dir, 'ws');
     mkdirSync(ws);
@@ -968,14 +969,17 @@ describe('pr-comment with a comparison', () => {
     const base = git('rev-parse', 'HEAD');
     git('commit', '-q', '--allow-empty', '-m', 'change');
     const head = git('rev-parse', 'HEAD');
+    // What actions/checkout gives without `fetch-depth: 0`: one commit, and no base.
+    const shallow = join(dir, 'shallow');
+    execFileSync('git', ['clone', '-q', '--depth=1', `file://${ws}`, shallow]);
     const engine = join(dir, 'engine');
     mkdirSync(join(engine, 'bundle'), { recursive: true });
     writeFileSync(join(engine, 'bundle', 'reef.mjs'), [
-      "import { writeFileSync } from 'node:fs';",
+      "import { copyFileSync, writeFileSync } from 'node:fs';",
       "import { join } from 'node:path';",
       'const args = process.argv.slice(2);',
       `writeFileSync(${JSON.stringify(join(dir, 'args.json'))}, JSON.stringify(args));`,
-      `writeFileSync(join(args[args.indexOf('--out') + 1], 'security.json'), JSON.stringify(${JSON.stringify(mixed)}));`,
+      `copyFileSync(${JSON.stringify(join(dir, 'report.json'))}, join(args[args.indexOf('--out') + 1], 'security.json'));`,
       '',
     ].join('\n'));
     const posted = [];
@@ -987,25 +991,33 @@ describe('pr-comment with a comparison', () => {
       res.end(req.method === 'POST' ? '{"id":1}' : '[]');
     });
     await new Promise((done) => server.listen(0, '127.0.0.1', done));
-    const runWith = async (from, prComment) => {
+    const run = async (from, prComment, { workspace = ws, report = mixed, compareInput = 'false' } = {}) => {
+      writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
       const eventPath = join(dir, 'event.json');
       writeFileSync(eventPath, JSON.stringify({ pull_request: { number: 12, head: { sha: head, repo: { full_name: from } }, base: { sha: base, repo: { full_name: REPO } } } }));
       for (const f of ['output', 'summary.md']) writeFileSync(join(dir, f), '');
       const child = spawn(process.execPath, [join(root, 'run.mjs')], {
         env: {
-          PATH: process.env.PATH, CREDDA_MODE: 'security', CREDDA_PR_COMMENT: prComment, CREDDA_ACTION_ROOT: root, CREDDA_ENGINE_ROOT: engine,
-          GITHUB_WORKSPACE: ws, RUNNER_TEMP: join(dir, 'tmp'), GITHUB_OUTPUT: join(dir, 'output'), GITHUB_STEP_SUMMARY: join(dir, 'summary.md'),
+          PATH: process.env.PATH, CREDDA_MODE: 'security', CREDDA_PR_COMMENT: prComment, CREDDA_COMPARE_WITH_BASE: compareInput, CREDDA_ACTION_ROOT: root, CREDDA_ENGINE_ROOT: engine,
+          GITHUB_WORKSPACE: workspace, RUNNER_TEMP: join(dir, 'tmp'), GITHUB_OUTPUT: join(dir, 'output'), GITHUB_STEP_SUMMARY: join(dir, 'summary.md'),
           GITHUB_REPOSITORY: REPO, GITHUB_RUN_ID: '7', GITHUB_SHA: head, GITHUB_EVENT_NAME: 'pull_request', GITHUB_EVENT_PATH: eventPath,
           GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GH_TOKEN: 'made-up', CREDDA_METERING_URL: '',
         },
       });
       let err = '';
-      child.stdout.resume();
+      let log = '';
+      child.stdout.on('data', (d) => { log += d; });
       child.stderr.on('data', (d) => { err += d; });
       assert.equal(await new Promise((done) => child.on('close', done)), 0, err);
       const args = JSON.parse(readFileSync(join(dir, 'args.json'), 'utf8'));
-      return args.includes('--base') ? args[args.indexOf('--base') + 1] : null;
+      return { base: args.includes('--base') ? args[args.indexOf('--base') + 1] : null, log };
     };
+    return { run, base, shallow, posted, close: () => server.close() };
+  };
+
+  it('run.mjs gives the engine the base when pr-comment is on, also with compare-with-base off, and not on a fork or with it off', async () => {
+    const { run, base, posted, close } = await commentRuns();
+    const runWith = async (...args) => (await run(...args)).base;
     try {
       assert.equal(await runWith(REPO, 'true'), base);
       assert.equal(posted.length, 1);
@@ -1014,7 +1026,26 @@ describe('pr-comment with a comparison', () => {
       assert.equal(await runWith(REPO, 'false'), null);
       assert.equal(posted.length, 1);
     } finally {
-      server.close();
+      close();
+    }
+  });
+
+  it('a shallow checkout is a warning with pr-comment alone only when something was proven, and always with compare-with-base on', async () => {
+    const { run, shallow, posted, close } = await commentRuns();
+    const clean = { findings: [], probes: [] };
+    try {
+      const quiet = await run(REPO, 'true', { workspace: shallow, report: clean });
+      assert.equal(quiet.base, null);
+      assert.match(quiet.log, /^Achilles did not compare this pull request with its base\. The checkout is shallow/m);
+      assert.doesNotMatch(quiet.log, /::warning::Achilles did not compare/);
+      assert.equal(posted.length, 0);
+      const asked = await run(REPO, 'true', { workspace: shallow, report: clean, compareInput: 'true' });
+      assert.match(asked.log, /^::warning::Achilles did not compare .*The checkout is shallow/m);
+      const proven = await run(REPO, 'true', { workspace: shallow, report: { findings: [finding(1)], probes: [] } });
+      assert.match(proven.log, /^::warning::Achilles did not compare .*The checkout is shallow/m);
+      assert.equal(posted.length, 1);
+    } finally {
+      close();
     }
   });
 });

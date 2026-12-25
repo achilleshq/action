@@ -92,6 +92,16 @@ Not on `@v1` yet.
   should treat `NOT_JUDGED`, and `FIX_REJECTED` with `stoppedAt` set to
   `not-judged`, as no verdict.
 
+### Changed: `pr-comment` lists only what the pull request introduced
+
+- **Before:** with `pr-comment: 'true'`, the comment listed every proven finding.
+- **Now:** it lists the proven findings the pull request introduced, and counts the
+  older ones and those it could not compare. When something is proven, the base is
+  scanned too, so that run takes longer.
+- **What to do:** if you use `pr-comment`, set `fetch-depth: 0` under `with:` on your
+  `actions/checkout` step. Without it the comment lists every proven finding and says
+  why. A run that proves nothing then has one line in the log and no warning.
+
 ## 2026-12-12: engine v0.1.31
 
 ### Changed: security mode reports PROVEN only when a separate witness run confirms it
