@@ -8,6 +8,44 @@ section is live on `@v1` from that date (UTC).
 
 Not on `@v1` yet.
 
+### Changed: a patch written by a fixed rule, and a check the package interfered with
+
+- **Before:** the job summary said no fix was attempted whenever no model was set
+  up, and every proven patch was described as written by your own model. A probe
+  with the verdict `TAMPERED` was counted as "a verdict this action does not know".
+- **Now:** both are ready for a newer engine. The summary goes by the attempts,
+  and the summary, the commit and the pull request say when a fixed rule wrote the
+  patch. A `TAMPERED` probe is listed as a claim the package interfered with, and
+  counts in `security-claims`. If nothing was proven and no other check of a
+  package's exports got an answer, code scanning is not updated. Otherwise it is, and the summary
+  says that GitHub may mark an earlier alert of the interfered class as fixed and
+  that this is not evidence of a fix. With no model set up, the summary gives the
+  reason a rule wrote no patch. Reports of engine v0.1.31 read as before, but for
+  one line: with proven findings in a monorepo and no model set up, the summary asks
+  for a model key. It used to say that the package has to be scanned on its own.
+- **What to do:** nothing.
+
+### Changed: a monorepo scan that has no result for one package still reports the others
+
+- **Before:** the engine stopped with an error, the job failed, and nothing was
+  reported.
+- **Now:** ready for a newer engine, which keeps the results of the other packages
+  and exits 5. The job still fails. First the job summary, the pull request comment
+  and the outputs give the findings of the packages that were scanned, and name the
+  ones that were not. Code scanning is not updated, so no earlier alert of a package
+  that was not scanned is closed, and `sarif-path` is empty. The comment does not say
+  that an earlier finding was tested again. Any other failure reads as before.
+- **What to do:** nothing.
+
+### Changed: `triage` asks for code when a report has none
+
+- **Before:** an issue with no code block and no command got no comment.
+- **Now:** it gets one that asks for them, and says when the report names no
+  version or shows no error text. That comment needs an engine newer than v0.1.31;
+  with v0.1.31 such an issue is still silent. When v0.1.31 already comments, because
+  it could not use something in the report, the comment now also names a missing
+  version or error text. A complete report still gets no comment.
+
 ### Added: the `security-claims` output, and claims named on the job summary
 
 - **Before:** the job summary counted claims as "with a verdict this action does

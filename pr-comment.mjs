@@ -23,7 +23,7 @@
 
 import { createHash } from 'node:crypto';
 
-import { codeSpan, findingPackage, nothingProvenText, oneLine, packageWords, partialReach, plain, reachWarning, securityClaims, siteText } from './findings.mjs';
+import { codeSpan, findingPackage, lostPackages, lostText, nothingProvenText, oneLine, packageWords, partialReach, plain, reachWarning, securityClaims, siteText } from './findings.mjs';
 
 /** The hidden first line that names Credda's comment. */
 export const MARKER = '<!-- credda:security -->';
@@ -110,8 +110,12 @@ export function readWas(body) {
   return was;
 }
 
-/** Whether this run tested `cls` again and found nothing: at least one check of it ran, and every one came back CLEAN. */
+/**
+ * Whether this run tested `cls` again and found nothing: at least one check of it ran, and every one came back CLEAN.
+ * Never when a package's scan has no result: it lists no check, and the finding may have been in it.
+ */
 function ranClean(result, cls) {
+  if (lostPackages(result).length > 0) return false;
   const probes = (Array.isArray(result?.probes) ? result.probes : []).filter((p) => p?.class === cls);
   return probes.length > 0 && probes.every((p) => p.verdict === 'CLEAN');
 }
@@ -161,10 +165,11 @@ export function commentBody({ result, earlier, runUrl, headSha }) {
   if (gone.length > MAX_LISTED) goneLines.push(`- and ${gone.length - MAX_LISTED} more.`);
   const retested = gone.length > 0 && gone.every((fp) => was.has(fp) && ranClean(result, was.get(fp).cls));
   const lines = [MARKER, hiddenLine('proven', now), hiddenLine('gone', gone), ...remembered, ''];
+  const notScanned = lostText(result) === '' ? [] : [lostText(result), ''];
   if (entries.length > 0) {
     const n = (result.findings ?? []).length;
     lines.push(`### Achilles security: ${plural(n, 'proven finding')}`, '');
-    lines.push('Each finding below was proven by running an exploit in a container with no network. Patterns no exploit proved are not listed.', '');
+    lines.push('Each finding below was proven by running an exploit in a container with no network. Patterns no exploit proved are not listed.', '', ...notScanned);
     for (const e of entries.slice(0, MAX_LISTED)) lines.push(...entryLines(e, result), '');
     if (entries.length > MAX_LISTED) {
       // The job summary lists findings, not these fingerprints, so the rest are counted as findings.
@@ -177,7 +182,7 @@ export function commentBody({ result, earlier, runUrl, headSha }) {
       if (partialReach(result)) lines.push('**Part of what was in scope was not exercised on this run,** so a finding no longer proven may not have been tested. The job summary says what was not exercised.', '');
     }
   } else {
-    lines.push(retested ? '### Achilles security: the earlier findings no longer prove' : '### Achilles security: nothing proven on this run, and the earlier findings were not all tested again', '');
+    lines.push(retested ? '### Achilles security: the earlier findings no longer prove' : '### Achilles security: nothing proven on this run, and the earlier findings were not all tested again', '', ...notScanned);
     lines.push(...(gone.length > 0 ? goneLines : ['An earlier run listed findings here. On this run no exploit proved them again.']), '');
     const warning = reachWarning(result);
     if (warning !== null) lines.push(`**${warning.lead}** ${warning.why}`, '');
