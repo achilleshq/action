@@ -213,7 +213,8 @@ inputs:
     # installed in a container (npm with install scripts off; pip has no such
     # switch), and every probe runs in a container with no network.
     # By default nothing is posted: findings go to the job summary and, unless
-    # `upload-sarif` is 'false', to the repository's code scanning alerts.
+    # `upload-sarif` is 'false', to the repository's code scanning alerts. On a
+    # public repository the summary gives no details (`exploit-details`).
     # `pr-comment` adds one comment on a pull request, off by default. It
     # needs a Linux runner with Docker, and `security-events: write` for the
     # upload. See README.md, "Security mode".
@@ -253,16 +254,43 @@ inputs:
       not have is shown as not available in this engine. An unknown name fails
       the job. Empty (the default) runs none of them. Ignored by the other modes.
     default: ''
+  exploit-details:
+    # Security mode only. On a public repository everyone can read the log, the
+    # job summary, the annotations, the pull request comment and a fix pull
+    # request. With the details hidden they give the class and the count of each
+    # finding, its usual fix, what the run reached and the check names, and not
+    # the sentence, the function, the input, the program or a reason that can
+    # quote them. exploit-details.mjs is the one place that decides what may be
+    # public. After the SARIF upload a step says on the job summary where the
+    # details are. A fix whose patch has a test in it is not proposed then,
+    # because the diff would show the exploit. An unknown value fails the job.
+    #
+    # `auto` reads the event. When the event does not say whether the repository
+    # is public (a schedule), or on a second attempt of a run, GitHub's API is
+    # asked with `github-token`. No answer means hide.
+    description: >-
+      In security mode, whether the texts everyone can read (the log, the job
+      summary, the annotations, the pull request comment and a fix pull request)
+      give the details of a finding: the sentence, the function, the input and
+      the exploit. 'auto' hides them on a public repository and shows them on a
+      private or internal one. 'show' always shows them. 'hide' never does.
+      Hidden, those texts give the class and the count, and a fix whose patch
+      has a test in it is not proposed as a pull request. Code scanning,
+      keep-report, fix-patches, Slack, Linear and Jira get the details either
+      way. An unknown value fails the job. Ignored by the other modes.
+    default: auto
   upload-sarif:
     # Security mode only. The findings are uploaded as SARIF to GitHub code
     # scanning, so they appear under the repository's Security tab with GitHub's
     # own history and alerting. Credda stores none of it. The upload needs
     # `security-events: write`; on a private repository it also needs GitHub
     # code scanning to be available. A refused upload does not fail the job,
-    # because the findings are already on the job summary.
+    # because the findings are already on the job summary. When `exploit-details`
+    # keeps their details off it, the summary says how to see them.
     description: >-
       In security mode, upload proven findings to GitHub code scanning as SARIF.
-      'false' keeps them on the job summary only. A run that tested nothing
+      'false' keeps them on the job summary only (see exploit-details for what a
+      public repository's summary gives). A run that tested nothing
       uploads nothing, so GitHub does not mark earlier alerts as fixed. A run
       that tested only part of the code does upload, and GitHub may then mark an
       alert in the untested part as fixed. Ignored by the other modes.
@@ -295,8 +323,9 @@ inputs:
     description: >-
       In security mode, copy security.json, security.md and the SARIF files to
       a directory named in the security-report-path output, so your workflow can
-      upload them with actions/upload-artifact. They hold the exploit programs.
-      Ignored by the other modes.
+      upload them with actions/upload-artifact. They hold the exploit programs,
+      and on a public repository every signed-in GitHub user can download an
+      artifact. Ignored by the other modes.
     default: "false"
   pr-comment:
     # Security mode only, and off by default. On a `pull_request` event, keeps
@@ -304,7 +333,8 @@ inputs:
     # `<!-- credda:security -->` and edited in place on each run. It lists only
     # findings an exploit proved, each with a fingerprint built from its class,
     # package, file and function (not its line), the probe's own sentence, and a
-    # link to the run whose job summary holds the full report. A run that proves
+    # link to the run whose job summary holds the full report. With the details
+    # hidden (`exploit-details`) it gives each class and its count. A run that proves
     # nothing posts nothing, unless an earlier comment exists: then that comment
     # is edited to say the earlier findings no longer prove.
     #
@@ -713,7 +743,7 @@ inputs:
   max-issues:
     description: >-
       The most Linear issues, and the most Jira issues, one run may create. Each
-      destination has its own cap. Findings beyond it are left on the job summary.
+      destination has its own cap. Findings beyond it are not filed, and the log line counts them.
     default: '10'
 
 outputs:
@@ -734,9 +764,11 @@ outputs:
     value: ${{ steps.credda.outputs.security-claims }}
   sarif-path:
     description: >-
-      In security mode, absolute path of the SARIF file on the runner. Empty
-      when the scan of a workspace package has no result, because an upload
-      would close that package's earlier alerts.
+      In security mode, absolute path of the SARIF file on the runner. It holds
+      the details of each proven finding. Empty
+      when the scan of a workspace package has no result, or the engine ended
+      with 5, that nothing was tested: an upload would close earlier alerts.
+      In a step of your own, test that it is not empty.
     value: ${{ steps.credda.outputs.sarif-path }}
   security-fixes:
     description: >-
@@ -747,8 +779,9 @@ outputs:
   fix-patches:
     description: >-
       In security mode with fix on, absolute path of a directory on the runner
-      holding each proven patch and its pull request body, for
-      actions/upload-artifact. Empty when no fix was proven.
+      holding each proven patch and a full description of what it fixes, for
+      actions/upload-artifact. On a public repository every signed-in GitHub
+      user can download an artifact. Empty when no fix was proven.
     value: ${{ steps.credda.outputs.fix-patches }}
   security-json-path:
     description: In security mode, absolute path of security.json on the runner, holding the proven findings in full.
@@ -768,7 +801,9 @@ outputs:
     description: >-
       In security mode with keep-report on, absolute path of a directory on the
       runner holding security.json, security.md and the SARIF files, for
-      actions/upload-artifact. They hold the exploit programs. Empty otherwise.
+      actions/upload-artifact. They hold the exploit programs, and on a public
+      repository every signed-in GitHub user can download an artifact. Empty
+      otherwise.
     value: ${{ steps.credda.outputs.security-report-path }}
   engine-version:
     description: >-
@@ -978,8 +1013,9 @@ runs:
         # composite action cannot loop the separate delivery step over an unknown
         # number of candidates. Security mode with `fix` does the same for its
         # proven fixes. `gh` reads this token from the environment, and
-        # run.mjs reads it by name only for security mode's `pr-comment`,
-        # to post or edit that one comment. The other modes ignore it (investigate's
+        # run.mjs reads it by name only in security mode: for `pr-comment`, to post
+        # or edit that one comment, and for `exploit-details`, to ask whether the
+        # repository is public when the event does not say. The other modes ignore it (investigate's
         # single proposal is still opened by the dedicated delivery step below,
         # which sets its own GH_TOKEN). The branch is pushed with the credential
         # actions/checkout persisted, not with this value -- exactly as the
@@ -1000,6 +1036,9 @@ runs:
         # Security mode's extra-probes; run.mjs checks each name and maps it to
         # the engine's flag for the `credda security` run only.
         CREDDA_EXTRA_PROBES: ${{ inputs.extra-probes }}
+        # Security mode's exploit-details; run.mjs decides once, before the engine
+        # runs, whether the texts everyone can read may give a finding's details.
+        CREDDA_EXPLOIT_DETAILS: ${{ inputs.exploit-details }}
         # Security mode's keep-report; run.mjs copies the report files and names
         # the directory in security-report-path.
         CREDDA_KEEP_REPORT: ${{ inputs.keep-report }}
@@ -1090,6 +1129,7 @@ runs:
     # available on a private repository) leaves the job green and is named in
     # the step's own log.
     - name: Upload proven findings to code scanning
+      id: sarif
       # `sarif-upload` is run.mjs's answer: 'false' when there is no file, and when the run tested nothing,
       # because GitHub would read that empty file as every earlier alert being fixed. 'false' too when a workspace
       # package was not scanned: one upload replaces the results of every package. The step before this one failed then.
@@ -1110,6 +1150,22 @@ runs:
       with:
         sarif_file: ${{ steps.credda.outputs.sarif-path }}
         category: credda-security
+
+    # Only for a run whose log and summary leave the details out: `hidden-details`
+    # is empty otherwise. After the upload, because only then is it known whether
+    # the alerts have them. `always()`, because a run that lost a package has
+    # failed by now, and its findings are in no alert.
+    - name: Say where the details are
+      if: always() && inputs.mode == 'security' && steps.credda.outputs.hidden-details != ''
+      continue-on-error: true
+      shell: bash
+      env:
+        CREDDA_HIDDEN_DETAILS: ${{ steps.credda.outputs.hidden-details }}
+        CREDDA_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
+        CREDDA_SARIF_UPLOAD: ${{ steps.credda.outputs.sarif-upload }}
+        # What the upload ended with, before continue-on-error turns it green.
+        CREDDA_SARIF_OUTCOME: ${{ steps.sarif.outcome }}
+      run: node "$GITHUB_ACTION_PATH/where-details.mjs"
 
     - name: Notify a webhook
       if: inputs.notify-url != ''
@@ -1141,6 +1197,7 @@ runs:
         CREDDA_MODE: ${{ inputs.mode }}
         CREDDA_SECURITY_JSON: ${{ steps.credda.outputs.security-json-path }}
         CREDDA_FIX_DELIVERY: ${{ steps.credda.outputs.fix-delivery-path }}
+        CREDDA_DETAILS_SHOWN: ${{ steps.credda.outputs.details-shown }}
         CREDDA_SECURITY_FINDINGS: ${{ steps.credda.outputs.security-findings }}
         CREDDA_OUTCOME: ${{ steps.credda.outputs.outcome }}
         CREDDA_STATED_FINDINGS: ${{ steps.credda.outputs.stated-findings }}
@@ -1158,6 +1215,7 @@ runs:
         CREDDA_MODE: ${{ inputs.mode }}
         CREDDA_SECURITY_JSON: ${{ steps.credda.outputs.security-json-path }}
         CREDDA_FIX_DELIVERY: ${{ steps.credda.outputs.fix-delivery-path }}
+        CREDDA_DETAILS_SHOWN: ${{ steps.credda.outputs.details-shown }}
       run: node "$GITHUB_ACTION_PATH/integrate.mjs" linear
 
     - name: File proven findings in Jira
@@ -1174,6 +1232,7 @@ runs:
         CREDDA_MODE: ${{ inputs.mode }}
         CREDDA_SECURITY_JSON: ${{ steps.credda.outputs.security-json-path }}
         CREDDA_FIX_DELIVERY: ${{ steps.credda.outputs.fix-delivery-path }}
+        CREDDA_DETAILS_SHOWN: ${{ steps.credda.outputs.details-shown }}
       run: node "$GITHUB_ACTION_PATH/integrate.mjs" jira
 
     # LAST, OFF UNLESS YOU ASK, AND `always()` so a failed Credda step does not

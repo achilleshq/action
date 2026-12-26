@@ -100,13 +100,16 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { decideDelivery, proposalBase } from './delivery.mjs';
+import { decideDetails, hiddenCounts, parseExploitDetails, publicReport } from './exploit-details.mjs';
 import { DEFAULT_LABELS, deprecationWarning, matchLabel, parseLabels } from './labels.mjs';
 import {
+  ARTIFACT_WARNING,
   byteSize,
   claimsSection,
   alsoThroughText,
   classToken,
   codeSpan,
+  detailsHidden,
   exploitLanguage,
   extraProbeEnv,
   exercisedSentence,
@@ -116,6 +119,7 @@ import {
   findingPackage,
   fitBody,
   fitMarkdown,
+  hiddenFindings,
   LINE_BREAK,
   lostCount,
   lostPackages,
@@ -137,6 +141,7 @@ import {
   securityCounts,
   siteText,
   summaryLead,
+  testedNothing,
   unprovenSection,
   unreadSource,
   updatesCodeScanning,
@@ -1175,6 +1180,12 @@ function discoverSummary(stated, proposed, finished, unread) {
  * With `pr-comment: true` on a pull_request event it keeps one comment on the
  * pull request that lists only proven findings (pr-comment.mjs).
  *
+ * `exploit-details` decides whether the texts everyone can read give the details
+ * of a finding (exploit-details.mjs). In this function `full` is security.json as
+ * the engine wrote it, for the files, the patches and the steps that send it where
+ * the workflow's owner said. `result` is the public report, and every line, page
+ * and comment is written from it.
+ *
  * The job stays green whatever was found, so a team can gate on the
  * `security-findings` output when it chooses to. It goes red only when the
  * probes could not run, because "0 findings" from a run that never happened
@@ -1187,6 +1198,19 @@ async function security() {
   // action does not know stops the job rather than probing less than was asked.
   const extra = parseExtraProbes(env('CREDDA_EXTRA_PROBES', ''));
   if (extra.error !== null) die(extra.error);
+  const details = parseExploitDetails(env('CREDDA_EXPLOIT_DETAILS', ''));
+  if (details.error !== null) die(details.error);
+  // Before the engine runs, because the engine prints its findings itself.
+  const { shown, line: detailsLine } = await decideDetails({
+    setting: details.setting,
+    event,
+    attempt: process.env['GITHUB_RUN_ATTEMPT'] || '1',
+    apiUrl: env('GITHUB_API_URL', 'https://api.github.com'),
+    token: process.env['GH_TOKEN'] ?? '',
+    repository: process.env['GITHUB_REPOSITORY'] ?? '',
+    fetch: globalThis.fetch,
+  });
+  if (detailsLine !== '') console.log(detailsLine);
   const out = join(work, 'security');
   // An earlier step of this job may have left a report here, and it must never be read as this run's.
   rmSync(out, { recursive: true, force: true });
@@ -1204,7 +1228,12 @@ async function security() {
       'The fuzzer has a 60-second budget for each package. Nothing more is printed until the end.',
   );
   console.log(`::stop-commands::${guard}`);
-  const ran = credda(['security', workspace, '--out', out, ...(fix ? ['--fix'] : [])], 'inherit', extraProbeEnv(extra.names));
+  // With the details hidden, what the engine prints goes nowhere, and it is not told of the summary or the outputs of this step.
+  const ran = credda(
+    ['security', workspace, '--out', out, ...(fix ? ['--fix'] : [])],
+    shown ? 'inherit' : ['inherit', 'ignore', 'ignore'],
+    { ...extraProbeEnv(extra.names), ...(shown ? {} : { GITHUB_STEP_SUMMARY: undefined, GITHUB_OUTPUT: undefined }) },
+  );
   console.log(`::${guard}::`);
 
   if (ran.error !== undefined || ran.status === null) die(noExit(ran));
@@ -1212,24 +1241,29 @@ async function security() {
   const unfinished = () =>
     die(
       `Achilles security did not finish (exit ${ran.status}), so nothing is reported. This is not a result about your code. ` +
-        "The engine's own message is above this line in the log. On a self-hosted runner, check that Docker is running and that the runner's user may use it.",
+        `${shown ? "The engine's own message is above this line in the log." : "The engine's own message is not shown, because it can quote a finding. Set `exploit-details: 'show'` and run again to see it."} ` +
+        "On a self-hosted runner, check that Docker is running and that the runner's user may use it.",
     );
-  // 5 is also what the engine exits with when a workspace package has no result. The report is whole for the others.
+  // 5 is also what the engine exits with when a workspace package has no result, where the report is whole for the others,
+  // and when the scan ended and reached no code, where the report says why. Any other 5 is a scan that did not finish.
   if ((ran.status !== 0 && ran.status !== 5) || !existsSync(resultPath)) unfinished();
 
-  let result;
+  let full;
   try {
-    result = JSON.parse(readFileSync(resultPath, 'utf8'));
+    full = JSON.parse(readFileSync(resultPath, 'utf8'));
   } catch (error) {
     if (ran.status !== 0) unfinished();
-    die(`Achilles security wrote a result that could not be read: ${error.message}`);
+    // The parser's message quotes the text it stopped at.
+    die(`Achilles security wrote a result that could not be read${shown ? `: ${error.message}` : '.'}`);
   }
-  const lost = lostPackages(result);
-  if (ran.status !== 0 && (lost.length === 0 || !Array.isArray(result?.findings))) unfinished();
+  const nothingTested = testedNothing(full) && reachWarning(full) !== null;
+  if (ran.status !== 0 && ((lostPackages(full).length === 0 && !nothingTested) || !Array.isArray(full?.findings))) unfinished();
   // Without a list of findings there is no count, and "0" here would be a pass nobody measured.
-  if (!Array.isArray(result?.findings)) {
+  if (!Array.isArray(full?.findings)) {
     die('Achilles security wrote a result with no list of findings, so nothing is reported. This is an Achilles failure, not a result about your code.');
   }
+  const result = publicReport(full, shown);
+  const lost = lostPackages(result);
   const { findings, probes, fuzzed } = securityCounts(result);
   const sarif = join(out, 'security.sarif');
 
@@ -1245,6 +1279,24 @@ async function security() {
   if (lost.length === 0) await meter(findings.length > 0 ? 'SECURITY_PROVEN' : 'SECURITY_NOTHING_PROVEN');
 
   writeSummary(securitySummary(findings, probes, fuzzed, result));
+  // For the steps after this one. 'false' has Slack, Linear and Jira point to the report and not to this page, and has
+  // where-details.mjs say, once the upload has ended, where the details are. Written before anything that can fail or
+  // take long, because the summary has just said that its end tells where they are.
+  const keepReport = onOff(env('CREDDA_KEEP_REPORT', 'false'), 'keep-report');
+  output('details-shown', shown ? 'true' : 'false');
+  output('hidden-details', shown ? '' : JSON.stringify(hiddenCounts(result, { lost, kept: keepReport })));
+  // `keep-report`: the engine's own files in a directory of their own, for the
+  // caller's actions/upload-artifact step. Nothing is uploaded from here.
+  let kept = '';
+  if (keepReport) {
+    kept = join(work, 'security-report');
+    rmSync(kept, { recursive: true, force: true });
+    mkdirSync(kept, { recursive: true });
+    for (const name of ['security.json', 'security.md', 'security.sarif', 'unproven.sarif']) {
+      if (existsSync(join(out, name))) copyFileSync(join(out, name), join(kept, name));
+    }
+  }
+  output('security-report-path', kept);
   // The job is green either way, so these two endings get an annotation. It says where to read, and never changes the result.
   // A package that was not scanned has an annotation of its own, at the end, where the job fails for it.
   const where = `Read the job summary: ${runUrl()}`;
@@ -1277,12 +1329,12 @@ async function security() {
     // The whole directory is the `fix-patches` output, so a patch an earlier step left would be handed over as this run's.
     rmSync(patchDir, { recursive: true, force: true });
     fixed = deliverSecurityFixes({
-      result, outDir: out, patchDir, workspace, repository: env('GITHUB_REPOSITORY'), baseBranch, baseRefusal, openPullRequest, runUrl,
+      result: full, view: result, bodyDir: join(work, 'security-fix-bodies'), outDir: out, patchDir, workspace, repository: env('GITHUB_REPOSITORY'), baseBranch, baseRefusal, openPullRequest, runUrl,
     });
-    writeSummary(fixesSummary({ fixes: result.fixes, ...fixed, openPullRequest, baseRefusal, workspace: workspaceReach(result) !== null }));
+    writeSummary(fixesSummary({ fixes: result.fixes, judged: full.fixes, result, ...fixed, openPullRequest, baseRefusal, workspace: workspaceReach(result) !== null }));
     // What delivery did, for the Slack, Linear and Jira steps that run after this one.
     fixDelivery = join(out, 'fix-delivery.json');
-    writeFileSync(fixDelivery, JSON.stringify(deliveryRecord({ fixes: result.fixes, ...fixed, openPullRequest, baseRefusal })), 'utf8');
+    writeFileSync(fixDelivery, JSON.stringify(deliveryRecord({ fixes: full.fixes, ...fixed, openPullRequest, baseRefusal })), 'utf8');
     for (const b of fixed.broken) {
       const cls = /^[A-Z][A-Z0-9_]{0,63}$/.test(String(b.attempt.class)) ? b.attempt.class : 'an unnamed class';
       console.log(`::error::The engine said FIX_PROVEN for ${cls} but ${b.why}. Nothing was proposed for it. This is an Achilles failure.`);
@@ -1330,7 +1382,8 @@ async function security() {
   output('security-claims', String(securityClaims(result)?.total ?? ''));
   // Empty when a package was not scanned, as it always was on a failed run: a caller's own upload step with
   // `if: always()` would close that package's alerts. `keep-report` keeps the file.
-  output('sarif-path', existsSync(sarif) && lost.length === 0 ? sarif : '');
+  // The same when the engine ended with 5, that nothing was tested: older engines end with 0 there, and keep the path.
+  output('sarif-path', existsSync(sarif) && lost.length === 0 && ran.status !== 5 ? sarif : '');
   // Read by the upload step. GitHub marks an alert fixed when the next upload does not list it, so a run that
   // tested nothing uploads nothing: its empty file would close alerts nobody tested again.
   const tested = updatesCodeScanning(result);
@@ -1341,7 +1394,7 @@ async function security() {
   if (uploads && lost.length > 0) {
     const words = lostCount(lost);
     writeSummary(`**Code scanning was not updated.** ${words[0].toUpperCase()}${words.slice(1)}, and an upload would let GitHub mark earlier alerts of ${lost.length === 1 ? 'that package' : 'those packages'} as fixed. ` +
-      'All alerts stay as they were, and new findings of this run are only on this page. The next run that scans every package updates them.\n\n');
+      `All alerts stay as they were, and new findings of this run are ${shown ? 'only on this page' : 'not in them'}. The next run that scans every package updates them.\n\n`);
   } else if (uploads && !tested) {
     const why = onlyInterfered(result) ? "A package interfered with a check, and no other check of a package's exports got an answer" : 'This run did not exercise your code';
     writeSummary(`**Code scanning was not updated.** ${why}, and an empty upload would let GitHub mark earlier alerts as fixed. They stay as they were. ` +
@@ -1356,18 +1409,7 @@ async function security() {
   output('fix-delivery-path', fixDelivery);
   // Numbers and one boolean only, so the value is one line with no repository text.
   output('security-reach', JSON.stringify(reachRecord(result)));
-  // `keep-report`: the engine's own files in a directory of their own, for the
-  // caller's actions/upload-artifact step. Nothing is uploaded from here.
-  let kept = '';
-  if (onOff(env('CREDDA_KEEP_REPORT', 'false'), 'keep-report')) {
-    kept = join(work, 'security-report');
-    rmSync(kept, { recursive: true, force: true });
-    mkdirSync(kept, { recursive: true });
-    for (const name of ['security.json', 'security.md', 'security.sarif', 'unproven.sarif']) {
-      if (existsSync(join(out, name))) copyFileSync(join(out, name), join(kept, name));
-    }
-  }
-  output('security-report-path', kept);
+  if (!shown && kept !== '') writeSummary(`${ARTIFACT_WARNING}\n\n`);
   if (lost.length > 0) {
     const words = lostCount(lost);
     const names = lost.slice(0, 3).map((p) => oneLine(p.path).slice(0, 200)).join(', ');
@@ -1421,6 +1463,14 @@ function securitySummary(findings, attempted, fuzzed, result) {
   let words = SUMMARY_FINDINGS_BUDGET;
   if (findings.length === 0) {
     lines.push(nothingProvenText(securityClaims(result)?.total), '');
+  } else if (detailsHidden(result)) {
+    lines.push(
+      `### ${findings.length} proven finding${findings.length === 1 ? '' : 's'}`,
+      '',
+      'The function, the input and the exploit are not shown here, because everyone who can read this repository can read this page. The end of the page says where they are.',
+      '',
+      ...hiddenFindings(result),
+    );
   } else {
     lines.push(`### ${findings.length} proven finding${findings.length === 1 ? '' : 's'}`, '');
     for (const [i, one] of findings.entries()) {
