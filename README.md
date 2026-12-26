@@ -689,7 +689,7 @@ nothing, and the note it posts says so in its first sentence.
 ## Setup
 
 Achilles is pre-release and is not offered to customers yet. This section
-documents the configuration as it runs with the early teams we work with.
+documents how it is set up.
 
 **What to pin.** `@v1` is a moving tag. We move it with each engine release, so a
 workflow on `@v1` can change without a change on your side. To stay on one
@@ -1752,8 +1752,8 @@ and a second or so of work.
 
 ## What this repository is
 
-**Status:** Pre-release. Achilles is being built with early teams and is not
-offered to customers yet. The source here is public. Default branch `main`.
+**Status:** Pre-release. Achilles is not offered to customers yet. The source here
+is public. Default branch `main`.
 
 - **Owner:** Engineering: Martin Muskov
 - **Links:** [Confluence home](https://credda.atlassian.net/wiki/spaces/credda/overview), [Jira Engineering board](https://credda.atlassian.net/jira/software/projects/EN/boards)
