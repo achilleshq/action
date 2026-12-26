@@ -3,7 +3,7 @@
   "tool": "credda security",
   "engineVersion": "0.1.18",
   "generatedAt": "2026-11-27T07:34:20.291Z",
-  "checkout": "/home/runner/work/_temp/scen-full/ws",
+  "checkout": "/home/runner/work/_temp/flat",
   "copy": {
     "filesCopied": 7,
     "skippedLarge": [],
@@ -300,7 +300,7 @@
         "status": "FIX_PROVEN",
         "reason": "Every exploit, variant, fuzz, functional and suite gate passed.",
         "patch": "diff --git a/index.js b/index.js\nindex eb6721d..22d6a3d 100644\n--- a/index.js\n+++ b/index.js\n@@ -121,6 +121,9 @@ function unflatten (target, opts) {\n     let recipient = result\n \n     while (key2 !== undefined) {\n+      if (key1 === '__proto__' || key1 === 'constructor' || key1 === 'prototype') {\n+        return\n+      }\n \n       const type = Object.prototype.toString.call(recipient[key1])\n       const isobject = (\n",
-        "patchFile": "/home/runner/work/_temp/runs/b-full/temp/credda/security/fix-PROTOTYPE_POLLUTION.patch",
+        "patchFile": "/home/runner/work/_temp/credda/security/fix-PROTOTYPE_POLLUTION.patch",
         "proposal": {
           "branch": "credda/issue-security-prototype-pollution-eb8251fe",
           "status": "WOULD_PROPOSE"

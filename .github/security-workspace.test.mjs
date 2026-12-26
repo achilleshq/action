@@ -3,7 +3,7 @@
  * rules, the job summary's lead and "What this run reached", findings labelled
  * by package, Slack, Linear and Jira, the de-duplication fingerprint, the Fixes
  * section, and hostile package paths and reasons. The workspace fixtures are
- * security.json files the engine wrote on three public monorepos (see
+ * made-up reports in the engine's own shape (see
  * fixtures/security-workspace/PROVENANCE.md). It also holds every
  * single-package fixture to the job summary it rendered before workspace
  * reports existed, byte for byte. The end-to-end cases run run.mjs with a
@@ -22,6 +22,7 @@ import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { claimsSection, findingIntro, findingPackage, limitedReach, nextSteps, partialReach, reachRecord, reachSection, reachWarning, summaryLead, workspaceReach } from '../findings.mjs';
+import { legacyIssueFingerprint } from '../finding-identity.mjs';
 import { deliverJira, deliverLinear, fingerprint, jiraDescription, linearDescription, readFindings, slackMessage } from '../integrations.mjs';
 import { fixesSummary } from '../security-fix.mjs';
 
@@ -84,7 +85,7 @@ function runSecurity(report) {
 
 /** A workspace report where every scanned package was exercised. */
 function allExercised() {
-  const r = workspace('zod');
+  const r = workspace('workspace-clean');
   for (const p of r.packages) if (p.scope === 'full') p.exercised = true;
   r.workspaceScan = { ...r.workspaceScan, exercised: 8, notTested: [] };
   return r;
@@ -92,29 +93,29 @@ function allExercised() {
 
 /** A workspace report where no package was exercised and nothing was proven. */
 function noneExercised() {
-  const r = workspace('zod');
-  const zod = r.packages.find((p) => p.path === 'packages/zod');
-  zod.exercised = false;
-  zod.untested = [{ language: 'javascript', reason: 'it did not install: npm ERR! code E404' }];
-  r.workspaceScan = { ...r.workspaceScan, exercised: 0, notTested: ['packages/zod', ...r.workspaceScan.notTested] };
+  const r = workspace('workspace-clean');
+  const soil = r.packages.find((p) => p.path === 'packages/soil');
+  soil.exercised = false;
+  soil.untested = [{ language: 'javascript', reason: 'it did not install: npm ERR! code E404' }];
+  r.workspaceScan = { ...r.workspaceScan, exercised: 0, notTested: ['packages/soil', ...r.workspaceScan.notTested] };
   return r;
 }
 
 describe('the limited and partial rules on a workspace report', () => {
-  it('the three real workspaces: some packages exercised, so partial and never limited', () => {
-    assert.equal(JSON.stringify(reachRecord(workspace('zod'))),
+  it('the three workspaces: some packages exercised, so partial and never limited', () => {
+    assert.equal(JSON.stringify(reachRecord(workspace('workspace-clean'))),
       '{"limited":false,"functions":64,"probes":{"proven":0,"claimed":0,"refused":0,"clean":106,"abstained":48,"timedOut":0,"crashed":0,"notRun":0},"sourceFiles":null,"partial":true,' +
       '"packages":{"found":8,"scanned":8,"exercised":1,"notTested":7,"overCap":0}}');
-    assert.equal(JSON.stringify(reachRecord(workspace('changesets'))),
+    assert.equal(JSON.stringify(reachRecord(workspace('workspace-over-cap'))),
       '{"limited":false,"functions":14,"probes":{"proven":0,"claimed":0,"refused":0,"clean":50,"abstained":55,"timedOut":0,"crashed":0,"notRun":0},"sourceFiles":null,"partial":true,' +
       '"packages":{"found":24,"scanned":10,"exercised":5,"notTested":5,"overCap":14}}');
-    assert.equal(JSON.stringify(reachRecord(workspace('material-ui'))),
+    assert.equal(JSON.stringify(reachRecord(workspace('workspace-findings'))),
       '{"limited":false,"functions":21,"probes":{"proven":2,"claimed":0,"refused":0,"clean":505,"abstained":57,"timedOut":0,"crashed":0,"notRun":0},"sourceFiles":null,"partial":true,' +
       '"packages":{"found":30,"scanned":10,"exercised":3,"notTested":7,"overCap":20}}');
   });
 
   it('installed false on a workspace (one package failed) is not "could not exercise" while another package was exercised', () => {
-    const r = workspace('changesets');
+    const r = workspace('workspace-over-cap');
     r.installed = false;
     assert.deepEqual(limitedReach(r), { reasons: [], said: '' });
     assert.equal(reachWarning(r), null);
@@ -135,7 +136,7 @@ describe('the limited and partial rules on a workspace report', () => {
 
   it('a proven finding is never limited, even in a package that was not exercised', () => {
     const r = noneExercised();
-    r.findings = [{ id: 'packages/mini/REGEX_BLOWUP@src/a.ts:1', class: 'REGEX_BLOWUP', package: 'packages/mini' }];
+    r.findings = [{ id: 'packages/seeds/REGEX_BLOWUP@src/a.ts:1', class: 'REGEX_BLOWUP', package: 'packages/seeds' }];
     assert.equal(reachRecord(r).limited, false);
     assert.equal(reachRecord(r).partial, true);
   });
@@ -146,7 +147,7 @@ describe('the limited and partial rules on a workspace report', () => {
   });
 
   it('a count the engine did not write is null, never 0', () => {
-    const r = workspace('zod');
+    const r = workspace('workspace-clean');
     delete r.workspaceScan.overCap;
     delete r.workspaceScan.total;
     assert.deepEqual(reachRecord(r).packages, { found: null, scanned: 8, exercised: 1, notTested: 7, overCap: null });
@@ -172,43 +173,43 @@ describe('partial on a report of one package', () => {
 });
 
 describe('the job summary of a workspace report', () => {
-  it('zod: leads with "1 of 8 packages", names the ones it did not exercise, and never warns that the repository could not be exercised', () => {
-    const r = runSecurity(workspace('zod'));
+  it('nothing proven: leads with "1 of 8 packages", names the ones it did not exercise, and never warns that the repository could not be exercised', () => {
+    const r = runSecurity(workspace('workspace-clean'));
     assert.equal(r.status, 0, r.stderr);
     assert.doesNotMatch(r.summary, /could not exercise/);
     // The answer is first, then how much of the workspace it speaks for.
     assert.equal(r.summary.split('\n')[2], '**Nothing was proven in this run.**');
     const lead = r.summary.split('\n')[4];
-    assert.ok(lead.startsWith('**Achilles exercised 1 of 8 packages.** It did not exercise `packages/mini` (the package could not be loaded for fuzzing\\: no source module'), lead);
+    assert.ok(lead.startsWith('**Achilles exercised 1 of 8 packages.** It did not exercise `packages/seeds` (the package could not be loaded for fuzzing\\: no source module'), lead);
     assert.ok(lead.endsWith('; and 2 more. This run says nothing about the code of those packages.'), lead);
     assert.ok(r.summary.indexOf(lead) < r.summary.indexOf('No exploit succeeded'));
     assert.equal(JSON.parse(r.outputs['security-reach']).partial, true);
   });
 
-  it('material-ui: findings labelled by package, and the reach section per package, capped', () => {
-    const r = runSecurity(workspace('material-ui'));
+  it('two findings: labelled by package, and the reach section per package, capped', () => {
+    const r = runSecurity(workspace('workspace-findings'));
     assert.equal(r.status, 0, r.stderr);
-    assert.ok(r.summary.includes('- **REGEX_BLOWUP** (CWE-1333) at `packages-internal/markdown/prepareMarkdown.mjs:264` in package `packages-internal/markdown`'));
-    assert.ok(r.summary.includes('- **REGEX_BLOWUP** (CWE-1333) at `packages-internal/core-docs/src/Demo/Demo.tsx:45` in package `packages-internal/core-docs`'));
-    assert.ok(r.summary.includes('**Achilles exercised 3 of 30 packages.** It did not exercise `packages/mui-material`'));
+    assert.ok(r.summary.includes('- **REGEX_BLOWUP** (CWE-1333) at `tools/catalog/readCatalog.mjs:120` in package `tools/catalog`'));
+    assert.ok(r.summary.includes('- **REGEX_BLOWUP** (CWE-1333) at `tools/guide/src/Tour/Tour.tsx:88` in package `tools/guide`'));
+    assert.ok(r.summary.includes('**Achilles exercised 3 of 30 packages.** It did not exercise `packages/gallery`'));
     assert.ok(r.summary.includes('; and 22 more. This run says nothing about the code of those packages.'));
-    const section = reachSection(workspace('material-ui'));
+    const section = reachSection(workspace('workspace-findings'));
     assert.equal(section[2], '- Packages: 30 found, 10 scanned, 3 exercised, 7 not tested, 20 over the cap of 10.');
     for (const line of [
       'Exercised packages:',
-      '- `packages-internal/markdown`: 55 probes (1 proven, 49 clean, 5 abstained); 4 functions fuzzed.',
-      '- `packages/mui-material-pigment-css`: 6 probes (1 clean, 5 abstained); 10 functions fuzzed.',
+      '- `tools/catalog`: 55 probes (1 proven, 49 clean, 5 abstained); 4 functions fuzzed.',
+      '- `packages/gallery-print`: 6 probes (1 clean, 5 abstained); 10 functions fuzzed.',
       'Not tested: scanned, but no probe or fuzz call reached the code. This run says nothing about them.',
-      "- `packages/mui-lab`: the package could not be loaded for fuzzing\\: Directory import \\'\\/w\\/src\\/CalendarPicker\\' is not supported resolving ES modules imported from \\/w\\/src\\/index\\.ts",
+      "- `packages/workshop`: the package could not be loaded for fuzzing\\: Directory import \\'\\/w\\/src\\/benches\\' is not supported resolving ES modules imported from \\/w\\/src\\/index\\.ts",
       'Over the cap of 10: only their regular expressions were read. They were not installed, loaded or fuzzed.',
     ]) assert.ok(section.includes(line), line);
-    const over = section.find((l) => l.startsWith('- `packages/mui-private-theming`'));
-    assert.ok(over.endsWith('`packages/mui-envinfo`, and 10 more.'), over);
+    const over = section.find((l) => l.startsWith('- `packages/archive`'));
+    assert.ok(over.endsWith('`packages/survey`, and 10 more.'), over);
     assert.equal(section.filter((l) => l.startsWith('- `')).length, 3 + 7 + 1);
   });
 
   it('more than ten not tested packages: ten lines, then how many are not shown and where the full list is', () => {
-    const r = workspace('material-ui');
+    const r = workspace('workspace-findings');
     const extra = Array.from({ length: 6 }, (_, i) => `packages/extra-${i}`);
     r.workspaceScan.notTested.push(...extra);
     r.packages.push(...extra.map((path) => ({ path, scope: 'full', exercised: false, untested: [{ language: 'javascript', reason: 'why' }], summary: {} })));
@@ -216,10 +217,10 @@ describe('the job summary of a workspace report', () => {
     assert.ok(section.includes("- 3 more not tested packages not shown. security.json lists every package: set `keep-report: 'true'` to keep it."), section.join('\n'));
   });
 
-  it('changesets: the lead lists five and counts the rest, over-the-cap ones included', () => {
-    const r = runSecurity(workspace('changesets'));
+  it('over the cap: the lead lists five and counts the rest, over-the-cap ones included', () => {
+    const r = runSecurity(workspace('workspace-over-cap'));
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.summary, /\*\*Achilles exercised 5 of 24 packages\.\*\* It did not exercise `packages\/types` \(.*; and 14 more\. This run says nothing/);
+    assert.match(r.summary, /\*\*Achilles exercised 5 of 24 packages\.\*\* It did not exercise `packages\/recipes` \(.*; and 14 more\. This run says nothing/);
     assert.ok(r.summary.includes('- Packages: 24 found, 10 scanned, 5 exercised, 5 not tested, 14 over the cap of 10.'));
   });
 
@@ -227,7 +228,7 @@ describe('the job summary of a workspace report', () => {
     const r = runSecurity(noneExercised());
     assert.equal(r.status, 0, r.stderr);
     const warn = r.summary.indexOf("**Achilles could not exercise this repository's code.** None of the 8 packages in scope was exercised.");
-    const list = r.summary.indexOf('Achilles exercised 0 of 8 packages. It did not exercise `packages/zod` (it did not install\\: npm ERR\\! code E404)');
+    const list = r.summary.indexOf('Achilles exercised 0 of 8 packages. It did not exercise `packages/soil` (it did not install\\: npm ERR\\! code E404)');
     assert.ok(warn > 0 && list > warn && r.summary.indexOf('No exploit succeeded') > list, r.summary);
     assert.equal(JSON.parse(r.outputs['security-reach']).limited, true);
   });
@@ -300,61 +301,63 @@ describe('a report of one package', () => {
     assert.equal(unsupported[2], '- Not tested: nothing was scanned, because there is no package\\.json.');
   });
 
-  it('a finding of one package has no package label, and its fingerprint is the one it always had', () => {
+  it('a finding of one package has no package label, and the value older issues carry for it is still the one they were given', () => {
     const file = writeJson(single('security-reach/flat-vulnerable.json'));
     const { proven, workspace: ws } = readFindings(file);
     assert.equal(ws, null);
     assert.deepEqual(proven.map((f) => f.package), ['', '', '']);
-    // Recorded at df7d377 for repository acme/widgets.
-    assert.deepEqual(proven.map((f) => fingerprint('acme/widgets', f)), ['creddafp1ea981c65e6c58c39647', 'creddafp09647f6c7a6c426ae1bb', 'creddafpccc2f151c7aa1583556b']);
+    // Recorded at df7d377 for repository acme/widgets. finding-identity.mjs looks for an issue by these before it files one.
+    assert.deepEqual(proven.map((f) => legacyIssueFingerprint('acme/widgets', f.language, f.id)), ['creddafp1ea981c65e6c58c39647', 'creddafp09647f6c7a6c426ae1bb', 'creddafpccc2f151c7aa1583556b']);
     assert.ok(!linearDescription(proven[0], null, 'fp').includes('Package:'));
   });
 });
 
 describe('findings by package', () => {
   it('the id prefix decides the package: the longest path that prefixes it, `.` for the root, and the field cannot override it', () => {
-    const r = workspace('material-ui');
-    assert.equal(findingPackage(r.findings[0], r), 'packages-internal/markdown');
-    assert.equal(findingPackage({ id: 'packages/mui-envinfo/test/X@a.js:1', package: 'packages/mui-envinfo' }, r), 'packages/mui-envinfo/test');
-    assert.equal(findingPackage({ id: 'REGEX_BLOWUP@scripts/a.js:1', package: 'packages/mui-lab' }, r), '.');
-    assert.equal(findingPackage({ id: 'packages/mui-lab-extra/X' }, r), '.', 'a path is a prefix only up to a slash');
+    const r = workspace('workspace-findings');
+    assert.equal(findingPackage(r.findings[0], r), 'tools/catalog');
+    assert.equal(findingPackage({ id: 'packages/survey/test/X@a.js:1', package: 'packages/survey' }, r), 'packages/survey/test');
+    assert.equal(findingPackage({ id: 'REGEX_BLOWUP@scripts/a.js:1', package: 'packages/workshop' }, r), '.');
+    assert.equal(findingPackage({ id: 'packages/workshop-extra/X' }, r), '.', 'a path is a prefix only up to a slash');
     assert.equal(findingPackage({ id: 'packages/a/X' }, single('security-reach/flat-clean.json')), '');
   });
 
-  it('two packages with the same finding get two fingerprints, and the root keeps the unprefixed one', () => {
-    const r = workspace('material-ui');
+  it('two packages with the same finding get two fingerprints, and the root keys as a scan of the root alone does', () => {
+    const r = workspace('workspace-findings');
     const base = r.findings[0];
     r.findings = [
-      { ...base, id: 'packages/mui-lab/REGEX_BLOWUP@src/a.js:1', package: 'packages/mui-lab' },
-      { ...base, id: 'packages/mui-utils/REGEX_BLOWUP@src/a.js:1', package: 'packages/mui-utils' },
+      { ...base, id: 'packages/workshop/REGEX_BLOWUP@src/a.js:1', package: 'packages/workshop' },
+      { ...base, id: 'packages/labels/REGEX_BLOWUP@src/a.js:1', package: 'packages/labels' },
       { ...base, id: 'REGEX_BLOWUP@src/a.js:1', package: '.' },
     ];
     const { proven } = readFindings(writeJson(r));
     const fps = proven.map((f) => fingerprint('acme/widgets', f));
     assert.equal(new Set(fps).size, 3);
-    assert.equal(fps[2], fingerprint('acme/widgets', { language: 'js', id: 'REGEX_BLOWUP@src/a.js:1' }), 'the root finding keys as a scan of the root alone does');
-    assert.deepEqual(proven.map((f) => f.package), ['packages/mui-lab', 'packages/mui-utils', '.']);
+    const { workspaceScan, packages, ...alone } = { ...r, findings: [r.findings[2]] };
+    assert.ok(workspaceScan && packages);
+    assert.equal(fps[2], fingerprint('acme/widgets', readFindings(writeJson(alone)).proven[0]));
+    assert.deepEqual(proven.map((f) => f.package), ['packages/workshop', 'packages/labels', '.']);
   });
 
   it('Linear and Jira titles and descriptions name the package', async () => {
-    const { proven } = readFindings(writeJson(workspace('material-ui')));
+    const { proven } = readFindings(writeJson(workspace('workspace-findings')));
     const titles = [];
     const fetch = async (url, init) => {
       const body = JSON.parse(init.body);
       const title = body.variables?.input?.title ?? body.fields?.summary;
       if (title) titles.push(title);
       const search = String(body.query ?? '').startsWith('query') || new URL(url).pathname === '/rest/api/3/search/jql';
-      return new Response(JSON.stringify(search ? { data: { issues: { nodes: [] } }, issues: [] } : { data: { issueCreate: { success: true } } }), { status: 200 });
+      return new Response(JSON.stringify(search ? { data: { issues: { nodes: [] } }, issues: [] } : { key: 'P-1', data: { issueCreate: { success: true } } }), { status: 200 });
     };
     await deliverLinear({ apiKey: 'k', teamId: 't', repository: 'acme/widgets', findings: proven, runUrl: null, max: 10, fetch });
     await deliverJira({ baseUrl: 'https://acme.atlassian.net', email: 'e@acme.test', apiToken: 'tok1', projectKey: 'P', issueType: 'Bug', repository: 'acme/widgets', findings: proven, runUrl: null, max: 10, fetch });
     const want = [
-      'Achilles: REGEX_BLOWUP at packages-internal/markdown/prepareMarkdown.mjs:264 in package packages-internal/markdown',
-      'Achilles: REGEX_BLOWUP at packages-internal/core-docs/src/Demo/Demo.tsx:45 in package packages-internal/core-docs',
+      'Achilles: REGEX_BLOWUP at tools/catalog/readCatalog.mjs:120 in package tools/catalog',
+      'Achilles: REGEX_BLOWUP at tools/guide/src/Tour/Tour.tsx:88 in package tools/guide',
     ];
     assert.deepEqual(titles, [...want, ...want]);
-    assert.ok(linearDescription(proven[0], null, 'fp').includes('\nPackage: packages\\-internal\\/markdown\n'));
-    assert.ok(JSON.stringify(jiraDescription(proven[0], null, 'fp')).includes('"text":"Package: packages-internal/markdown"'));
+    assert.ok(linearDescription(proven[0], null, 'fp').includes('\nPackage: tools\\/catalog\n'));
+    assert.ok(JSON.stringify(jiraDescription(proven[0], null, 'fp')).includes('"text":"Package: tools/catalog"'));
   });
 });
 
@@ -364,17 +367,17 @@ describe('Slack on a workspace report', () => {
     return slackMessage({ repository: 'acme/widgets', mode: 'security', outcome: '', runUrl: null, findings: loaded.proven, unprovenCount: 0, statedFindings: 0, ...loaded });
   };
   it('a partly exercised workspace with nothing proven never posts as "No exploit succeeded"', () => {
-    const m = message(workspace('zod'));
+    const m = message(workspace('workspace-clean'));
     assert.equal(m.blocks[0].text.text, 'Achilles exercised 1 of 8 packages in acme/widgets');
     assert.equal(m.blocks[1].fields[1].text, '*Outcome*\nnothing proven in the packages exercised');
-    assert.ok(m.blocks[2].text.text.startsWith('Achilles exercised 1 of 8 packages. It did not exercise packages/mini (the package could not be loaded'), m.blocks[2].text.text);
+    assert.ok(m.blocks[2].text.text.startsWith('Achilles exercised 1 of 8 packages. It did not exercise packages/seeds (the package could not be loaded'), m.blocks[2].text.text);
     assert.ok(m.blocks[2].text.text.endsWith('; and 2 more.'));
   });
   it('findings are labelled by package, and the exercised line is there too', () => {
-    const m = message(workspace('material-ui'));
+    const m = message(workspace('workspace-findings'));
     const texts = m.blocks.map((b) => b.text?.text ?? '');
     assert.ok(texts.some((t) => t.startsWith('Achilles exercised 3 of 30 packages.')));
-    assert.ok(texts.some((t) => t.startsWith('*REGEX_BLOWUP* (CWE-1333) at packages-internal/markdown/prepareMarkdown.mjs:264 in package packages-internal/markdown\n')), JSON.stringify(texts));
+    assert.ok(texts.some((t) => t.startsWith('*REGEX_BLOWUP* (CWE-1333) at tools/catalog/readCatalog.mjs:120 in package tools/catalog\n')), JSON.stringify(texts));
   });
   it('no package exercised posts the warning', () => {
     assert.equal(message(noneExercised()).blocks[0].text.text, 'Achilles could not exercise the code in acme/widgets');
@@ -383,14 +386,14 @@ describe('Slack on a workspace report', () => {
 
 describe('Fixes on a workspace report', () => {
   // The shape the engine writes for --fix on a workspace (core apps/cli/src/security.ts, workspaceFixesNotAttempted).
-  const r = workspace('material-ui');
+  const r = workspace('workspace-findings');
   const fixes = {
     provider: 'anthropic',
     modelBacked: true,
     counts: { proven: 0, rejected: 0, notAttempted: 2 },
     attempts: r.findings.map((f) => ({
       class: f.class, language: f.language, findings: [f.id], status: 'NOT_ATTEMPTED',
-      reason: `No fix was attempted: --fix runs on one package, and this is a workspace report. Run credda security --fix /home/runner/work/_temp/material-ui/${f.package}. A package whose dependencies are workspace siblings may not install there on its own; its report then says NOT TESTED.`,
+      reason: `No fix was attempted: --fix runs on one package, and this is a workspace report. Run credda security --fix /home/runner/work/_temp/example-museum/${f.package}. A package whose dependencies are workspace siblings may not install there on its own; its report then says NOT TESTED.`,
     })),
   };
   const args = { fixes, usable: [], broken: [], delivery: new Map(), openPullRequest: false, patchDir: '', baseRefusal: '' };
@@ -419,7 +422,7 @@ describe('hostile package paths, names and reasons', () => {
   const path = `packages/\`<img src=${EVIL}/p.png>\`\n::error::pwned`;
   const reason = `[click](${EVIL}) <!channel> <b>x</b> @everyone\n::error::pwned`;
   const hostile = () => {
-    const r = workspace('changesets');
+    const r = workspace('workspace-over-cap');
     r.workspaceScan.notTested = [path, ...r.workspaceScan.notTested.slice(1)];
     r.workspaceScan.overCap = [`docs](${EVIL})`, ...r.workspaceScan.overCap.slice(1)];
     r.packages[0] = { ...r.packages[0], path, name: `<script>${EVIL}</script>`, untested: [{ language: 'javascript', reason }] };

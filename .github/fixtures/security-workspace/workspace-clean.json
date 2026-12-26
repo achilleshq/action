@@ -2,15 +2,15 @@
   "schemaVersion": 1,
   "tool": "credda security",
   "engineVersion": "1.2.0",
-  "generatedAt": "2026-11-27T13:15:17.165Z",
-  "checkout": "/home/runner/work/_temp/zod",
+  "generatedAt": "2026-11-27T09:00:00.000Z",
+  "checkout": "/home/runner/work/_temp/example-garden",
   "copy": {
-    "filesCopied": 740,
+    "filesCopied": 623,
     "skippedLarge": [
-      "logo/Logo White.jpg",
-      "packages/docs/public/logo/logo-white.jpg"
+      "pictures/garden.jpg",
+      "packages/almanac/cover.jpg"
     ],
-    "skippedLinks": 4
+    "skippedLinks": 1
   },
   "installed": true,
   "summary": {
@@ -24,2112 +24,2112 @@
   },
   "probes": [
     {
-      "id": "packages/zod/PATH_TRAVERSAL",
+      "id": "packages/soil/PATH_TRAVERSAL",
       "language": "javascript",
       "class": "PATH_TRAVERSAL",
       "cwe": "CWE-22",
       "site": {
         "kind": "package",
-        "file": "packages/zod/package.json"
+        "file": "packages/soil/package.json"
       },
       "verdict": "ABSTAINED",
-      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 83 class(es) and 694 function(s) were tried.",
-      "package": "packages/zod"
+      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 7 class(es) and 67 function(s) were tried.",
+      "package": "packages/soil"
     },
     {
-      "id": "packages/zod/PROTOTYPE_POLLUTION",
+      "id": "packages/soil/PROTOTYPE_POLLUTION",
       "language": "javascript",
       "class": "PROTOTYPE_POLLUTION",
       "cwe": "CWE-1321",
       "site": {
         "kind": "package",
-        "file": "packages/zod/package.json"
+        "file": "packages/soil/package.json"
       },
       "verdict": "ABSTAINED",
-      "said": "Nothing measured: a rejection nobody was listening to arrived before the verdict (Cannot read properties of undefined (reading '_zod')).",
-      "package": "packages/zod"
+      "said": "Nothing measured: a rejection nobody was listening to arrived before the verdict (Cannot read properties of undefined (reading 'depth')).",
+      "package": "packages/soil"
     },
     {
-      "id": "packages/zod/ARCHIVE_TRAVERSAL",
+      "id": "packages/soil/ARCHIVE_TRAVERSAL",
       "language": "javascript",
       "class": "ARCHIVE_TRAVERSAL",
       "cwe": "CWE-22",
       "site": {
         "kind": "package",
-        "file": "packages/zod/package.json"
+        "file": "packages/soil/package.json"
       },
       "verdict": "ABSTAINED",
-      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 694 exported function(s) and 4 call shape(s) were tried.",
-      "package": "packages/zod"
+      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 67 exported function(s) and 4 call shape(s) were tried.",
+      "package": "packages/soil"
     },
     {
-      "id": "packages/zod/REDIRECT_CREDENTIAL_LEAK",
+      "id": "packages/soil/REDIRECT_CREDENTIAL_LEAK",
       "language": "javascript",
       "class": "REDIRECT_CREDENTIAL_LEAK",
       "cwe": "CWE-200",
       "site": {
         "kind": "package",
-        "file": "packages/zod/package.json"
+        "file": "packages/soil/package.json"
       },
       "verdict": "ABSTAINED",
-      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (14 calls accepted).",
-      "package": "packages/zod"
+      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (21 calls accepted).",
+      "package": "packages/soil"
     },
     {
-      "id": "packages/zod/SIGNATURE_VERIFICATION_BYPASS",
+      "id": "packages/soil/SIGNATURE_VERIFICATION_BYPASS",
       "language": "javascript",
       "class": "SIGNATURE_VERIFICATION_BYPASS",
       "cwe": "CWE-347",
       "site": {
         "kind": "package",
-        "file": "packages/zod/package.json"
+        "file": "packages/soil/package.json"
       },
       "verdict": "ABSTAINED",
       "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name).",
-      "package": "packages/zod"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/zod/CERTIFICATE_CHAIN_BYPASS",
+      "id": "packages/soil/CERTIFICATE_CHAIN_BYPASS",
       "language": "javascript",
       "class": "CERTIFICATE_CHAIN_BYPASS",
       "cwe": "CWE-295",
       "site": {
         "kind": "package",
-        "file": "packages/zod/package.json"
+        "file": "packages/soil/package.json"
       },
       "verdict": "ABSTAINED",
       "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256).",
-      "package": "packages/zod"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/ZodError.ts:177",
+      "id": "packages/soil/REGEX_BLOWUP@src/notes.ts:3",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/zod/src/v3/ZodError.ts",
-        "line": 177
+        "file": "packages/soil/src/notes.ts",
+        "line": 3
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:594",
+      "id": "packages/soil/REGEX_BLOWUP@src/notes.ts:42",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 594
+        "file": "packages/soil/src/notes.ts",
+        "line": 42
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:595",
+      "id": "packages/soil/REGEX_BLOWUP@src/parts/plans.ts:29",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 595
+        "file": "packages/soil/src/parts/plans.ts",
+        "line": 29
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:596",
+      "id": "packages/soil/REGEX_BLOWUP@src/text/rows.ts:26",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 596
+        "file": "packages/soil/src/text/rows.ts",
+        "line": 26
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:599",
+      "id": "packages/soil/REGEX_BLOWUP@src/text/rows.ts:37",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 599
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:600",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 600
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:601",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 601
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:603",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 603
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:617",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 617
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:627",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 627
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:629",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 629
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:634",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 634
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:636",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 636
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:639",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 639
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:642",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 642
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:705",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 705
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v3/types.ts:706",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v3/types.ts",
-        "line": 706
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/classic/from-json-schema.ts:128",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/classic/from-json-schema.ts",
-        "line": 128
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/classic/from-json-schema.ts:128",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/classic/from-json-schema.ts",
-        "line": 128
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/classic/from-json-schema.ts:389",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/classic/from-json-schema.ts",
-        "line": 389
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/errors.ts:520",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/errors.ts",
-        "line": 520
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:8",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 8
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:10",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 10
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:11",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 11
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:12",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 12
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:13",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 13
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:20",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 20
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:27",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 27
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:34",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 34
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:45",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 45
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:49",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 49
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:53",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 53
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:56",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 56
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:72",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 72
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:78",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 78
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:80",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 80
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:83",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 83
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:84",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 84
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:89",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 89
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:91",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 91
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:93",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 93
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:96",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 96
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:99",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 99
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:103",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 103
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:106",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 106
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:158",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 158
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:165",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 165
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:166",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 166
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:167",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 167
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:168",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 168
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:169",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 169
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:171",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 171
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:175",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 175
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:177",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 177
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:180",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 180
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:195",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 195
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:200",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 200
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:205",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 205
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:210",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 210
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/regexes.ts:215",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/regexes.ts",
-        "line": 215
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/schemas.ts:551",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/schemas.ts",
-        "line": 551
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/schemas.ts:567",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/schemas.ts",
-        "line": 567
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/schemas.ts:910",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/schemas.ts",
-        "line": 910
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/schemas.ts:1023",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/schemas.ts",
-        "line": 1023
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/schemas.ts:1042",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/schemas.ts",
-        "line": 1042
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/schemas.ts:1066",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/schemas.ts",
-        "line": 1066
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/schemas.ts:1070",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/schemas.ts",
-        "line": 1070
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/schemas.ts:1118",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/schemas.ts",
-        "line": 1118
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/schemas.ts:4829",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/schemas.ts",
-        "line": 4829
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/schemas.ts:4830",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/schemas.ts",
-        "line": 4830
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/to-json-schema.ts:300",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/to-json-schema.ts",
-        "line": 300
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/to-json-schema.ts:300",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/to-json-schema.ts",
-        "line": 300
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/util.ts:517",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/util.ts",
-        "line": 517
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/util.ts:518",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/util.ts",
-        "line": 518
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/util.ts:519",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/util.ts",
-        "line": 519
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/util.ts:654",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/util.ts",
-        "line": 654
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/util.ts:968",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/util.ts",
-        "line": 968
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/util.ts:1037",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/util.ts",
-        "line": 1037
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/util.ts:1134",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/util.ts",
-        "line": 1134
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/util.ts:1134",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/util.ts",
-        "line": 1134
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/core/util.ts:1138",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/core/util.ts",
-        "line": 1138
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/locales/ar.ts:67",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/locales/ar.ts",
-        "line": 67
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/zod/REGEX_BLOWUP@src/v4/locales/ckb.ts:87",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/zod/src/v4/locales/ckb.ts",
-        "line": 87
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/zod"
-    },
-    {
-      "id": "packages/mini/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/mini/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/zod/mini/index.js' imported from /w/src/ind",
-      "package": "packages/mini"
-    },
-    {
-      "id": "packages/mini/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/mini/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package entry point could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/zod/mini/index.js' imported fro",
-      "package": "packages/mini"
-    },
-    {
-      "id": "packages/mini/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/mini/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/zod/mini/index.js' imported from /w/src/ind",
-      "package": "packages/mini"
-    },
-    {
-      "id": "packages/mini/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/mini/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/zod/mini/index.js' imported from /w/src/ind",
-      "package": "packages/mini"
-    },
-    {
-      "id": "packages/mini/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/mini/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/zod/mini/index.js' imported from /w/src/ind",
-      "package": "packages/mini"
-    },
-    {
-      "id": "packages/mini/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/mini/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/zod/mini/index.js' imported from /w/src/ind",
-      "package": "packages/mini"
-    },
-    {
-      "id": "packages/bench/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/bench/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'execa' imported from /w/index.ts).",
-      "package": "packages/bench"
-    },
-    {
-      "id": "packages/bench/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/bench/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package entry point could not be loaded (the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'execa' imported from /w/index.ts). Install its ",
-      "package": "packages/bench"
-    },
-    {
-      "id": "packages/bench/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/bench/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'execa' imported from /w/index.ts).",
-      "package": "packages/bench"
-    },
-    {
-      "id": "packages/bench/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/bench/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'execa' imported from /w/index.ts).",
-      "package": "packages/bench"
-    },
-    {
-      "id": "packages/bench/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/bench/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'execa' imported from /w/index.ts).",
-      "package": "packages/bench"
-    },
-    {
-      "id": "packages/bench/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/bench/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'execa' imported from /w/index.ts).",
-      "package": "packages/bench"
-    },
-    {
-      "id": "packages/bench/REGEX_BLOWUP@compile-base64-inline-vs-hoist.ts:43",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/bench/compile-base64-inline-vs-hoist.ts",
-        "line": 43
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
-    },
-    {
-      "id": "packages/bench/REGEX_BLOWUP@compile-matrix.ts:37",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/bench/compile-matrix.ts",
+        "file": "packages/soil/src/text/rows.ts",
         "line": 37
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@datetime-regex.ts:9",
+      "id": "packages/soil/REGEX_BLOWUP@src/text/rows.ts:37",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/datetime-regex.ts",
-        "line": 9
+        "file": "packages/soil/src/text/rows.ts",
+        "line": 37
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@datetime-regex.ts:11",
+      "id": "packages/soil/REGEX_BLOWUP@lib/labels.ts:15",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/datetime-regex.ts",
-        "line": 11
+        "file": "packages/soil/lib/labels.ts",
+        "line": 15
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@datetime-regex.ts:13",
+      "id": "packages/soil/REGEX_BLOWUP@src/words.ts:29",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/datetime-regex.ts",
-        "line": 13
+        "file": "packages/soil/src/words.ts",
+        "line": 29
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@ipv4-regex.ts:5",
+      "id": "packages/soil/REGEX_BLOWUP@src/words.ts:89",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/ipv4-regex.ts",
+        "file": "packages/soil/src/words.ts",
+        "line": 89
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/parts/dates.ts:5",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/parts/dates.ts",
         "line": 5
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@ipv4-regex.ts:7",
+      "id": "packages/soil/REGEX_BLOWUP@src/parts/dates.ts:8",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/ipv4-regex.ts",
-        "line": 7
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
-    },
-    {
-      "id": "packages/bench/REGEX_BLOWUP@ipv4-regex.ts:8",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/bench/ipv4-regex.ts",
+        "file": "packages/soil/src/parts/dates.ts",
         "line": 8
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@ipv4-regex.ts:9",
+      "id": "packages/soil/REGEX_BLOWUP@src/text/lists.ts:21",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/ipv4-regex.ts",
-        "line": 9
+        "file": "packages/soil/src/text/lists.ts",
+        "line": 21
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@ipv4-regex.ts:10",
+      "id": "packages/soil/REGEX_BLOWUP@src/text/lists.ts:43",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/ipv4-regex.ts",
-        "line": 10
+        "file": "packages/soil/src/text/lists.ts",
+        "line": 43
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@ipv4-regex.ts:11",
+      "id": "packages/soil/REGEX_BLOWUP@src/text/lists.ts:102",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/ipv4-regex.ts",
-        "line": 11
+        "file": "packages/soil/src/text/lists.ts",
+        "line": 102
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@ipv4-regex.ts:12",
+      "id": "packages/soil/REGEX_BLOWUP@src/text/lists.ts:149",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/ipv4-regex.ts",
-        "line": 12
+        "file": "packages/soil/src/text/lists.ts",
+        "line": 149
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@ipv4-regex.ts:13",
+      "id": "packages/soil/REGEX_BLOWUP@lib/names.ts:16",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/ipv4-regex.ts",
-        "line": 13
+        "file": "packages/soil/lib/names.ts",
+        "line": 16
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@ipv4-regex.ts:15",
+      "id": "packages/soil/REGEX_BLOWUP@lib/names.ts:33",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/ipv4-regex.ts",
-        "line": 15
-      },
-      "verdict": "CLEAN",
-      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
-    },
-    {
-      "id": "packages/bench/REGEX_BLOWUP@memory/indent-leak.ts:33",
-      "language": "javascript",
-      "class": "REGEX_BLOWUP",
-      "cwe": "CWE-1333",
-      "site": {
-        "kind": "source",
-        "file": "packages/bench/memory/indent-leak.ts",
+        "file": "packages/soil/lib/names.ts",
         "line": 33
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@memory/indent-leak.ts:36",
+      "id": "packages/soil/REGEX_BLOWUP@lib/names.ts:63",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/memory/indent-leak.ts",
-        "line": 36
+        "file": "packages/soil/lib/names.ts",
+        "line": 63
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@memory/realworld.ts:15",
+      "id": "packages/soil/REGEX_BLOWUP@lib/names.ts:102",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/memory/realworld.ts",
-        "line": 15
+        "file": "packages/soil/lib/names.ts",
+        "line": 102
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/bench/REGEX_BLOWUP@memory/realworld.ts:36",
+      "id": "packages/soil/REGEX_BLOWUP@src/steps.ts:25",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/bench/memory/realworld.ts",
-        "line": 36
+        "file": "packages/soil/src/steps.ts",
+        "line": 25
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/bench"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/docs/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/docs/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/docs"
-    },
-    {
-      "id": "packages/docs/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/docs/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package entry point could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ director",
-      "package": "packages/docs"
-    },
-    {
-      "id": "packages/docs/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/docs/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/docs"
-    },
-    {
-      "id": "packages/docs/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/docs/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/docs"
-    },
-    {
-      "id": "packages/docs/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/docs/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/docs"
-    },
-    {
-      "id": "packages/docs/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/docs/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/docs"
-    },
-    {
-      "id": "packages/docs/REGEX_BLOWUP@components/blog-toc.tsx:31",
+      "id": "packages/soil/REGEX_BLOWUP@src/steps.ts:70",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/docs/components/blog-toc.tsx",
-        "line": 31
+        "file": "packages/soil/src/steps.ts",
+        "line": 70
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/docs"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/docs/REGEX_BLOWUP@components/github-star-pill.tsx:24",
+      "id": "packages/soil/REGEX_BLOWUP@src/steps.ts:81",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/docs/components/github-star-pill.tsx",
+        "file": "packages/soil/src/steps.ts",
+        "line": 81
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/parts/marks.ts:6",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/parts/marks.ts",
+        "line": 6
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/parts/marks.ts:42",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/parts/marks.ts",
+        "line": 42
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/text/notes.ts:24",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/text/notes.ts",
         "line": 24
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/docs"
+      "package": "packages/soil"
     },
     {
-      "id": "packages/integration/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/integration/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/integration"
-    },
-    {
-      "id": "packages/integration/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/integration/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package entry point could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ director",
-      "package": "packages/integration"
-    },
-    {
-      "id": "packages/integration/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/integration/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/integration"
-    },
-    {
-      "id": "packages/integration/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/integration/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/integration"
-    },
-    {
-      "id": "packages/integration/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/integration/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/integration"
-    },
-    {
-      "id": "packages/integration/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/integration/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/integration"
-    },
-    {
-      "id": "packages/resolution/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/resolution/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mini/index.js' imported from /w/src/in",
-      "package": "packages/resolution"
-    },
-    {
-      "id": "packages/resolution/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/resolution/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package entry point could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mini/index.js' imported fr",
-      "package": "packages/resolution"
-    },
-    {
-      "id": "packages/resolution/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/resolution/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mini/index.js' imported from /w/src/in",
-      "package": "packages/resolution"
-    },
-    {
-      "id": "packages/resolution/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/resolution/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mini/index.js' imported from /w/src/in",
-      "package": "packages/resolution"
-    },
-    {
-      "id": "packages/resolution/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/resolution/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mini/index.js' imported from /w/src/in",
-      "package": "packages/resolution"
-    },
-    {
-      "id": "packages/resolution/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/resolution/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mini/index.js' imported from /w/src/in",
-      "package": "packages/resolution"
-    },
-    {
-      "id": "packages/treeshake/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/treeshake/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/treeshake"
-    },
-    {
-      "id": "packages/treeshake/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/treeshake/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package entry point could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ director",
-      "package": "packages/treeshake"
-    },
-    {
-      "id": "packages/treeshake/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/treeshake/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/treeshake"
-    },
-    {
-      "id": "packages/treeshake/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/treeshake/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/treeshake"
-    },
-    {
-      "id": "packages/treeshake/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/treeshake/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/treeshake"
-    },
-    {
-      "id": "packages/treeshake/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/treeshake/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
-      "package": "packages/treeshake"
-    },
-    {
-      "id": "packages/tsc/PATH_TRAVERSAL",
-      "language": "javascript",
-      "class": "PATH_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/tsc/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (Cannot find module '/w/lib/index.js' imported from /w/credda-path-traversal-probe.cjs).",
-      "package": "packages/tsc"
-    },
-    {
-      "id": "packages/tsc/PROTOTYPE_POLLUTION",
-      "language": "javascript",
-      "class": "PROTOTYPE_POLLUTION",
-      "cwe": "CWE-1321",
-      "site": {
-        "kind": "package",
-        "file": "packages/tsc/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package entry point could not be loaded (Cannot find module '/w/lib/index.js' imported from /w/credda-prototype-pollution-probe.cjs). Install its dependencies and re-run.",
-      "package": "packages/tsc"
-    },
-    {
-      "id": "packages/tsc/ARCHIVE_TRAVERSAL",
-      "language": "javascript",
-      "class": "ARCHIVE_TRAVERSAL",
-      "cwe": "CWE-22",
-      "site": {
-        "kind": "package",
-        "file": "packages/tsc/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (Cannot find module '/w/lib/index.js' imported from /w/credda-archive-traversal-probe.cjs).",
-      "package": "packages/tsc"
-    },
-    {
-      "id": "packages/tsc/REDIRECT_CREDENTIAL_LEAK",
-      "language": "javascript",
-      "class": "REDIRECT_CREDENTIAL_LEAK",
-      "cwe": "CWE-200",
-      "site": {
-        "kind": "package",
-        "file": "packages/tsc/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (Cannot find module '/w/lib/index.js' imported from /w/credda-redirect-leak-probe.cjs).",
-      "package": "packages/tsc"
-    },
-    {
-      "id": "packages/tsc/SIGNATURE_VERIFICATION_BYPASS",
-      "language": "javascript",
-      "class": "SIGNATURE_VERIFICATION_BYPASS",
-      "cwe": "CWE-347",
-      "site": {
-        "kind": "package",
-        "file": "packages/tsc/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (Cannot find module '/w/lib/index.js' imported from /w/credda-signature-bypass-probe.cjs).",
-      "package": "packages/tsc"
-    },
-    {
-      "id": "packages/tsc/CERTIFICATE_CHAIN_BYPASS",
-      "language": "javascript",
-      "class": "CERTIFICATE_CHAIN_BYPASS",
-      "cwe": "CWE-295",
-      "site": {
-        "kind": "package",
-        "file": "packages/tsc/package.json"
-      },
-      "verdict": "ABSTAINED",
-      "said": "Nothing measured: the package could not be loaded (Cannot find module '/w/lib/index.js' imported from /w/credda-certificate-chain-probe.cjs).",
-      "package": "packages/tsc"
-    },
-    {
-      "id": "packages/tsc/REGEX_BLOWUP@bisect.ts:56",
+      "id": "packages/soil/REGEX_BLOWUP@src/text/notes.ts:36",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/tsc/bisect.ts",
+        "file": "packages/soil/src/text/notes.ts",
+        "line": 36
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/text/notes.ts:54",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/text/notes.ts",
+        "line": 54
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/plans.ts:3",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/plans.ts",
+        "line": 3
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/plans.ts:5",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/plans.ts",
+        "line": 5
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/plans.ts:39",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/plans.ts",
+        "line": 39
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/plans.ts:95",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/plans.ts",
+        "line": 95
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/rows.ts:14",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/rows.ts",
+        "line": 14
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/rows.ts:48",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/rows.ts",
+        "line": 48
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/parts/labels.ts:21",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/parts/labels.ts",
+        "line": 21
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/parts/labels.ts:60",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/parts/labels.ts",
+        "line": 60
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/text/words.ts:12",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/text/words.ts",
+        "line": 12
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/text/words.ts:47",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/text/words.ts",
+        "line": 47
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/dates.ts:12",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/dates.ts",
+        "line": 12
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/dates.ts:66",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/dates.ts",
+        "line": 66
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/dates.ts:70",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/dates.ts",
+        "line": 70
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/dates.ts:103",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/dates.ts",
+        "line": 103
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/lists.ts:11",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/lists.ts",
+        "line": 11
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/parts/names.ts:14",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/parts/names.ts",
+        "line": 14
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/parts/names.ts:46",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/parts/names.ts",
+        "line": 46
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/text/steps.ts:24",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/text/steps.ts",
+        "line": 24
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/marks.ts:12",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/marks.ts",
+        "line": 12
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/notes20.ts:23",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/notes20.ts",
+        "line": 23
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/parts/plans21.ts:14",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/parts/plans21.ts",
+        "line": 14
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/parts/plans21.ts:71",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/parts/plans21.ts",
+        "line": 71
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/text/rows22.ts:7",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/text/rows22.ts",
+        "line": 7
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/text/rows22.ts:37",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/text/rows22.ts",
+        "line": 37
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/text/rows22.ts:46",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/text/rows22.ts",
+        "line": 46
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/labels23.ts:13",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/labels23.ts",
+        "line": 13
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/labels23.ts:40",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/labels23.ts",
+        "line": 40
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/labels23.ts:73",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/labels23.ts",
+        "line": 73
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/words24.ts:8",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/words24.ts",
+        "line": 8
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/words24.ts:44",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/words24.ts",
+        "line": 44
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/words24.ts:71",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/words24.ts",
+        "line": 71
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/parts/dates25.ts:24",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/parts/dates25.ts",
+        "line": 24
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/text/lists26.ts:6",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/text/lists26.ts",
+        "line": 6
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/text/lists26.ts:22",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/text/lists26.ts",
+        "line": 22
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/text/lists26.ts:47",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/text/lists26.ts",
+        "line": 47
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/text/lists26.ts:54",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/text/lists26.ts",
+        "line": 54
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/names27.ts:20",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/names27.ts",
+        "line": 20
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/names27.ts:71",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/names27.ts",
+        "line": 71
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/names27.ts:131",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/names27.ts",
+        "line": 131
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@lib/names27.ts:178",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/lib/names27.ts",
+        "line": 178
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/steps28.ts:3",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/steps28.ts",
+        "line": 3
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/steps28.ts:30",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/steps28.ts",
+        "line": 30
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/soil/REGEX_BLOWUP@src/steps28.ts:67",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/soil/src/steps28.ts",
+        "line": 67
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/soil"
+    },
+    {
+      "id": "packages/seeds/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/seeds/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/soil/lite.js' imported from",
+      "package": "packages/seeds"
+    },
+    {
+      "id": "packages/seeds/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/seeds/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package entry point could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/soil/lite.js' i",
+      "package": "packages/seeds"
+    },
+    {
+      "id": "packages/seeds/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/seeds/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/soil/lite.js' imported from",
+      "package": "packages/seeds"
+    },
+    {
+      "id": "packages/seeds/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/seeds/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/soil/lite.js' imported from",
+      "package": "packages/seeds"
+    },
+    {
+      "id": "packages/seeds/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/seeds/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/soil/lite.js' imported from",
+      "package": "packages/seeds"
+    },
+    {
+      "id": "packages/seeds/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/seeds/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/soil/lite.js' imported from",
+      "package": "packages/seeds"
+    },
+    {
+      "id": "packages/harvest/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/harvest/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'example-scales' imported from /w/index.ts).",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/harvest/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package entry point could not be loaded (the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'example-scales' imported from /w/index.ts). Ins",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/harvest/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'example-scales' imported from /w/index.ts).",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/harvest/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'example-scales' imported from /w/index.ts).",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/harvest/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'example-scales' imported from /w/index.ts).",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/harvest/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'example-scales' imported from /w/index.ts).",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/notes.ts:23",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/notes.ts",
+        "line": 23
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/notes.ts:63",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/notes.ts",
+        "line": 63
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/notes.ts:79",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/notes.ts",
+        "line": 79
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/notes.ts:97",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/notes.ts",
+        "line": 97
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/parts/plans.ts:25",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/parts/plans.ts",
+        "line": 25
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/parts/plans.ts:25",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/parts/plans.ts",
+        "line": 25
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/parts/plans.ts:103",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/parts/plans.ts",
+        "line": 103
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/text/rows.ts:6",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/text/rows.ts",
+        "line": 6
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/text/rows.ts:36",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/text/rows.ts",
+        "line": 36
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/text/rows.ts:51",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/text/rows.ts",
+        "line": 51
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@lib/labels.ts:10",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/lib/labels.ts",
+        "line": 10
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@lib/labels.ts:65",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/lib/labels.ts",
+        "line": 65
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@lib/labels.ts:82",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/lib/labels.ts",
+        "line": 82
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/words.ts:11",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/words.ts",
+        "line": 11
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/words.ts:56",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/words.ts",
         "line": 56
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/tsc"
+      "package": "packages/harvest"
     },
     {
-      "id": "packages/tsc/REGEX_BLOWUP@bisect.ts:57",
+      "id": "packages/harvest/REGEX_BLOWUP@src/words.ts:96",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/tsc/bisect.ts",
-        "line": 57
+        "file": "packages/harvest/src/words.ts",
+        "line": 96
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/tsc"
+      "package": "packages/harvest"
     },
     {
-      "id": "packages/tsc/REGEX_BLOWUP@bisect.ts:58",
+      "id": "packages/harvest/REGEX_BLOWUP@src/words.ts:106",
       "language": "javascript",
       "class": "REGEX_BLOWUP",
       "cwe": "CWE-1333",
       "site": {
         "kind": "source",
-        "file": "packages/tsc/bisect.ts",
-        "line": 58
+        "file": "packages/harvest/src/words.ts",
+        "line": 106
       },
       "verdict": "CLEAN",
       "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
-      "package": "packages/tsc"
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/parts/dates.ts:30",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/parts/dates.ts",
+        "line": 30
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/parts/dates.ts:76",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/parts/dates.ts",
+        "line": 76
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/parts/dates.ts:104",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/parts/dates.ts",
+        "line": 104
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/parts/dates.ts:124",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/parts/dates.ts",
+        "line": 124
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/text/lists.ts:9",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/text/lists.ts",
+        "line": 9
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/text/lists.ts:69",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/text/lists.ts",
+        "line": 69
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/text/lists.ts:115",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/text/lists.ts",
+        "line": 115
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@lib/names.ts:20",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/lib/names.ts",
+        "line": 20
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@lib/names.ts:40",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/lib/names.ts",
+        "line": 40
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/steps.ts:26",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/steps.ts",
+        "line": 26
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/harvest/REGEX_BLOWUP@src/steps.ts:78",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/harvest/src/steps.ts",
+        "line": 78
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/harvest"
+    },
+    {
+      "id": "packages/almanac/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/almanac/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/almanac"
+    },
+    {
+      "id": "packages/almanac/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/almanac/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package entry point could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ director",
+      "package": "packages/almanac"
+    },
+    {
+      "id": "packages/almanac/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/almanac/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/almanac"
+    },
+    {
+      "id": "packages/almanac/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/almanac/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/almanac"
+    },
+    {
+      "id": "packages/almanac/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/almanac/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/almanac"
+    },
+    {
+      "id": "packages/almanac/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/almanac/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/almanac"
+    },
+    {
+      "id": "packages/almanac/REGEX_BLOWUP@src/notes.ts:22",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/almanac/src/notes.ts",
+        "line": 22
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/almanac"
+    },
+    {
+      "id": "packages/almanac/REGEX_BLOWUP@src/notes.ts:73",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/almanac/src/notes.ts",
+        "line": 73
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/almanac"
+    },
+    {
+      "id": "packages/almanac/REGEX_BLOWUP@src/notes.ts:88",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/almanac/src/notes.ts",
+        "line": 88
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/almanac"
+    },
+    {
+      "id": "packages/almanac/REGEX_BLOWUP@src/parts/plans.ts:27",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/almanac/src/parts/plans.ts",
+        "line": 27
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/almanac"
+    },
+    {
+      "id": "packages/almanac/REGEX_BLOWUP@src/parts/plans.ts:80",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/almanac/src/parts/plans.ts",
+        "line": 80
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/almanac"
+    },
+    {
+      "id": "packages/greenhouse/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/greenhouse/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/greenhouse"
+    },
+    {
+      "id": "packages/greenhouse/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/greenhouse/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package entry point could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ director",
+      "package": "packages/greenhouse"
+    },
+    {
+      "id": "packages/greenhouse/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/greenhouse/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/greenhouse"
+    },
+    {
+      "id": "packages/greenhouse/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/greenhouse/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/greenhouse"
+    },
+    {
+      "id": "packages/greenhouse/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/greenhouse/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/greenhouse"
+    },
+    {
+      "id": "packages/greenhouse/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/greenhouse/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/greenhouse"
+    },
+    {
+      "id": "packages/compost/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/compost/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported fr",
+      "package": "packages/compost"
+    },
+    {
+      "id": "packages/compost/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/compost/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package entry point could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js'",
+      "package": "packages/compost"
+    },
+    {
+      "id": "packages/compost/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/compost/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported fr",
+      "package": "packages/compost"
+    },
+    {
+      "id": "packages/compost/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/compost/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported fr",
+      "package": "packages/compost"
+    },
+    {
+      "id": "packages/compost/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/compost/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported fr",
+      "package": "packages/compost"
+    },
+    {
+      "id": "packages/compost/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/compost/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported fr",
+      "package": "packages/compost"
+    },
+    {
+      "id": "packages/pruning/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/pruning/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/pruning"
+    },
+    {
+      "id": "packages/pruning/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/pruning/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package entry point could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ director",
+      "package": "packages/pruning"
+    },
+    {
+      "id": "packages/pruning/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/pruning/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/pruning"
+    },
+    {
+      "id": "packages/pruning/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/pruning/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/pruning"
+    },
+    {
+      "id": "packages/pruning/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/pruning/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/pruning"
+    },
+    {
+      "id": "packages/pruning/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/pruning/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modul",
+      "package": "packages/pruning"
+    },
+    {
+      "id": "packages/watering/PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/watering/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (Cannot find module '/w/lib/index.js' imported from /w/credda-path-traversal-probe.cjs).",
+      "package": "packages/watering"
+    },
+    {
+      "id": "packages/watering/PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "packages/watering/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package entry point could not be loaded (Cannot find module '/w/lib/index.js' imported from /w/credda-prototype-pollution-probe.cjs). Install its dependencies and re-run.",
+      "package": "packages/watering"
+    },
+    {
+      "id": "packages/watering/ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "packages/watering/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (Cannot find module '/w/lib/index.js' imported from /w/credda-archive-traversal-probe.cjs).",
+      "package": "packages/watering"
+    },
+    {
+      "id": "packages/watering/REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "packages/watering/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (Cannot find module '/w/lib/index.js' imported from /w/credda-redirect-leak-probe.cjs).",
+      "package": "packages/watering"
+    },
+    {
+      "id": "packages/watering/SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "packages/watering/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (Cannot find module '/w/lib/index.js' imported from /w/credda-signature-bypass-probe.cjs).",
+      "package": "packages/watering"
+    },
+    {
+      "id": "packages/watering/CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "packages/watering/package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the package could not be loaded (Cannot find module '/w/lib/index.js' imported from /w/credda-certificate-chain-probe.cjs).",
+      "package": "packages/watering"
+    },
+    {
+      "id": "packages/watering/REGEX_BLOWUP@src/notes.ts:15",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/watering/src/notes.ts",
+        "line": 15
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/watering"
+    },
+    {
+      "id": "packages/watering/REGEX_BLOWUP@src/notes.ts:28",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/watering/src/notes.ts",
+        "line": 28
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/watering"
+    },
+    {
+      "id": "packages/watering/REGEX_BLOWUP@src/parts/plans.ts:18",
+      "language": "javascript",
+      "class": "REGEX_BLOWUP",
+      "cwe": "CWE-1333",
+      "site": {
+        "kind": "source",
+        "file": "packages/watering/src/parts/plans.ts",
+        "line": 18
+      },
+      "verdict": "CLEAN",
+      "said": "No blow-up observed: every pumped input up to 4000 characters stayed fast.",
+      "package": "packages/watering"
     }
   ],
   "findings": [],
@@ -2138,394 +2138,394 @@
     "seed": 1,
     "budgetMs": 60000,
     "iterationsPerTarget": null,
-    "elapsedMs": 61242,
+    "elapsedMs": 61657,
     "functions": 64,
-    "calls": 1350064,
+    "calls": 2686592,
     "hits": 0,
     "proven": 0,
     "dropped": [],
     "targets": [
       {
-        "name": "packages/zod/ZodAny",
-        "iterations": 26277,
+        "name": "packages/soil/countBeds",
+        "iterations": 46769,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodArray",
-        "iterations": 27031,
+        "name": "packages/soil/drawBeds",
+        "iterations": 63100,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodBase64",
-        "iterations": 19094,
+        "name": "packages/soil/findBeds",
+        "iterations": 8906,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodBase64URL",
-        "iterations": 16380,
+        "name": "packages/soil/foldBeds",
+        "iterations": 10472,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodBigInt",
-        "iterations": 5399,
+        "name": "packages/soil/listBeds",
+        "iterations": 63492,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodBigIntFormat",
-        "iterations": 8573,
+        "name": "packages/soil/markBeds",
+        "iterations": 3644,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodBoolean",
-        "iterations": 13742,
+        "name": "packages/soil/pickBeds",
+        "iterations": 72233,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodCIDRv4",
-        "iterations": 3678,
+        "name": "packages/soil/sortBeds",
+        "iterations": 44427,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodCIDRv6",
-        "iterations": 11898,
+        "name": "packages/soil/countBulbs",
+        "iterations": 75941,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodCUID",
-        "iterations": 23562,
+        "name": "packages/soil/drawBulbs",
+        "iterations": 21599,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodCUID2",
-        "iterations": 25009,
+        "name": "packages/soil/findBulbs",
+        "iterations": 29222,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodCatch",
-        "iterations": 27506,
+        "name": "packages/soil/foldBulbs",
+        "iterations": 26918,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodCodec",
-        "iterations": 25503,
+        "name": "packages/soil/listBulbs",
+        "iterations": 18857,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodCompileAsyncError",
-        "iterations": 24195,
+        "name": "packages/soil/markBulbs",
+        "iterations": 25703,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodCompileUnsupportedError",
-        "iterations": 29287,
+        "name": "packages/soil/pickBulbs",
+        "iterations": 8125,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodCreditCard",
-        "iterations": 27082,
+        "name": "packages/soil/sortBulbs",
+        "iterations": 76117,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodCustom",
-        "iterations": 28317,
+        "name": "packages/soil/countEdges",
+        "iterations": 5047,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodCustomStringFormat",
-        "iterations": 28525,
+        "name": "packages/soil/drawEdges",
+        "iterations": 82752,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodDate",
-        "iterations": 26933,
+        "name": "packages/soil/findEdges",
+        "iterations": 78591,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodDefault",
-        "iterations": 28271,
+        "name": "packages/soil/foldEdges",
+        "iterations": 62433,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodDiscriminatedUnion",
-        "iterations": 29025,
+        "name": "packages/soil/listEdges",
+        "iterations": 29418,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodE164",
-        "iterations": 18876,
+        "name": "packages/soil/markEdges",
+        "iterations": 32884,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodEmail",
-        "iterations": 24822,
+        "name": "packages/soil/pickEdges",
+        "iterations": 74993,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodEmoji",
-        "iterations": 28074,
+        "name": "packages/soil/sortEdges",
+        "iterations": 50204,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodEnum",
-        "iterations": 25584,
+        "name": "packages/soil/countLeaves",
+        "iterations": 53370,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodError",
-        "iterations": 28185,
+        "name": "packages/soil/drawLeaves",
+        "iterations": 39858,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodExactOptional",
-        "iterations": 20681,
+        "name": "packages/soil/findLeaves",
+        "iterations": 40896,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodFile",
-        "iterations": 23999,
+        "name": "packages/soil/foldLeaves",
+        "iterations": 23134,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodFunction",
-        "iterations": 12053,
+        "name": "packages/soil/listLeaves",
+        "iterations": 10973,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodGUID",
-        "iterations": 3199,
+        "name": "packages/soil/markLeaves",
+        "iterations": 29692,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodIBAN",
-        "iterations": 25507,
+        "name": "packages/soil/pickLeaves",
+        "iterations": 65161,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodIPv4",
-        "iterations": 31235,
+        "name": "packages/soil/sortLeaves",
+        "iterations": 34646,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodIPv6",
-        "iterations": 18477,
+        "name": "packages/soil/countPaths",
+        "iterations": 72073,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodISODate",
-        "iterations": 30583,
+        "name": "packages/soil/drawPaths",
+        "iterations": 18953,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodISODateTime",
-        "iterations": 31985,
+        "name": "packages/soil/findPaths",
+        "iterations": 42667,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodISODuration",
-        "iterations": 21066,
+        "name": "packages/soil/foldPaths",
+        "iterations": 86514,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodISOTime",
-        "iterations": 18724,
+        "name": "packages/soil/listPaths",
+        "iterations": 46785,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodInstanceOf",
-        "iterations": 19147,
+        "name": "packages/soil/markPaths",
+        "iterations": 68331,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodIntersection",
-        "iterations": 20318,
+        "name": "packages/soil/pickPaths",
+        "iterations": 65476,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodJWT",
-        "iterations": 28988,
+        "name": "packages/soil/sortPaths",
+        "iterations": 14160,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodKSUID",
-        "iterations": 6662,
+        "name": "packages/soil/countRoots",
+        "iterations": 66956,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodLazy",
-        "iterations": 3360,
+        "name": "packages/soil/drawRoots",
+        "iterations": 73401,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodLiteral",
-        "iterations": 3487,
+        "name": "packages/soil/findRoots",
+        "iterations": 80164,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodMAC",
-        "iterations": 5821,
+        "name": "packages/soil/foldRoots",
+        "iterations": 30264,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodMap",
-        "iterations": 16284,
+        "name": "packages/soil/listRoots",
+        "iterations": 58755,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodNaN",
-        "iterations": 23846,
+        "name": "packages/soil/markRoots",
+        "iterations": 69483,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodNanoID",
-        "iterations": 29158,
+        "name": "packages/soil/pickRoots",
+        "iterations": 17887,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodNever",
-        "iterations": 22685,
+        "name": "packages/soil/sortRoots",
+        "iterations": 5240,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodNonOptional",
-        "iterations": 23182,
+        "name": "packages/soil/countRows",
+        "iterations": 35072,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodNull",
-        "iterations": 13280,
+        "name": "packages/soil/drawRows",
+        "iterations": 36602,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodNullable",
-        "iterations": 19153,
+        "name": "packages/soil/findRows",
+        "iterations": 22023,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodNumber",
-        "iterations": 2131,
+        "name": "packages/soil/foldRows",
+        "iterations": 8326,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodNumberFormat",
-        "iterations": 6911,
+        "name": "packages/soil/listRows",
+        "iterations": 36805,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodObject",
-        "iterations": 14995,
+        "name": "packages/soil/markRows",
+        "iterations": 49064,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodOptional",
-        "iterations": 25729,
+        "name": "packages/soil/pickRows",
+        "iterations": 22457,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodPipe",
-        "iterations": 26593,
+        "name": "packages/soil/sortRows",
+        "iterations": 50451,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodPrefault",
-        "iterations": 27922,
+        "name": "packages/soil/countSeeds",
+        "iterations": 59165,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodPreprocess",
-        "iterations": 27746,
+        "name": "packages/soil/drawSeeds",
+        "iterations": 9609,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodPromise",
-        "iterations": 27577,
+        "name": "packages/soil/findSeeds",
+        "iterations": 54857,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodReadonly",
-        "iterations": 29105,
+        "name": "packages/soil/foldSeeds",
+        "iterations": 23433,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodRealError",
-        "iterations": 33090,
+        "name": "packages/soil/listSeeds",
+        "iterations": 28293,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodRecord",
-        "iterations": 30022,
+        "name": "packages/soil/markSeeds",
+        "iterations": 57418,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodSet",
-        "iterations": 20492,
+        "name": "packages/soil/pickSeeds",
+        "iterations": 50620,
         "stoppedBy": "time",
         "found": []
       },
       {
-        "name": "packages/zod/ZodString",
-        "iterations": 24043,
+        "name": "packages/soil/sortSeeds",
+        "iterations": 15711,
         "stoppedBy": "time",
         "found": []
       }
@@ -2534,45 +2534,45 @@
   },
   "unproven": [],
   "timings": {
-    "probesMs": 66612,
-    "fuzzMs": 61242,
-    "totalMs": 130370
+    "probesMs": 26839,
+    "fuzzMs": 61657,
+    "totalMs": 90791
   },
   "untested": [
     {
       "language": "javascript",
-      "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/zod/mini/index.js' imported from /w/src/index.ts)",
-      "package": "packages/mini"
+      "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/soil/lite.js' imported from /w/src/index.ts)",
+      "package": "packages/seeds"
     },
     {
       "language": "javascript",
-      "reason": "the package could not be loaded for fuzzing: the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'execa' imported from /w/index.ts",
-      "package": "packages/bench"
-    },
-    {
-      "language": "javascript",
-      "reason": "the package could not be loaded for fuzzing: nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modules",
-      "package": "packages/docs"
+      "reason": "the package could not be loaded for fuzzing: the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'example-scales' imported from /w/index.ts",
+      "package": "packages/harvest"
     },
     {
       "language": "javascript",
       "reason": "the package could not be loaded for fuzzing: nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modules",
-      "package": "packages/integration"
-    },
-    {
-      "language": "javascript",
-      "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mini/index.js' imported from /w/src/index.ts); src/index.cts (Cannot use import statement outside a module); src/index.mts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mi",
-      "package": "packages/resolution"
+      "package": "packages/almanac"
     },
     {
       "language": "javascript",
       "reason": "the package could not be loaded for fuzzing: nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modules",
-      "package": "packages/treeshake"
+      "package": "packages/greenhouse"
+    },
+    {
+      "language": "javascript",
+      "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported from /w/src/index.ts); src/index.cts (Cannot use import statement outside a module); src/index.mts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported from /w/src/index.mts)",
+      "package": "packages/compost"
+    },
+    {
+      "language": "javascript",
+      "reason": "the package could not be loaded for fuzzing: nothing to load: package.json names no main or exports file that exists, there is no index file, and there is no src/ or source/ directory with modules",
+      "package": "packages/pruning"
     },
     {
       "language": "javascript",
       "reason": "the package could not be loaded for fuzzing: Cannot find module '/w/lib/index.js' imported from /fuzz/worker.cjs",
-      "package": "packages/tsc"
+      "package": "packages/watering"
     }
   ],
   "workspaceScan": {
@@ -2586,13 +2586,13 @@
     "scanned": 8,
     "exercised": 1,
     "notTested": [
-      "packages/mini",
-      "packages/bench",
-      "packages/docs",
-      "packages/integration",
-      "packages/resolution",
-      "packages/treeshake",
-      "packages/tsc"
+      "packages/seeds",
+      "packages/harvest",
+      "packages/almanac",
+      "packages/greenhouse",
+      "packages/compost",
+      "packages/pruning",
+      "packages/watering"
     ],
     "overCap": [],
     "root": {
@@ -2603,8 +2603,8 @@
   },
   "packages": [
     {
-      "path": "packages/zod",
-      "name": "zod",
+      "path": "packages/soil",
+      "name": "@example-garden/soil",
       "scope": "full",
       "languages": [
         "javascript"
@@ -2612,9 +2612,9 @@
       "exercised": true,
       "installed": true,
       "summary": {
-        "attempted": 89,
+        "attempted": 76,
         "proven": 0,
-        "clean": 83,
+        "clean": 70,
         "abstained": 6,
         "timedOut": 0,
         "crashed": 0,
@@ -2626,394 +2626,394 @@
         "seed": 1,
         "budgetMs": 60000,
         "iterationsPerTarget": null,
-        "elapsedMs": 60121,
+        "elapsedMs": 60025,
         "functions": 64,
-        "calls": 1350064,
+        "calls": 2686592,
         "hits": 0,
         "proven": 0,
         "dropped": [],
         "targets": [
           {
-            "name": "ZodAny",
-            "iterations": 26277,
+            "name": "countBeds",
+            "iterations": 46769,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodArray",
-            "iterations": 27031,
+            "name": "drawBeds",
+            "iterations": 63100,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodBase64",
-            "iterations": 19094,
+            "name": "findBeds",
+            "iterations": 8906,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodBase64URL",
-            "iterations": 16380,
+            "name": "foldBeds",
+            "iterations": 10472,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodBigInt",
-            "iterations": 5399,
+            "name": "listBeds",
+            "iterations": 63492,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodBigIntFormat",
-            "iterations": 8573,
+            "name": "markBeds",
+            "iterations": 3644,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodBoolean",
-            "iterations": 13742,
+            "name": "pickBeds",
+            "iterations": 72233,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodCIDRv4",
-            "iterations": 3678,
+            "name": "sortBeds",
+            "iterations": 44427,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodCIDRv6",
-            "iterations": 11898,
+            "name": "countBulbs",
+            "iterations": 75941,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodCUID",
-            "iterations": 23562,
+            "name": "drawBulbs",
+            "iterations": 21599,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodCUID2",
-            "iterations": 25009,
+            "name": "findBulbs",
+            "iterations": 29222,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodCatch",
-            "iterations": 27506,
+            "name": "foldBulbs",
+            "iterations": 26918,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodCodec",
-            "iterations": 25503,
+            "name": "listBulbs",
+            "iterations": 18857,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodCompileAsyncError",
-            "iterations": 24195,
+            "name": "markBulbs",
+            "iterations": 25703,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodCompileUnsupportedError",
-            "iterations": 29287,
+            "name": "pickBulbs",
+            "iterations": 8125,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodCreditCard",
-            "iterations": 27082,
+            "name": "sortBulbs",
+            "iterations": 76117,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodCustom",
-            "iterations": 28317,
+            "name": "countEdges",
+            "iterations": 5047,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodCustomStringFormat",
-            "iterations": 28525,
+            "name": "drawEdges",
+            "iterations": 82752,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodDate",
-            "iterations": 26933,
+            "name": "findEdges",
+            "iterations": 78591,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodDefault",
-            "iterations": 28271,
+            "name": "foldEdges",
+            "iterations": 62433,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodDiscriminatedUnion",
-            "iterations": 29025,
+            "name": "listEdges",
+            "iterations": 29418,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodE164",
-            "iterations": 18876,
+            "name": "markEdges",
+            "iterations": 32884,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodEmail",
-            "iterations": 24822,
+            "name": "pickEdges",
+            "iterations": 74993,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodEmoji",
-            "iterations": 28074,
+            "name": "sortEdges",
+            "iterations": 50204,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodEnum",
-            "iterations": 25584,
+            "name": "countLeaves",
+            "iterations": 53370,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodError",
-            "iterations": 28185,
+            "name": "drawLeaves",
+            "iterations": 39858,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodExactOptional",
-            "iterations": 20681,
+            "name": "findLeaves",
+            "iterations": 40896,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodFile",
-            "iterations": 23999,
+            "name": "foldLeaves",
+            "iterations": 23134,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodFunction",
-            "iterations": 12053,
+            "name": "listLeaves",
+            "iterations": 10973,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodGUID",
-            "iterations": 3199,
+            "name": "markLeaves",
+            "iterations": 29692,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodIBAN",
-            "iterations": 25507,
+            "name": "pickLeaves",
+            "iterations": 65161,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodIPv4",
-            "iterations": 31235,
+            "name": "sortLeaves",
+            "iterations": 34646,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodIPv6",
-            "iterations": 18477,
+            "name": "countPaths",
+            "iterations": 72073,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodISODate",
-            "iterations": 30583,
+            "name": "drawPaths",
+            "iterations": 18953,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodISODateTime",
-            "iterations": 31985,
+            "name": "findPaths",
+            "iterations": 42667,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodISODuration",
-            "iterations": 21066,
+            "name": "foldPaths",
+            "iterations": 86514,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodISOTime",
-            "iterations": 18724,
+            "name": "listPaths",
+            "iterations": 46785,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodInstanceOf",
-            "iterations": 19147,
+            "name": "markPaths",
+            "iterations": 68331,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodIntersection",
-            "iterations": 20318,
+            "name": "pickPaths",
+            "iterations": 65476,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodJWT",
-            "iterations": 28988,
+            "name": "sortPaths",
+            "iterations": 14160,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodKSUID",
-            "iterations": 6662,
+            "name": "countRoots",
+            "iterations": 66956,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodLazy",
-            "iterations": 3360,
+            "name": "drawRoots",
+            "iterations": 73401,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodLiteral",
-            "iterations": 3487,
+            "name": "findRoots",
+            "iterations": 80164,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodMAC",
-            "iterations": 5821,
+            "name": "foldRoots",
+            "iterations": 30264,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodMap",
-            "iterations": 16284,
+            "name": "listRoots",
+            "iterations": 58755,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodNaN",
-            "iterations": 23846,
+            "name": "markRoots",
+            "iterations": 69483,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodNanoID",
-            "iterations": 29158,
+            "name": "pickRoots",
+            "iterations": 17887,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodNever",
-            "iterations": 22685,
+            "name": "sortRoots",
+            "iterations": 5240,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodNonOptional",
-            "iterations": 23182,
+            "name": "countRows",
+            "iterations": 35072,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodNull",
-            "iterations": 13280,
+            "name": "drawRows",
+            "iterations": 36602,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodNullable",
-            "iterations": 19153,
+            "name": "findRows",
+            "iterations": 22023,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodNumber",
-            "iterations": 2131,
+            "name": "foldRows",
+            "iterations": 8326,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodNumberFormat",
-            "iterations": 6911,
+            "name": "listRows",
+            "iterations": 36805,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodObject",
-            "iterations": 14995,
+            "name": "markRows",
+            "iterations": 49064,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodOptional",
-            "iterations": 25729,
+            "name": "pickRows",
+            "iterations": 22457,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodPipe",
-            "iterations": 26593,
+            "name": "sortRows",
+            "iterations": 50451,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodPrefault",
-            "iterations": 27922,
+            "name": "countSeeds",
+            "iterations": 59165,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodPreprocess",
-            "iterations": 27746,
+            "name": "drawSeeds",
+            "iterations": 9609,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodPromise",
-            "iterations": 27577,
+            "name": "findSeeds",
+            "iterations": 54857,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodReadonly",
-            "iterations": 29105,
+            "name": "foldSeeds",
+            "iterations": 23433,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodRealError",
-            "iterations": 33090,
+            "name": "listSeeds",
+            "iterations": 28293,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodRecord",
-            "iterations": 30022,
+            "name": "markSeeds",
+            "iterations": 57418,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodSet",
-            "iterations": 20492,
+            "name": "pickSeeds",
+            "iterations": 50620,
             "stoppedBy": "time",
             "found": []
           },
           {
-            "name": "ZodString",
-            "iterations": 24043,
+            "name": "sortSeeds",
+            "iterations": 15711,
             "stoppedBy": "time",
             "found": []
           }
@@ -3026,18 +3026,18 @@
           "failed": [],
           "overCap": 0,
           "cap": 32,
-          "filesLoaded": 95,
-          "node": "v22.23.5"
+          "filesLoaded": 8,
+          "node": "v22.22.0"
         }
       },
       "timings": {
-        "probesMs": 5875,
-        "fuzzMs": 60121
+        "probesMs": 6890,
+        "fuzzMs": 60025
       }
     },
     {
-      "path": "packages/mini",
-      "name": "@zod/mini",
+      "path": "packages/seeds",
+      "name": "@example-garden/seeds",
       "scope": "full",
       "languages": [
         "javascript"
@@ -3045,7 +3045,7 @@
       "exercised": false,
       "installed": true,
       "linked": [
-        "packages/zod"
+        "packages/soil"
       ],
       "summary": {
         "attempted": 6,
@@ -3062,43 +3062,43 @@
         "seed": 1,
         "budgetMs": 60000,
         "iterationsPerTarget": null,
-        "elapsedMs": 163,
+        "elapsedMs": 300,
         "functions": 0,
         "calls": 0,
         "hits": 0,
         "proven": 0,
         "dropped": [],
         "targets": [],
-        "note": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/zod/mini/index.js' imported from /w/src/index.ts)",
+        "note": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/soil/lite.js' imported from /w/src/index.ts)",
         "reach": {
           "from": "modules",
           "imported": [],
           "failed": [
             {
               "module": "src/index.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/zod/mini/index.js' imported from /w/src/index.ts"
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/soil/lite.js' imported from /w/src/index.ts"
             }
           ],
           "overCap": 0,
           "cap": 32,
-          "filesLoaded": 1,
-          "node": "v22.23.5"
+          "filesLoaded": 7,
+          "node": "v22.22.0"
         }
       },
       "untested": [
         {
           "language": "javascript",
-          "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/zod/mini/index.js' imported from /w/src/index.ts)"
+          "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/soil/lite.js' imported from /w/src/index.ts)"
         }
       ],
       "timings": {
-        "probesMs": 1189,
-        "fuzzMs": 163
+        "probesMs": 5397,
+        "fuzzMs": 300
       }
     },
     {
-      "path": "packages/bench",
-      "name": "@zod/benchmarks",
+      "path": "packages/harvest",
+      "name": "@example-garden/harvest",
       "scope": "full",
       "languages": [
         "javascript"
@@ -3106,9 +3106,9 @@
       "exercised": false,
       "installed": true,
       "summary": {
-        "attempted": 24,
+        "attempted": 34,
         "proven": 0,
-        "clean": 18,
+        "clean": 28,
         "abstained": 6,
         "timedOut": 0,
         "crashed": 0,
@@ -3120,43 +3120,43 @@
         "seed": 1,
         "budgetMs": 60000,
         "iterationsPerTarget": null,
-        "elapsedMs": 168,
+        "elapsedMs": 290,
         "functions": 0,
         "calls": 0,
         "hits": 0,
         "proven": 0,
         "dropped": [],
         "targets": [],
-        "note": "the package could not be loaded for fuzzing: the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'execa' imported from /w/index.ts",
+        "note": "the package could not be loaded for fuzzing: the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'example-scales' imported from /w/index.ts",
         "reach": {
           "from": "entry",
           "imported": [],
           "failed": [
             {
               "module": "index.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find package 'execa' imported from /w/index.ts"
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find package 'example-scales' imported from /w/index.ts"
             }
           ],
           "overCap": 0,
           "cap": 32,
-          "filesLoaded": 1,
-          "node": "v22.23.5"
+          "filesLoaded": 4,
+          "node": "v22.22.0"
         }
       },
       "untested": [
         {
           "language": "javascript",
-          "reason": "the package could not be loaded for fuzzing: the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'execa' imported from /w/index.ts"
+          "reason": "the package could not be loaded for fuzzing: the source entry index.ts could not be loaded: ERR_MODULE_NOT_FOUND: Cannot find package 'example-scales' imported from /w/index.ts"
         }
       ],
       "timings": {
-        "probesMs": 1034,
-        "fuzzMs": 168
+        "probesMs": 7316,
+        "fuzzMs": 290
       }
     },
     {
-      "path": "packages/docs",
-      "name": "@zod/docs",
+      "path": "packages/almanac",
+      "name": "@example-garden/almanac",
       "scope": "full",
       "languages": [
         "javascript"
@@ -3164,9 +3164,9 @@
       "exercised": false,
       "installed": true,
       "summary": {
-        "attempted": 8,
+        "attempted": 11,
         "proven": 0,
-        "clean": 2,
+        "clean": 5,
         "abstained": 6,
         "timedOut": 0,
         "crashed": 0,
@@ -3178,7 +3178,7 @@
         "seed": 1,
         "budgetMs": 60000,
         "iterationsPerTarget": null,
-        "elapsedMs": 145,
+        "elapsedMs": 171,
         "functions": 0,
         "calls": 0,
         "hits": 0,
@@ -3194,13 +3194,13 @@
         }
       ],
       "timings": {
-        "probesMs": 55009,
-        "fuzzMs": 145
+        "probesMs": 1776,
+        "fuzzMs": 171
       }
     },
     {
-      "path": "packages/integration",
-      "name": "@zod/integration",
+      "path": "packages/greenhouse",
+      "name": "@example-garden/greenhouse",
       "scope": "full",
       "languages": [
         "javascript"
@@ -3208,8 +3208,8 @@
       "exercised": false,
       "installed": true,
       "linked": [
-        "packages/mini",
-        "packages/zod"
+        "packages/soil",
+        "packages/seeds"
       ],
       "summary": {
         "attempted": 6,
@@ -3226,7 +3226,7 @@
         "seed": 1,
         "budgetMs": 60000,
         "iterationsPerTarget": null,
-        "elapsedMs": 146,
+        "elapsedMs": 185,
         "functions": 0,
         "calls": 0,
         "hits": 0,
@@ -3242,13 +3242,13 @@
         }
       ],
       "timings": {
-        "probesMs": 726,
-        "fuzzMs": 146
+        "probesMs": 3504,
+        "fuzzMs": 185
       }
     },
     {
-      "path": "packages/resolution",
-      "name": "@zod/resolution",
+      "path": "packages/compost",
+      "name": "@example-garden/compost",
       "scope": "full",
       "languages": [
         "javascript"
@@ -3256,8 +3256,8 @@
       "exercised": false,
       "installed": true,
       "linked": [
-        "packages/mini",
-        "packages/zod"
+        "packages/soil",
+        "packages/seeds"
       ],
       "summary": {
         "attempted": 6,
@@ -3274,21 +3274,21 @@
         "seed": 1,
         "budgetMs": 60000,
         "iterationsPerTarget": null,
-        "elapsedMs": 195,
+        "elapsedMs": 212,
         "functions": 0,
         "calls": 0,
         "hits": 0,
         "proven": 0,
         "dropped": [],
         "targets": [],
-        "note": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mini/index.js' imported from /w/src/index.ts); src/index.cts (Cannot use import statement outside a module); src/index.mts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mi",
+        "note": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported from /w/src/index.ts); src/index.cts (Cannot use import statement outside a module); src/index.mts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported from /w/src/index.mts)",
         "reach": {
           "from": "modules",
           "imported": [],
           "failed": [
             {
               "module": "src/index.ts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mini/index.js' imported from /w/src/index.ts"
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported from /w/src/index.ts"
             },
             {
               "module": "src/index.cts",
@@ -3296,29 +3296,29 @@
             },
             {
               "module": "src/index.mts",
-              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mini/index.js' imported from /w/src/index.mts"
+              "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported from /w/src/index.mts"
             }
           ],
           "overCap": 0,
           "cap": 32,
-          "filesLoaded": 3,
-          "node": "v22.23.5"
+          "filesLoaded": 8,
+          "node": "v22.22.0"
         }
       },
       "untested": [
         {
           "language": "javascript",
-          "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mini/index.js' imported from /w/src/index.ts); src/index.cts (Cannot use import statement outside a module); src/index.mts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@zod/mi"
+          "reason": "the package could not be loaded for fuzzing: no source module could be loaded: src/index.ts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported from /w/src/index.ts); src/index.cts (Cannot use import statement outside a module); src/index.mts (ERR_MODULE_NOT_FOUND: Cannot find module '/w/node_modules/@example-garden/seeds/index.js' imported from /w/src/index.mts)"
         }
       ],
       "timings": {
-        "probesMs": 889,
-        "fuzzMs": 195
+        "probesMs": 8610,
+        "fuzzMs": 212
       }
     },
     {
-      "path": "packages/treeshake",
-      "name": "@zod/treeshaking",
+      "path": "packages/pruning",
+      "name": "@example-garden/pruning",
       "scope": "full",
       "languages": [
         "javascript"
@@ -3340,7 +3340,7 @@
         "seed": 1,
         "budgetMs": 60000,
         "iterationsPerTarget": null,
-        "elapsedMs": 170,
+        "elapsedMs": 188,
         "functions": 0,
         "calls": 0,
         "hits": 0,
@@ -3356,13 +3356,13 @@
         }
       ],
       "timings": {
-        "probesMs": 1169,
-        "fuzzMs": 170
+        "probesMs": 3096,
+        "fuzzMs": 188
       }
     },
     {
-      "path": "packages/tsc",
-      "name": "@zod/tsc-perftest",
+      "path": "packages/watering",
+      "name": "@example-garden/watering",
       "scope": "full",
       "languages": [
         "javascript"
@@ -3384,7 +3384,7 @@
         "seed": 1,
         "budgetMs": 60000,
         "iterationsPerTarget": null,
-        "elapsedMs": 134,
+        "elapsedMs": 286,
         "functions": 0,
         "calls": 0,
         "hits": 0,
@@ -3400,8 +3400,8 @@
         }
       ],
       "timings": {
-        "probesMs": 721,
-        "fuzzMs": 134
+        "probesMs": 6343,
+        "fuzzMs": 286
       }
     },
     {

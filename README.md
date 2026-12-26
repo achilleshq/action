@@ -1798,6 +1798,9 @@ pr-comment.mjs             security mode with pr-comment on: the fingerprint, th
                            fork check, and the one comment it posts, edits or
                            leaves alone through the GitHub API, with a fetch
                            handed in. Imported by run.mjs; never a step of its own
+finding-identity.mjs       the one fingerprint of a proven finding, which the pull
+                           request comment, Linear and Jira all show. Imported by
+                           pr-comment.mjs and integrations.mjs; never a step
 sweep.mjs                  the sweep orchestration: discover, reproduce each
                            candidate up to max-candidates, and open a pull request
                            per verified fix through the shared delivery code.
@@ -1862,7 +1865,7 @@ SYNC.md                    why the release procedure lives in the private engine
 LICENSE                    Apache-2.0
 .gitignore                 one line: `node_modules/`, which nothing here creates
 .github/workflows/ci.yml   three jobs on every pull request and push to main: the
-                           two checks below and the node --test suites. What can
+                           three checks below and the node --test suites. What can
                            be proved with no engine, no network and no customer
 .github/workflows/release-canary.yml  runs the pinned engine through this action
                            on one package with a known flaw and on its fixed
@@ -1873,6 +1876,11 @@ LICENSE                    Apache-2.0
 .github/check-shipped.mjs  proves the tree a customer fetches is complete: every
                            module parses, every import and every path action.yml
                            runs is TRACKED, and both files name one version
+.github/check-fixtures.mjs  fails when a fixture names a project that is not ours,
+                           not made up and without a published, fixed flaw. The
+                           rule is in SYNC.md
+.github/check-fixtures.test.mjs  node:test over that check, on good and bad examples.
+                           No network; `node --test` runs it
 .github/check-manifest.rb  proves action.yml is valid YAML and would install, and
                            that every name its expressions, and its steps'
                            scripts, reach for is one that exists
@@ -1930,8 +1938,10 @@ test/delivery-branches.test.mjs  node:test over where a proposed fix goes, what 
 .github/fixtures/security-fix/  those engine outputs, and where they came from
 .github/fixtures/security-reach/  real engine outputs for that test, and where they
                            came from
-.github/fixtures/security-workspace/  real workspace reports the engine wrote on
-                           three public monorepos, and where they came from
+.github/fixtures/security-workspace/  made-up workspace reports in the engine's
+                           shape, and how they were built
+.github/fixtures/finding-identity/  engine reports on three published flaws for the
+                           fingerprint tests, and the comments and issues filed before it
 .github/ISSUE_TEMPLATE/    the two reports worth having: an install that failed,
                            and a run whose report was wrong
 .github/CODEOWNERS         who reviews: the engineering owners

@@ -1,23 +1,24 @@
 # Where these fixtures came from
 
-Every `security.json` here was written by `credda security`, not by hand.
+These three reports are made up. No engine wrote them and no project was
+scanned. The owners, projects, packages, files, functions, patterns, times and
+counts of files and calls are invented.
 
-The engine was run from source on the `feat/workspace-scan` branch of the
-engine repository (core pull request #213), the first engine that scans every
-package of a workspace. So `engineVersion` is the CLI package's own version
-(1.2.0), not a release number. Each checkout was a local clone of a public
-monorepo, scanned at the workspace root with the whole workspace in scope:
+- `workspace-clean.json`: `example-garden`, 8 packages. 8 scanned, 1
+  exercised, nothing proven.
+- `workspace-over-cap.json`: `example-bakery`, 24 packages. 10 scanned, 5
+  exercised, 14 over the cap, nothing proven.
+- `workspace-findings.json`: `example-museum`, 30 packages. 10 scanned, 3
+  exercised, 20 over the cap, and 2 proven findings.
 
-- `zod.json`: colinhacks/zod, a workspace of 8 packages declared in
-  package.json. 1 exercised.
-- `changesets.json`: changesets/changesets, a pnpm workspace of 24 packages.
-  10 scanned, 5 exercised, 14 over the cap.
-- `material-ui.json`: mui/material-ui, a pnpm workspace of 30 packages. 10
-  scanned, 3 exercised, 20 over the cap, and 2 proven findings.
+How they were built: a script filled a list of invented packages into the shape
+of a workspace report. The keys, their order and the sentences around the names
+are what the first engine that scans every package of a workspace writes, so
+`engineVersion` is that build's own number (1.2.0) and not a release.
 
-Two changes were made after the engine wrote each file, and only these: the
-absolute path of the checkout on the machine that ran it was rewritten to
-`/home/runner/work/_temp/<name>`, and each finding's `program` (the exploit)
-was replaced by a note giving its length. No source code of those projects is
-in these files beyond what the engine itself wrote: file paths, function names,
-and the probe sentences.
+The two findings are of the class `REGEX_BLOWUP`, and their patterns come from
+textbooks. Since v0.1.31 the engine reports a slow pattern only as a claim, so a
+report of today does not hold such a finding. They are here because the tests
+need a finding with a line number, and this is the only class that has one.
+Comments and issues from older reports can still be open, and a finding that
+moved must be found again in them.

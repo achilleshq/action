@@ -6,7 +6,8 @@ Every `security.json` here was written by `credda security`, not by hand.
   archive verified against its lockfile, run through this Action's own `run.mjs`
   with `mode: security`. The checkouts were the `flat` package, version 5.0.2,
   with its `__proto__` guard removed (`flat-vulnerable`) and as published
-  (`flat-clean`). Neither has a `fuzz.reach` record, because v0.1.17 does not
+  (`flat-clean`). The flaw is public and fixed in 5.0.1 (GHSA-2j2x-2gpw-g8fm).
+  Neither has a `fuzz.reach` record, because v0.1.17 does not
   write one.
 - `ts-not-loaded.json`, `ts-loaded.json` and `ts-xss.json`: the engine run from
   source in the release-candidate checkout, so `engineVersion` is the CLI
@@ -19,6 +20,7 @@ Every `security.json` here was written by `credda security`, not by hand.
   `CREDDA_XSS_PROBE=1`, and has one proven finding.
 
 Two changes were made after the engine wrote each file, and only these:
-absolute paths on the machine that ran it were rewritten to
-`/home/runner/work/_temp`, and each finding's `program` (the exploit, 17 KB to
-30 KB each) was replaced by a note giving its length.
+absolute paths on the machine that ran it were rewritten, the checkout's to
+`/home/runner/work/_temp/flat` or `/home/runner/work/_temp/toolshed`, and each
+finding's `program` (the exploit, 17 KB to 30 KB each) was replaced by a note
+giving its length.

@@ -34,8 +34,24 @@ Not on `@v1` yet.
   there. Security mode's summary, Slack headline and pull request comment say
   Achilles where they said Credda.
 - **What to do:** nothing, unless a script of yours searches the summary or the
-  comment for `Credda security`. Outputs and the hidden `<!-- credda:security -->`
-  marker are unchanged.
+  comment for `Credda security`. Outputs are unchanged.
+
+### Changed: one fingerprint for a finding, and what the pull request comment calls gone
+
+- **Before:** the comment, Linear and Jira used two fingerprints. Linear and Jira
+  filed a finding again when its line moved. When several jobs wrote to one
+  comment, a job that proved nothing said that the findings of another job no
+  longer prove. So did a smaller scan, another engine version and a re-run on an
+  older commit.
+- **Now:** all three show the same fingerprint, `creddafp` and 20 characters, with
+  no line number in it. The comment keeps what each job proved. It calls a finding
+  gone only when the same job ran the same check again, with the same engine, and
+  it came back clean. Comments and open issues from before are found and kept.
+- **Also:** the hidden first line of the comment is now
+  `<!-- achilles:security -->`. A workflow that stays on an older commit of this
+  action keeps a comment of its own.
+- **What to do:** nothing, unless a script of yours searches for a `csec-`
+  fingerprint or for `<!-- credda:security -->`.
 
 ### Changed: messages for a run that cannot start, and annotations for how it ended
 

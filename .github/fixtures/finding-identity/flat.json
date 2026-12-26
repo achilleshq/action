@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "tool": "credda security",
+  "engineVersion": "0.1.31",
+  "generatedAt": "2026-12-12T08:30:06.262Z",
+  "checkout": "/home/runner/work/_temp/flat",
+  "installed": true,
+  "summary": {
+    "attempted": 6,
+    "proven": 1,
+    "clean": 0,
+    "abstained": 5,
+    "timedOut": 0,
+    "crashed": 0,
+    "notRun": 0
+  },
+  "probes": [
+    {
+      "id": "PATH_TRAVERSAL",
+      "language": "javascript",
+      "class": "PATH_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no exported store or path function read the in-base control, so nothing confined a path for this probe to escape. 0 class(es) and 3 function(s) were tried."
+    },
+    {
+      "id": "PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "verdict": "PROVEN",
+      "said": "Calling `unflatten` once with an input through `__proto__` leaves a property on Object.prototype under a key only that input named; the same call through an ordinary key did not, and loading the package alone did not. Witnessed in two fresh processes, each with its own key. First: unflatten fn(payload).",
+      "oracle": "witness-single-input"
+    },
+    {
+      "id": "ARCHIVE_TRAVERSAL",
+      "language": "javascript",
+      "class": "ARCHIVE_TRAVERSAL",
+      "cwe": "CWE-22",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the benign control entry never extracted, so nothing here drove an extractor. 3 exported function(s) and 10 call shape(s) were tried."
+    },
+    {
+      "id": "REDIRECT_CREDENTIAL_LEAK",
+      "language": "javascript",
+      "class": "REDIRECT_CREDENTIAL_LEAK",
+      "cwe": "CWE-200",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: the redirect was never followed, so nothing here drove a client (12 calls accepted)."
+    },
+    {
+      "id": "SIGNATURE_VERIFICATION_BYPASS",
+      "language": "javascript",
+      "class": "SIGNATURE_VERIFICATION_BYPASS",
+      "cwe": "CWE-347",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no export behaved as a signature verifier (accepting a genuine token and rejecting one signed with a different key), so nothing here could be tested (0 candidates by name)."
+    },
+    {
+      "id": "CERTIFICATE_CHAIN_BYPASS",
+      "language": "javascript",
+      "class": "CERTIFICATE_CHAIN_BYPASS",
+      "cwe": "CWE-295",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "verdict": "ABSTAINED",
+      "said": "Nothing measured: no certificate-chain verifier of a shape this probe can drive (pki.createCertificate, createCaStore, verifyCertificateChain and md.sha256)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "PROTOTYPE_POLLUTION",
+      "language": "javascript",
+      "class": "PROTOTYPE_POLLUTION",
+      "cwe": "CWE-1321",
+      "site": {
+        "kind": "package",
+        "file": "package.json"
+      },
+      "sentence": "Calling `unflatten` once with an input through `__proto__` leaves a property on Object.prototype under a key only that input named; the same call through an ordinary key did not, and loading the package alone did not. Witnessed in two fresh processes, each with its own key. First: unflatten fn(payload).",
+      "program": "[the exploit program, 19729 characters, removed from this fixture]",
+      "programFile": "credda-prototype-pollution-probe.cjs",
+      "oracle": "witness-single-input"
+    }
+  ]
+}
