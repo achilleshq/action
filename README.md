@@ -193,7 +193,11 @@ run. The witness does not cover every class yet, so coverage has two parts
 independent confirmed it. Claims are not in `security-findings` and not in code
 scanning. They are in `security.json`, as probes with the verdict `CLAIMED`; a
 fuzz hit is under `dropped` in the fuzz record. Set `keep-report: 'true'` to keep
-that file. `REFUSED` means a witness checked a claim and it did not hold. On
+that file. `REFUSED` means a witness checked a claim and it did not hold. An engine
+after v0.1.31 can also write `TAMPERED`: the package interfered with the check of a
+claim, so there is no answer. It is counted as a claim, never as clean. If other
+checks did get an answer, code scanning is still updated, and GitHub may then mark
+an earlier alert of that class as fixed. That is not evidence of a fix. On
 `main`, and on `@v1` from its next move, the job summary also counts claims by
 class and the `security-claims` output holds their number.
 
@@ -433,6 +437,14 @@ package was not exercised. *What this run reached* counts the packages found,
 scanned, exercised, not tested and over the cap, then gives one line per
 exercised package and lists the rest with their reasons. Long lists are cut
 and say how many are not shown; `keep-report` keeps the full `security.json`.
+When the scan of a package has no result, for example because the disk was full,
+an engine after v0.1.31 keeps what it found in the other packages. The job then fails. The
+job summary and the pull request comment still give the findings of the packages
+that were scanned, and name the one that was not. Code scanning is not updated,
+because an upload would let GitHub close the earlier alerts of that package, and
+`sarif-path` is empty. The steps after it, such as Slack, Linear and Jira, do not
+run. Read an output of such a run in a step with `if: always()`.
+
 Each proven finding names its package. The engine starts a package's finding
 ids with the package path, and that prefix is what names it.
 
@@ -555,16 +567,19 @@ class never reads as a clean result. An unknown name fails the job.
 
 `fix: 'true'` asks your own model for a patch for each class of finding an
 exploit proved. It needs a model key: `anthropic-api-key`, or `model-api-key`
-with `model-base-url` (see *Using your own model*). The patch is applied to a
+with `model-base-url` (see *Using your own model*). An engine that has fixed
+rules tries those first, and asks no model for a patch a rule wrote. Engine
+v0.1.31 has none. The patch is applied to a
 temp copy, never to your checkout, and judged by the check-fix gates: the
 exploit again, a fixed list of its variants, a fuzz of the patched functions, a
 functional control, and your test suite. Only a patch the engine marks
 `FIX_PROVEN` is kept. It needs engine v0.1.18 or later.
 
 The job summary gets a *Fixes* section: per class, whether the fix was proven,
-rejected (and at which gate) or not attempted (and why). With no model key,
-nothing is attempted, the summary says so, and the job ends exactly as it would
-without `fix`.
+rejected (and at which gate) or not attempted (and why). With no model key, only
+fixed rules are tried. Engine v0.1.31 has none, so nothing is attempted. The
+summary says so, and the job ends exactly as it would without `fix`. The summary,
+the commit and the pull request say whether a model or a rule wrote the patch.
 
 Each proven patch is written to the directory in the `fix-patches` output, with
 the pull request body beside it. With `open-pull-request: 'true'` and the two
@@ -1015,7 +1030,7 @@ trigger.
 | `mode` | `investigate` | `investigate` reproduces a labelled issue; `triage` reads a newly opened one; `discover` reads the repository and reports what nobody filed; `sweep` discovers, reproduces, and opens a pull request per verified fix; `security` runs exploit probes and reports only proven findings. |
 | `upload-sarif` | `'true'` | **Security mode only.** Uploads proven findings to GitHub code scanning. Needs `security-events: write`. A refused upload does not fail the job. |
 | `extra-probes` | `''` | **Security mode only, opt-in.** A comma-separated list of `injection`, `ssrf` and `xss`, the probe classes the engine keeps behind flags. An unknown name fails the job. See *Extra probe classes*. |
-| `fix` | `'false'` | **Security mode only, opt-in.** Asks your own model for a patch per proven finding class and keeps only a patch the check-fix gates prove. Needs a model key. With `open-pull-request` on, opens a pull request for each fix the gates proved. See *Proposing fixes*. |
+| `fix` | `'false'` | **Security mode only, opt-in.** Asks your own model for a patch per proven finding class and keeps only a patch the check-fix gates prove. Needs a model key. Engines after v0.1.31 can also write some patches by a fixed rule, without one. With `open-pull-request` on, opens a pull request for each fix the gates proved. See *Proposing fixes*. |
 | `keep-report` | `'false'` | **Security mode only, opt-in.** Copies `security.json`, `security.md` and the SARIF files to the directory in `security-report-path`, for your own `actions/upload-artifact` step. They hold the exploit programs. See *Keeping the report*. |
 | `pr-comment` | `'false'` | **Security mode only, opt-in.** On a `pull_request` event, keeps one comment on the pull request listing only proven findings, edited in place on each run. Posts nothing when nothing is proven and there is no earlier comment. Needs `pull-requests: write`. Never posts on a pull request from a fork. See *One comment on the pull request*. |
 | `ci-verdict` | `'false'` | **Any mode, opt-in.** Labels each failed job of this workflow run as `CI, not the code` or `no verdict`, using [ci-verdict](https://github.com/achilleshq/ci-verdict) on GitHub's job data, and writes the table to the job summary. Each row cites the evidence it rests on. Nothing is rerun, so no label is proven. **ci-verdict's precision has not been measured on labelled real runs.** Needs `actions: read`. Never comments and never fails the job. See *Labelling failed jobs*. |
@@ -1080,7 +1095,7 @@ If you have pinned either input explicitly, nothing here affects you.
 | --- | --- | --- |
 | `security-findings` | security | How many findings were proven. Claims are not counted, so `0` says nothing about the classes that can only be reported as claims. See *Security mode*. |
 | `security-claims` | security | **Not on `@v1` yet.** How many probe successes and fuzzer hits nothing independent confirmed. Not findings, and many are wrong: 12 of 29 fired on already fixed versions on our npm scorecard. See *Security mode* before you gate on it. Empty when the engine listed no probes. |
-| `sarif-path` | security | Absolute path of the SARIF file on the runner. |
+| `sarif-path` | security | Absolute path of the SARIF file on the runner. Empty when a package of a monorepo was not scanned. |
 | `security-fixes` | security | With `fix` on, how many fixes the check-fix gates proved (`FIX_PROVEN`). Empty when `fix` is off. |
 | `fix-patches` | security | With `fix` on, a directory on the runner holding each proven patch and its pull request body, for `actions/upload-artifact`. Empty when no fix was proven. |
 | `security-json-path` | security | Absolute path of `security.json` on the runner: the proven findings in full. |
@@ -1539,6 +1554,7 @@ because that list is what somebody reads before they open the log.
 | A pull request from a fork | *Fetch and verify the Credda engine* | Skip the job on forks, with the `if:` line in [the workflow](#add-it-to-a-repository). GitHub gives those jobs no id-token, so adding the permission does not help. |
 | `mode: security` on a runner that is not Linux | *Refuse a runner that cannot run the exploit probes* | Set `runs-on: ubuntu-latest`. |
 | `mode: security`, and the engine stopped before it wrote a result | *Run Credda* | Read the engine's message just above the error. On a self-hosted runner, check that Docker is running. |
+| `mode: security`, and the scan of a package in a monorepo has no result | *Run Credda* | Run the job again. The job summary names the package and the reason, and has the findings of the other packages. Code scanning is not updated. |
 | Your package did not load, or exports nothing | none | The job is green, and the summary says your code was not tested and what to check. See *What this run reached*. |
 | `mode: security`, and a dependency did not install, such as one from a private registry | none | The job is green, and the summary says your code was not exercised. Private registries are not supported. See *How your package is installed*. |
 | Our service or bucket is down | *Fetch and verify the Credda engine* | Nothing on your side. Three attempts, then the job fails saying it is our outage. Mirror the archive if you cannot tolerate it. |
@@ -1888,6 +1904,14 @@ test/deliver-core.test.mjs  node:test over the commit deliver-core.mjs pushes: i
 .github/uses-steps.test.mjs  node:test over action.yml: a step that runs another
                            action reads no tool settings from the scanned
                            folder. No network; `node --test` runs it
+test/rule-patches.test.mjs  node:test over a patch written by a fixed rule and a
+                           check the package interfered with. No dependency;
+                           integrations.test.mjs imports it, so CI runs it
+test/lost-package.test.mjs  node:test over a monorepo scan with no result for one
+                           package. A stand-in engine and a GitHub API on
+                           127.0.0.1; integrations.test.mjs imports it
+test/triage-gaps.test.mjs  node:test over the flag triage passes to the engine;
+                           integrations.test.mjs imports it
 test/delivery-branches.test.mjs  node:test over where a proposed fix goes, what its
                            branch is called, what delivery leaves in the checkout,
                            and the notify-url request. A stand-in engine, a local
