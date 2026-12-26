@@ -95,6 +95,59 @@ export function codeSpan(text) {
 /** An engine version such as 0.1.18, or '' when the text is not one. */
 export const engineVersionText = (v) => (/^v?\d{1,4}\.\d{1,4}\.\d{1,6}(?:-[A-Za-z0-9.]{1,40})?$/.test(String(v ?? '')) ? String(v) : '');
 
+/* ------------------------------ a report without its details ------------------------------ */
+
+/**
+ * The mark on the report publicReport (exploit-details.mjs) makes when the details are hidden. It is a symbol, so
+ * nothing written in security.json can set or clear it. Such a report holds only fields that may be public, and each
+ * function below that would name a place, a program or a sentence asks here and says where they are in place of it.
+ * `quiet` is whether the run found nothing the engine's own notes could quote, so those notes are in it.
+ */
+export const HIDDEN = Symbol('exploit details are hidden');
+
+/** Whether this report has its details left out. */
+export const detailsHidden = (report) => report?.[HIDDEN] !== undefined;
+
+/** How to see the engine's own reasons, which a page with the details hidden leaves out. */
+const SEE_REASONS =
+  "Set `keep-report: 'true'` to keep them in `security.json`, or `exploit-details: 'show'` to print them on this page.";
+
+/** Said wherever a report or a patch can become an artifact and the details are hidden. */
+export const ARTIFACT_WARNING =
+  '**An artifact is not private on a public repository.** Every signed-in GitHub user can download it. ' +
+  'The files in `security-report-path` and `fix-patches` hold the details this page leaves out.';
+
+/** Findings, or anything else with a class, counted by class and language: `{ cls, cwe, python, count }` in the engine's order. */
+export function countByClass(list) {
+  const seen = new Map();
+  for (const one of list) {
+    const cls = classToken(one?.class);
+    const python = one?.language === 'python';
+    const key = `${cls}${python ? ' python' : ''}`;
+    const row = seen.get(key) ?? { cls, cwe: '', python, count: 0 };
+    row.count += 1;
+    if (row.cwe === '' && /^CWE-[0-9]{1,5}$/.test(String(one?.cwe))) row.cwe = one.cwe;
+    seen.set(key, row);
+  }
+  return [...seen.values()];
+}
+
+/** One row of countByClass as a list item: "- **PATH_TRAVERSAL** (CWE-22): 2 findings". */
+export const classRow = ({ cls, cwe, python, count }, what) =>
+  `- **${cls}**${cwe ? ` (${cwe})` : ''}${python ? ', Python' : ''}: ${count} ${what}${count === 1 ? '' : 's'}`;
+
+/** The proven findings when the details are hidden: each class with its count and the usual fix. */
+export function hiddenFindings(result) {
+  const lines = [];
+  for (const row of countByClass(securityCounts(result).findings)) {
+    const words = Object.hasOwn(PROVEN_WORDS, row.cls) ? PROVEN_WORDS[row.cls] : null;
+    lines.push(classRow(row, 'finding'));
+    if (words) lines.push(`  ${words.title}. Usual fix: ${words.fix}`);
+    lines.push('');
+  }
+  return lines;
+}
+
 /** What a clean run says, on the job summary and in Slack. */
 export const NOTHING_PROVEN =
   'No exploit succeeded. That is not an audit: it says the probes Achilles has did not prove a ' +
@@ -212,6 +265,9 @@ export function fixFor(fixes, delivered, findingId) {
     }
     const url = pullRequestUrl(d.url);
     if (d.outcome === 'opened') return url ? { text: `${proven} Pull request opened:`, url } : { text: `${proven} A pull request was opened.`, url: '' };
+    if (d.outcome === 'already-proposed' && d.loose === true) {
+      return { text: `${proven} A pull request for this class and the same files was already open. Check that it covers this finding${url ? ':' : '.'}`, url };
+    }
     if (d.outcome === 'already-proposed') return { text: `${proven} A pull request for it was already open${url ? ':' : '.'}`, url };
     return { text: `${proven} No pull request was opened. The job summary says why.`, url: '' };
   }
@@ -288,8 +344,12 @@ export function extraProbesLines(names, result) {
   return names.map((name) => {
     const p = EXTRA_PROBES[name];
     const head = `- \`${name}\` (${p.cls}):`;
-    const ran = probes.filter((x) => x?.class === p.cls).length;
-    if (ran > 0) return `${head} ${ran} probe${ran === 1 ? '' : 's'} ran. ${p.claimsOnly ? 'This class can only be reported as a claim, never as proven.' : 'Only a proven finding is listed above.'}`;
+    const listed = probes.filter((x) => x?.class === p.cls);
+    const not = listed.filter((x) => ['NOT_RUN', 'CRASHED', 'TIMED_OUT'].includes(x.verdict)).length;
+    const ran = listed.length - not;
+    const notRan = not > 0 ? `${not} probe${not === 1 ? '' : 's'} did not run to the end.` : '';
+    if (listed.length > 0 && ran === 0) return `${head} ${notRan} This run says nothing about this class.`;
+    if (ran > 0) return `${head} ${ran} probe${ran === 1 ? '' : 's'} ran.${notRan === '' ? '' : ` ${notRan}`} ${p.claimsOnly ? 'This class can only be reported as a claim, never as proven.' : 'Only a proven finding is listed above.'}`;
     const older = compareVersions(version, p.since);
     if (older === -1) return `${head} not available in this engine (Achilles ${version}). It needs v${p.since} or later. Nothing was probed for it.`;
     if (older === null) {
@@ -305,7 +365,7 @@ export function extraProbesLines(names, result) {
 const whole = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null);
 
 /** The verdicts security.json uses, by the key `security-reach` gives them. */
-const VERDICTS = [
+export const VERDICTS = [
   ['PROVEN', 'proven'],
   ['CLAIMED', 'claimed'],
   ['REFUSED', 'refused'],
@@ -370,7 +430,7 @@ const FUZZ_KIND_WORDS = { pollution: 'prototype pollution', recursion: 'uncontro
  * proven pollution finding already names is the same defect, found twice: it is
  * proven, so listing it as unconfirmed too would contradict the finding above it.
  */
-function fuzzClaimed(d, result) {
+export function fuzzClaimed(d, result) {
   if (!String(d?.reason ?? '').startsWith(FUZZ_CLAIM)) return false;
   return d.kind !== 'pollution' || !securityCounts(result).findings.some((f) => f?.class === 'PROTOTYPE_POLLUTION' && f.language !== 'python' && exportName(f) !== '' && exportName(f) === d.target);
 }
@@ -500,20 +560,42 @@ export function summaryLead(result) {
     : '**Nothing was proven in this run.**';
 }
 
+/** Whether the report is about Python and about no JavaScript package, so advice on package.json would be wrong. */
+function onlyPython(result) {
+  const has = (language) => (plainProbes(result) ?? []).some((p) => p?.language === language);
+  // A Python repository can have a `fuzz` record too, which says that there is no package.json.
+  if (has('javascript') || typeof result?.installed === 'boolean' || (whole(result?.fuzz?.functions) ?? 0) > 0) return false;
+  return has('python') || [result?.pythonFuzz, result?.python].some((v) => v !== null && typeof v === 'object');
+}
+
 /** What to do next, for each way a security run can end. */
 export function nextSteps(result) {
   const steps = [];
   const lost = lostPackages(result).length > 0;
-  if (lost) steps.push('Run this job again. It failed because a package was not scanned. If that happens again, the reason is named above: a full disk or too little memory on the runner is a common one.');
+  const hidden = detailsHidden(result);
+  const noReasons = result?.[HIDDEN]?.quiet === false;
+  if (lost) {
+    steps.push(hidden
+      ? "Run this job again. It failed because a package was not scanned. A full disk or too little memory on the runner is a common reason. The engine's own reason is in `security.json`: set `keep-report: 'true'` to keep it."
+      : 'Run this job again. It failed because a package was not scanned. If that happens again, the reason is named above: a full disk or too little memory on the runner is a common one.');
+  }
   if (reachWarning(result) !== null) {
     if (!lost) steps.push('Do not read the green job as a pass. Your code was not tested.');
     if (result?.unsupported !== null && typeof result?.unsupported === 'object') {
       steps.push('Security mode reads JavaScript and TypeScript packages with a `package.json`, and Python packages with a manifest, at the root of the checkout.');
     } else if (workspaceReach(result) !== null) {
-      steps.push("The packages are named below, each with the engine's reason. Fix the first one and run again.");
+      steps.push(noReasons
+        ? `The packages are named below. The engine's reason for each is not shown there. ${SEE_REASONS} Then fix the first one and run again.`
+        : "The packages are named below, each with the engine's reason. Fix the first one and run again.");
     } else if (result?.installed === false) {
-      const why = typeof result.installError === 'string' && result.installError !== '' ? ` The engine said: ${plain(result.installError, 300)}` : '';
+      const why = typeof result.installError === 'string' && result.installError !== '' ? ` The engine said: ${plain(result.installError, 300)}` : noReasons ? ` What the engine said about it is not shown here. ${SEE_REASONS}` : '';
       steps.push(`Fix the install. An npm package is installed from the public npm registry, with install scripts off and without your \`.npmrc\`, so a dependency from a private registry does not install.${why}`);
+    } else if (probesFailed(result)) {
+      steps.push('Run this job again. The probes failed or never started, which is not a result about your code. A full disk or too little memory on the runner is a common reason. ' +
+        `For a Python package, also check that it builds with \`pip\`.${noReasons ? ` The engine's own reason is not shown here. ${SEE_REASONS}` : ''}`);
+    } else if (onlyPython(result)) {
+      steps.push(`Check that your package builds with \`pip\`, and that its modules import without a service or a setting that only your own machine has.${noReasons ? ` The engine's own reason is not shown here. ${SEE_REASONS}` : ''}`);
+      steps.push('If this repository is an application that has no function to call, security mode cannot test it.');
     } else {
       const w = /(^|[^\w/])\/w(\/|\b)/.test(reachWarning(result).said) ? " In the engine's message, `/w` is your repository inside the sandbox." : '';
       steps.push('Check that your package loads. Achilles loads the entry that `package.json` names in `exports` or `main`, and tries the source when there is no build output. ' +
@@ -522,11 +604,15 @@ export function nextSteps(result) {
     }
   } else if (securityCounts(result).findings.length > 0) {
     steps.push('Decide whether untrusted input can reach it. The exploit shows the code is unsafe when it is called with hostile input. It does not show that your product passes it such input.');
-    steps.push('Replay it. Each finding below has the command.');
+    steps.push(hidden
+      ? 'Read the details: the function, the input and the program that proved it. They are not on this page. The end of it says where they are.'
+      : 'Replay it. Each finding below has the command.');
     steps.push('Fix it and push. The next run tries the exploits again.');
     if (!lost) steps.push('This job stays green whatever it finds. To block a merge, fail the job when the `security-findings` output is above 0.');
   } else {
-    if ((securityClaims(result)?.total ?? 0) > 0) steps.push('Look at each claim below. It may be a real defect or a false alarm: nothing independent confirmed it.');
+    if ((securityClaims(result)?.total ?? 0) > 0) {
+      steps.push(`Look at each claim${hidden ? ', in the report that `keep-report` keeps' : ' below'}. It may be a real defect or a false alarm: nothing independent confirmed it.`);
+    }
     else if (partialReach(result)) steps.push('There is nothing to fix from this run, but part of this repository was not tested.');
     else steps.push('There is nothing to fix from this run.');
     steps.push('Read *What this run reached* below. It says how much of your code was called.');
@@ -574,8 +660,13 @@ export function claimsSection(result) {
     lines.push('A probe or the fuzzer says it succeeded, and nothing independent confirmed it. Check these by hand.', '');
     lines.push(...c.claimed.map(([label, n]) => `- ${label}: ${n}`), ...(c.tampered ?? []).map(([label, n]) => `- ${label}, interfered with: ${n}`), '');
     if (c.tampered !== undefined) lines.push('**Interfered with** means the package interfered with the separate run that checked the claim, so there is no answer. That is not a pass.', '');
-    lines.push('Where to look:', '', ...claimPlaces(result), '');
-    lines.push("Set `keep-report: 'true'` to keep `security.json`, which also has what each probe printed.", '');
+    if (detailsHidden(result)) {
+      lines.push("Where each claim is, and what its probe printed, are not shown here. Claims never go to code scanning. Set `keep-report: 'true'` to keep both in `security.json`. " +
+        "`exploit-details: 'show'` prints only the places on this page.", '');
+    } else {
+      lines.push('Where to look:', '', ...claimPlaces(result), '');
+      lines.push("Set `keep-report: 'true'` to keep `security.json`, which also has what each probe printed.", '');
+    }
   }
   if (c !== null && c.refused.length > 0) {
     const n = c.refused.reduce((a, [, k]) => a + k, 0);
@@ -701,6 +792,26 @@ export function findingPackage(finding, result) {
 /** How a finding's package reads in a sentence: "in package `a`" or "in the workspace root". `name` wraps the path for the format. */
 export const packageWords = (pkg, name = (s) => s) => (pkg === '' ? '' : pkg === '.' ? 'in the workspace root' : `in package ${name(pkg)}`);
 
+/** The verdicts of a probe that reached no code. A verdict this action does not know is not one of these. */
+const REACHED_NOTHING = ['ABSTAINED', 'TIMED_OUT', 'CRASHED', 'NOT_RUN'];
+
+/**
+ * Whether security.json shows a whole scan that reached no code: nothing proven, no probe with an answer and no fuzz
+ * call. An engine after v0.1.31 exits 5 for such a scan. A regular expression probe does not count, as in the engine:
+ * it is about a pattern in the source. A report without the lists or the counts does not show it, so the answer is no.
+ */
+export function testedNothing(result) {
+  if (!Array.isArray(result?.findings) || result.findings.length > 0 || !Array.isArray(result?.probes)) return false;
+  if (result.probes.some((p) => p?.class !== 'REGEX_BLOWUP' && !REACHED_NOTHING.includes(p?.verdict))) return false;
+  return fuzzRecords(result).every(([, z]) => whole(z.calls) === 0);
+}
+
+/** Whether there were probes to run and every one of them failed or never started. That says nothing about how the package is made. */
+export function probesFailed(result) {
+  const probes = (plainProbes(result) ?? []).filter((p) => p?.class !== 'REGEX_BLOWUP');
+  return probes.length > 0 && probes.every((p) => p?.verdict === 'NOT_RUN' || p?.verdict === 'CRASHED');
+}
+
 /**
  * Whether part of what was in scope was not exercised, as `security-reach`'s
  * `partial` gives it. On a workspace report: at least one package was not
@@ -742,6 +853,8 @@ export function partialReach(result) {
  *      crashed or did not run.
  *   4. a source-load record (`fuzz.reach` or `python.reach`) imported nothing.
  *   5. no probe ran and no function was fuzzed.
+ *   6. none of these, and still no probe but a regular expression's got an
+ *      answer and no fuzz call was made (`testedNothing`).
  * A field that is absent is not evidence either way, so an older engine is
  * judged on the fields it does write.
  */
@@ -763,7 +876,8 @@ export function limitedReach(result) {
   const probes = plainProbes(result) ?? [];
   const driving = probes.filter((p) => p?.site?.kind === 'package');
   if (driving.length > 0 && !driving.some((p) => ['CLEAN', 'CLAIMED', 'REFUSED', 'TAMPERED'].includes(p?.verdict))) {
-    reasons.push(`none of the ${driving.length} probe${driving.length === 1 ? '' : 's'} that call the package's exports found code ${driving.length === 1 ? 'it' : 'they'} could drive`);
+    reasons.push(`none of the ${driving.length} probe${driving.length === 1 ? '' : 's'} that call the package's exports ${
+      probesFailed(result) ? 'ran to its end' : `found code ${driving.length === 1 ? 'it' : 'they'} could drive`}`);
   }
   for (const r of [result?.fuzz?.reach, result?.python?.reach]) {
     if (r && Array.isArray(r.imported) && r.imported.length === 0) {
@@ -772,6 +886,7 @@ export function limitedReach(result) {
     }
   }
   if (probes.length === 0 && fuzzed === 0) reasons.push('no probe ran and no function was fuzzed');
+  if (reasons.length === 0 && testedNothing(result)) reasons.push('no probe but those of regular expressions got an answer, and the fuzzer called no function');
   if (reasons.length === 0) return { reasons, said: '' };
   const notes = [result?.fuzz?.note, result?.pythonFuzz?.note, result?.python?.note, result?.note].filter((n) => typeof n === 'string' && n !== '');
   const probeSaid = driving.find((p) => p?.verdict !== 'CLEAN' && typeof p?.said === 'string' && p.said !== '')?.said;
@@ -810,6 +925,8 @@ export function updatesCodeScanning(result) {
   // One upload replaces the results of the whole repository, so it would close the alerts of a package that was not scanned.
   if (lostPackages(result).length > 0) return false;
   if (onlyInterfered(result)) return false;
+  // Also when a regular expression had an answer: a Python probe for those has the package as its place.
+  if (testedNothing(result)) return false;
   if (limitedReach(result).reasons.length === 0) return true;
   if (workspaceReach(result) !== null || result?.installed === false) return false;
   return (plainProbes(result) ?? []).some((p) => p?.site?.kind === 'package' && ['CLEAN', 'CLAIMED', 'REFUSED', 'UNPROVEN'].includes(p?.verdict));
@@ -911,6 +1028,12 @@ export function unprovenSection(result, escape = (t) => t) {
     'An exploit ran, but only through a function that compiles template source. Running attacker-written template source is what that function is for, so these are not counted as findings.',
     '',
   ];
+  if (detailsHidden(result)) {
+    lines.push(...countByClass(all).map((row) => classRow(row, 'pattern')), '',
+      "Where each one is, the engine's sentence and the exploit are not shown here. They never go to code scanning. Set `keep-report: 'true'` to keep all three in `security.json`. " +
+        "`exploit-details: 'show'` prints the place and the sentence on this page, and not the exploit.", '');
+    return lines;
+  }
   for (const one of all.slice(0, MAX_UNPROVEN_LISTED)) {
     const site = siteText(one?.site, codeSpan);
     const cls = classToken(one?.class);
@@ -1112,6 +1235,7 @@ export function reachSection(result) {
     items.push(`Achilles could not delete its temp directory ${name(oneLine(dir).slice(0, 300))}. It holds only a copy of the checkout. Delete it by hand.`);
   }
   if (left.length > MAX_FAILED) items.push(`${left.length - MAX_FAILED} more temp directories were left behind. security.json lists them.`);
+  if (result?.[HIDDEN]?.quiet === false) items.push(`The engine's own notes and reasons are not shown here, because they can quote a finding. ${SEE_REASONS}`);
   if (items.length === 0) items.push('security.json records nothing about what this run reached.');
   lines.push(...items.map((i) => `- ${i}`), '');
   if (w !== null) lines.push(...workspaceLines(w, name, text));

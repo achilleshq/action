@@ -68,6 +68,9 @@ const runUrl =
     ? null
     : `${get('GITHUB_SERVER_URL') || 'https://github.com'}/${repository}/actions/runs/${runId}`;
 const mode = get('CREDDA_MODE');
+// run.mjs decided whether the log and the job summary may give details. Without its word they may not, so a line
+// below then has no words of a server or of an error in it. What is sent to the destination is the same either way.
+const shown = mode !== 'security' || get('CREDDA_DETAILS_SHOWN') === 'true';
 const asCount = (v) => (Number.isInteger(Number.parseInt(v, 10)) && Number.parseInt(v, 10) > 0 ? Number.parseInt(v, 10) : 0);
 
 try {
@@ -107,8 +110,9 @@ try {
           reach: loaded?.reach ?? '',
           warning: loaded?.warning ?? null,
           workspace: loaded?.workspace ?? null,
+          shown,
         });
-        say((await sendSlack({ webhookUrl: url, message, fetch: globalThis.fetch })).line);
+        say((await sendSlack({ webhookUrl: url, message, fetch: globalThis.fetch, shown })).line);
       }
     }
   } else if (destination === 'linear' || destination === 'jira') {
@@ -127,6 +131,7 @@ try {
         runUrl,
         max,
         fetch: globalThis.fetch,
+        shown,
       });
       say(r.line);
     } else {
@@ -146,6 +151,7 @@ try {
           runUrl,
           max,
           fetch: globalThis.fetch,
+          shown,
         });
         say(r.line);
       }
@@ -154,6 +160,7 @@ try {
     say(`integrate.mjs was given '${destination}', which is not slack, linear or jira. Nothing was sent.`);
   }
 } catch (error) {
-  say(`Delivery to ${destination} stopped: ${error instanceof Error ? error.message : String(error)}. This run is unaffected.`);
+  const said = error instanceof Error ? (shown ? error.message : error.name) : shown ? String(error) : 'Error';
+  say(`Delivery to ${destination} stopped: ${said}. This run is unaffected.`);
 }
 process.exit(0);

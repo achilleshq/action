@@ -99,6 +99,13 @@ export function checkUrl(value, input) {
   return null;
 }
 
+/**
+ * The note on a cut text, and where the rest is, when `exploit-details` keeps the details off the run page. Slack, Linear
+ * and Jira still get them, because the workflow's owner chose those places. Only what points to that page changes.
+ */
+const HIDDEN_CUT = ' [cut; the full text is in security.json, which keep-report keeps]';
+const REPORT_WORDS = 'in `security.json`, which `keep-report` keeps';
+
 const firstLine = (text) => oneLine(text).trim();
 
 /** The first line of a text, cut to `max` with "..." as the job summary cuts it. Not escaped: slackText escapes the whole block. */
@@ -216,10 +223,10 @@ export const mrkdwn = (text) =>
   String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/@(?=(channel|here|everyone)\b)/gi, '@​');
 
 /** Escaped mrkdwn cut to fit `max` after escaping, with the note. */
-const slackText = (raw, max) => {
+const slackText = (raw, max, note) => {
   let room = max;
-  let out = mrkdwn(cap(raw, room));
-  while (out.length > max) out = mrkdwn(cap(raw, (room -= out.length - max)));
+  let out = mrkdwn(cap(raw, room, note));
+  while (out.length > max) out = mrkdwn(cap(raw, (room -= out.length - max), note));
   return out;
 };
 
@@ -227,8 +234,9 @@ const slackText = (raw, max) => {
  * Block Kit message. At most 5 proven findings; unproven only as a labelled count.
  * `reach` is findings.mjs's one line of counts and `warning` its reachWarning, so
  * a run that could not exercise the code never posts as "No exploit succeeded".
+ * `shown` is false when the run page leaves the details out.
  */
-export function slackMessage({ repository, mode, outcome, runUrl, findings, unprovenCount, statedFindings, probes = 0, fuzzed = 0, claims = 0, reach = '', warning = null, workspace = null }) {
+export function slackMessage({ repository, mode, outcome, runUrl, findings, unprovenCount, statedFindings, probes = 0, fuzzed = 0, claims = 0, reach = '', warning = null, workspace = null, shown = true }) {
   const security = mode === 'security';
   const count = security ? findings.length : statedFindings;
   const limited = security && count === 0 && warning !== null;
@@ -275,10 +283,10 @@ export function slackMessage({ repository, mode, outcome, runUrl, findings, unpr
     // The URL passed pullRequestUrl, so it holds no character mrkdwn acts on.
     const fix = f.fix ? `\n${mrkdwn(f.fix.text)}${f.fix.url ? ` <${f.fix.url}|${f.fix.url}>` : ''}` : '';
     const room = SLACK_TEXT_LIMIT - head.length - fix.length - 1;
-    blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `${head}${slackText(`${where}\n${f.words ? `${f.words.what} Usual fix: ${f.words.fix}\n` : ''}${f.sentence}`, room)}${fix}` } });
+    blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `${head}${slackText(`${where}\n${f.words ? `${f.words.what} Usual fix: ${f.words.fix}\n` : ''}${f.sentence}`, room, shown ? undefined : HIDDEN_CUT)}${fix}` } });
   }
   if (findings.length > 5) {
-    blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: `${findings.length - 5} more proven finding(s) on the job summary.` }] });
+    blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: `${findings.length - 5} more proven finding(s) ${shown ? 'on the job summary' : REPORT_WORDS}.` }] });
   }
   if (security && reach) {
     blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: slackText(reach, SLACK_TEXT_LIMIT) }] });
@@ -307,14 +315,19 @@ async function request(fetch, url, init, timeoutMs) {
   return { status: response.status, ok: response.ok, json };
 }
 
-function failure(label, error, secrets) {
+/** An error whose first words are this file's own. `more` is what a server said. */
+const ours = (text, more = '') => Object.assign(new Error(`${text}${more}`), { ours: text });
+
+/** `shown` false leaves out every word this file did not write: a server can answer with the text it was sent. */
+function failure(label, error, secrets, shown = true) {
   const code = error?.cause?.code ?? error?.code;
+  if (!shown) return `${label} was not delivered: ${error?.ours ?? `${error?.name ?? 'Error'}${code ? ` ${code}` : ''}`}. This run is unaffected.`;
   const said = error instanceof Error ? `${error.name}${code ? ` ${code}` : ''}: ${error.message}` : String(error);
   return `${label} was not delivered: ${firstLine(scrub(said, secrets))}. This run is unaffected.`;
 }
 
 /** Posts the Slack message. Never throws; the URL is never in the returned line. */
-export async function sendSlack({ webhookUrl, message, fetch, timeoutMs = TIMEOUT_MS }) {
+export async function sendSlack({ webhookUrl, message, fetch, timeoutMs = TIMEOUT_MS, shown = true }) {
   let path = '';
   try {
     path = new URL(webhookUrl).pathname;
@@ -331,7 +344,7 @@ export async function sendSlack({ webhookUrl, message, fetch, timeoutMs = TIMEOU
     if (!r.ok) return { sent: false, line: `Slack was not delivered: the webhook answered ${r.status}. This run is unaffected.` };
     return { sent: true, line: 'Slack message sent.' };
   } catch (error) {
-    return { sent: false, line: failure('Slack', error, secrets) };
+    return { sent: false, line: failure('Slack', error, secrets, shown) };
   }
 }
 
@@ -340,13 +353,15 @@ export async function sendSlack({ webhookUrl, message, fetch, timeoutMs = TIMEOU
 const issueTitle = (f) => cap(`Achilles: ${findingWords(f)}`, 255, '...');
 
 /** Says where the exploit is when it does not fit. */
-const programNote = (f, runUrl) =>
+const programNote = (f, runUrl, shown) =>
   `The exploit program (${f.program.length} characters) is too long for this description. ` +
-  `It is on the run's job summary${runUrl ? ` (${runUrl})` : ''} and in the SARIF file, under this result's exploitProgram.`;
+  (shown
+    ? `It is on the run's job summary${runUrl ? ` (${runUrl})` : ''} and in the SARIF file, under this result's exploitProgram.`
+    : 'It is in security.json, as this finding\'s program. Set keep-report to keep that file.');
 
 export { markdownText };
 
-export function linearDescription(f, runUrl, fp) {
+export function linearDescription(f, runUrl, fp, shown = true) {
   const head = [
     ...(f.words ? [`${f.words.what} Usual fix: ${f.words.fix}`, ''] : []),
     markdownText(f.sentence),
@@ -364,9 +379,9 @@ export function linearDescription(f, runUrl, fp) {
     const fence = fenceFor(f.program);
     const full = [...head, 'The exploit program that proved it:', '', `${fence}${f.language}`, f.program, fence, '', ...tail].join('\n');
     if (full.length <= DESCRIPTION_LIMIT) return full;
-    head.push(markdownText(programNote(f, null)), '');
+    head.push(markdownText(programNote(f, null, shown)), '');
   }
-  return cap([...head, ...tail].join('\n'), DESCRIPTION_LIMIT);
+  return cap([...head, ...tail].join('\n'), DESCRIPTION_LIMIT, shown ? undefined : HIDDEN_CUT);
 }
 
 const p = (...content) => ({ type: 'paragraph', content });
@@ -374,14 +389,15 @@ const p = (...content) => ({ type: 'paragraph', content });
 const t = (text, marks) => ({ type: 'text', text: String(text) === '' ? '-' : String(text), ...(marks ? { marks } : {}) });
 
 /** The issue description in Atlassian Document Format. Text nodes are plain text, so no markup forms. */
-export function jiraDescription(f, runUrl, fp) {
+export function jiraDescription(f, runUrl, fp, shown = true) {
+  const cut = shown ? undefined : HIDDEN_CUT;
   const content = [
     ...(f.words ? [p(t(`${f.words.what} Usual fix: ${f.words.fix}`))] : []),
-    p(t(cap(f.sentence || f.class, 2000))),
+    p(t(cap(f.sentence || f.class, 2000, cut))),
     p(t(`CWE: ${f.cwe || 'n/a'}`)),
-    p(t(`Site: ${cap(f.site || 'not stated', 2000)}`)),
-    ...(f.package ? [p(t(`Package: ${cap(f.package === '.' ? 'the workspace root' : f.package, 2000)}`))] : []),
-    p(t(`Achilles finding id: ${cap(f.id, 2000)}`)),
+    p(t(`Site: ${cap(f.site || 'not stated', 2000, cut)}`)),
+    ...(f.package ? [p(t(`Package: ${cap(f.package === '.' ? 'the workspace root' : f.package, 2000, cut)}`))] : []),
+    p(t(`Achilles finding id: ${cap(f.id, 2000, cut)}`)),
     p(t(`Achilles fingerprint: ${fp}`)),
     ...(f.fix ? [f.fix.url ? p(t(`${f.fix.text} `), t(f.fix.url, [{ type: 'link', attrs: { href: f.fix.url } }])) : p(t(f.fix.text))] : []),
   ];
@@ -390,7 +406,7 @@ export function jiraDescription(f, runUrl, fp) {
     const code = { type: 'codeBlock', attrs: { language: f.language === 'python' ? 'python' : 'javascript' }, content: [t(f.program)] };
     const full = { type: 'doc', version: 1, content: [...content, p(t('The exploit program that proved it:')), code, ...run] };
     if (JSON.stringify(full).length <= DESCRIPTION_LIMIT) return full;
-    content.push(p(t(programNote(f, null))));
+    content.push(p(t(programNote(f, null, shown))));
   }
   return { type: 'doc', version: 1, content: [...content, ...run] };
 }
@@ -411,16 +427,16 @@ const issueLine = (name, created, skipped, capped, max) =>
  * appears in an open issue's description, capped at `max` created. Stops at the
  * first failure with one line. Unproven patterns are never passed in.
  */
-export async function deliverLinear({ apiKey, teamId, repository, findings, runUrl, max, fetch, apiUrl = LINEAR_API, timeoutMs = TIMEOUT_MS }) {
+export async function deliverLinear({ apiKey, teamId, repository, findings, runUrl, max, fetch, apiUrl = LINEAR_API, timeoutMs = TIMEOUT_MS, shown = true }) {
   const secrets = [apiKey];
   const headers = { 'content-type': 'application/json', authorization: apiKey };
   const gql = async (query, variables) => {
     const r = await request(fetch, apiUrl, { method: 'POST', headers, body: JSON.stringify({ query, variables }) }, timeoutMs);
-    if (!r.ok) throw new Error(`Linear answered ${r.status}`);
+    if (!r.ok) throw ours(`Linear answered ${r.status}`);
     if (r.json === null || (Array.isArray(r.json.errors) && r.json.errors.length > 0)) {
       // The server's own words reach the log and the job summary, so only letters, digits and plain punctuation pass.
       const said = firstLine(r.json?.errors?.[0]?.message ?? 'no JSON body').replace(/[^A-Za-z0-9 ,'_-]/g, ' ');
-      throw new Error(`Linear returned errors: ${cap(said, 120, '...')}`);
+      throw ours('Linear returned errors', `: ${cap(said, 120, '...')}`);
     }
     return r.json.data;
   };
@@ -436,13 +452,13 @@ export async function deliverLinear({ apiKey, teamId, repository, findings, runU
         continue;
       }
       const made = await gql(LINEAR_CREATE, {
-        input: { teamId, title: issueTitle(f), description: linearDescription(f, runUrl, fp) },
+        input: { teamId, title: issueTitle(f), description: linearDescription(f, runUrl, fp, shown) },
       });
-      if (made?.issueCreate?.success !== true) throw new Error('Linear did not confirm issueCreate');
+      if (made?.issueCreate?.success !== true) throw ours('Linear did not confirm issueCreate');
       created += 1;
     }
   } catch (error) {
-    return { created, skipped, line: failure('Linear', error, secrets) };
+    return { created, skipped, line: failure('Linear', error, secrets, shown) };
   }
   return { created, skipped, line: issueLine('Linear', created, skipped, findings.length - skipped - created, max) };
 }
@@ -456,7 +472,7 @@ const jqlString = (s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"
  * search for the finding's fingerprint, which is also set as a label so the
  * match is exact rather than a text-index guess.
  */
-export async function deliverJira({ baseUrl, email, apiToken, projectKey, issueType, repository, findings, runUrl, max, fetch, timeoutMs = TIMEOUT_MS }) {
+export async function deliverJira({ baseUrl, email, apiToken, projectKey, issueType, repository, findings, runUrl, max, fetch, timeoutMs = TIMEOUT_MS, shown = true }) {
   const basic = Buffer.from(`${email}:${apiToken}`).toString('base64');
   const auth = `Basic ${basic}`;
   const secrets = [apiToken, email, auth, basic];
@@ -474,7 +490,7 @@ export async function deliverJira({ baseUrl, email, apiToken, projectKey, issueT
         headers,
         body: JSON.stringify({ jql, maxResults: 1, fields: ['key'] }),
       }, timeoutMs);
-      if (!search.ok) throw new Error(`Jira search answered ${search.status}`);
+      if (!search.ok) throw ours(`Jira search answered ${search.status}`);
       if ((search.json?.issues?.length ?? 0) > 0) {
         skipped += 1;
         continue;
@@ -487,16 +503,16 @@ export async function deliverJira({ baseUrl, email, apiToken, projectKey, issueT
             project: { key: projectKey },
             issuetype: { name: issueType },
             summary: issueTitle(f),
-            description: jiraDescription(f, runUrl, fp),
+            description: jiraDescription(f, runUrl, fp, shown),
             labels: ['credda', fp],
           },
         }),
       }, timeoutMs);
-      if (!made.ok) throw new Error(`Jira create answered ${made.status}`);
+      if (!made.ok) throw ours(`Jira create answered ${made.status}`);
       created += 1;
     }
   } catch (error) {
-    return { created, skipped, line: failure('Jira', error, secrets) };
+    return { created, skipped, line: failure('Jira', error, secrets, shown) };
   }
   return { created, skipped, line: issueLine('Jira', created, skipped, findings.length - skipped - created, max) };
 }
