@@ -206,6 +206,14 @@ Not on `@v1` yet.
 - **What to do:** nothing. If a run on a merge queue left `credda/` branches with a
   closed pull request, delete them.
 
+### Fixed: the advice for a missing token on `pull_request_target`
+
+- **Before:** a job on `pull_request_target` without `id-token: write` was told, for a
+  pull request from a fork, that GitHub gives it no token, with an `if:` line that does
+  not match that event.
+- **Now:** it is told to add the permission, which is what is missing there.
+- **What to do:** nothing.
+
 ## 2026-12-12: engine v0.1.31
 
 ### Changed: security mode reports PROVEN only when a separate witness run confirms it

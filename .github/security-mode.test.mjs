@@ -365,6 +365,13 @@ describe('a run that cannot start says what to change', () => {
     assert.match(r.summary, /if: github\.event_name != 'pull_request'/);
   });
 
+  it('on pull_request_target a fork gets a token too, so what is missing is the permission', () => {
+    const r = launcher({ CREDDA_MODE: 'security', GITHUB_EVENT_NAME: 'pull_request_target' }, { pull_request: { head: { repo: { full_name: 'stranger/widgets' } } } });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /^::error::This job needs `id-token: write`\. Add it under/m);
+    assert.doesNotMatch(r.summary, /no OIDC token to a pull request from a fork/);
+  });
+
   it('402: how to pass the licence when none reached the job, and not when one did', async () => {
     const message = 'This repository is private, and Credda needs a licence to run on a private repository.';
     const fetchImpl = async () => ({ ok: false, status: 402, json: async () => ({ message, checkoutUrl: 'https://example.test/plans' }) });
