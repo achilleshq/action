@@ -36,7 +36,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
-import { explainForgeRefusal, patchRefusal } from './delivery.mjs';
+import { explainForgeRefusal, patchRefusal, stagedRefusal } from './delivery.mjs';
 
 /**
  * The author and committer of a proposed fix.
@@ -240,6 +240,16 @@ export function deliverPullRequest({
         'proven against and the tree in this job are not the same. The patch is in the report ' +
         'comment and on the job summary, unchanged.\n\n' +
         applied.said,
+    );
+  }
+
+  // What git staged is what the commit will hold, whatever the text of the patch looked like.
+  const staged = run('git', ['diff-index', '--cached', '--raw', '-z', '--no-renames', '--ignore-submodules=none', 'HEAD'], workspace);
+  const changed = staged.status === 0 ? stagedRefusal(staged.out) : 'git could not list what the patch changes.';
+  if (changed !== null) {
+    return refused(
+      'The patch was not committed because it changes something a proposal never changes.',
+      `Credda refused it after git applied it: ${changed} Nothing was committed or pushed.`,
     );
   }
 

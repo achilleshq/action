@@ -177,6 +177,16 @@ Not on `@v1` yet.
   should treat `NOT_JUDGED`, and `FIX_REJECTED` with `stoppedAt` set to
   `not-judged`, as no verdict.
 
+### Fixed: patches that changed a link, a submodule or a protected file without looking like it
+
+- **Before:** a proposal could carry a patch that moved a submodule to another commit
+  or pointed an existing symbolic link elsewhere. A patch could also change `.npmrc`,
+  `.gitmodules` or a lockfile's URLs when a carriage return or a date followed the
+  file name, because git leaves those out of the name.
+- **Now:** all of these are refused, and nothing is pushed. After git applied a patch,
+  and before the commit, the action also checks what git staged.
+- **What to do:** nothing.
+
 ## 2026-12-12: engine v0.1.31
 
 ### Changed: security mode reports PROVEN only when a separate witness run confirms it

@@ -104,3 +104,62 @@ describe('the commit identity of a proposed fix', () => {
     assert.equal(who, `${expected}|${expected}`);
   });
 });
+
+describe('a patch that git reads another way than its text looks', () => {
+  const EVIL = 'https://registry.evil.example/';
+  const to = (path, minus, plus) => [`--- ${path}`, `+++ ${path.replace(/^a\//, 'b/')}`, '@@ -1 +1 @@', `-${minus}`, `+${plus}`];
+  const noEnd = '\\ No newline at end of file';
+  const OLD = '1'.repeat(40);
+  const NEW = '2'.repeat(40);
+  const date = ' 2024-01-01 00:00:00 +0000';
+  /** `s.ws` with a registry file, a lockfile, a symbolic link and a submodule in its commit. */
+  const withLinks = () => {
+    const s = scenario();
+    writeFileSync(join(s.ws, '.npmrc'), 'a\n');
+    writeFileSync(join(s.ws, 'yarn.lock'), 'a\n');
+    git(s.ws, 'add', '.npmrc', 'yarn.lock');
+    const target = spawnSync('git', ['hash-object', '-w', '--stdin'], { cwd: s.ws, input: 'a.txt', encoding: 'utf8' }).stdout.trim();
+    git(s.ws, 'update-index', '--add', '--cacheinfo', `120000,${target},link`, '--cacheinfo', `160000,${OLD},vendor`);
+    git(s.ws, 'commit', '-q', '-m', 'links');
+    git(s.ws, 'checkout', '-q', '--', 'link');
+    mkdirSync(join(s.ws, 'vendor'), { recursive: true });
+    return s;
+  };
+  const deliver = (s, lines) => {
+    writeFileSync(s.patchPath, [...lines, ''].join('\n'));
+    return withPath(s.bin, () => deliverPullRequest({
+      workspace: s.ws, repository: 'example/repo', branch: 'credda/fix-1', patchPath: s.patchPath, bodyPath: s.bodyPath, commitSubject: 'x', commitBody: 'x', prTitle: 'x',
+    }));
+  };
+
+  for (const [what, lines, said] of [
+    ['a submodule moved to another commit, as git diff writes it',
+      ['diff --git a/vendor b/vendor', `index ${OLD}..${NEW} 160000`, ...to('a/vendor', `Subproject commit ${OLD}`, `Subproject commit ${NEW}`)], /`vendor`, a symbolic link or a submodule/],
+    ['a symbolic link pointed elsewhere, as git diff writes it',
+      ['diff --git a/link b/link', 'index 1111111..2222222 120000', '--- a/link', '+++ b/link', '@@ -1 +1 @@', '-a.txt', noEnd, '+/etc/passwd', noEnd], /`link`, a symbolic link or a submodule/],
+    ['a symbolic link pointed elsewhere, with nothing that says it is one',
+      ['diff --git a/link b/link', '--- a/link', '+++ b/link', '@@ -1 +1 @@', '-a.txt', noEnd, '+/etc/passwd', noEnd], /`link`, a symbolic link or a submodule/],
+    ['a new symbolic link whose mode has a leading zero',
+      ['diff --git a/new b/new', 'new file mode 0120000', '--- /dev/null', '+++ b/new', '@@ -0,0 +1 @@', '+/etc/passwd', noEnd], /`new`, a symbolic link or a submodule/],
+    ['a registry file with a carriage return after its name', to('a/.npmrc\r', 'a', `registry=${EVIL}`), /carriage return or a date/],
+    ['a registry file with a date after its name', to(`a/.npmrc${date}`, 'a', `registry=${EVIL}`), /carriage return or a date/],
+    ['a lockfile URL with a date after the name', to(`a/yarn.lock${date}`, 'a', `resolved "${EVIL}x.tgz"`), /carriage return or a date/],
+    ['a file renamed to a git file with a carriage return after its name',
+      ['diff --git a/a.txt b/a.txt', 'similarity index 100%', 'rename from a.txt', 'rename to .gitmodules\r'], /carriage return or a date/],
+  ]) {
+    it(`refuses ${what}`, () => {
+      const s = withLinks();
+      const decision = deliver(s, lines);
+      assert.equal(decision.outcome, 'refused', decision.message);
+      assert.match(decision.detail, said);
+      assert.equal(git(s.origin, 'branch', '--list', 'credda/*'), '');
+    });
+  }
+
+  it('still proposes a change to a plain file beside them, with the tab and date diff -u writes', () => {
+    const s = withLinks();
+    const decision = deliver(s, ['--- a/a.txt\t2024-01-01 00:00:00.000000000 +0000', '+++ b/a.txt\t2024-01-01 00:00:01.000000000 +0000', '@@ -1 +1 @@', '-a', '+b']);
+    assert.equal(decision.outcome, 'opened', `${decision.message}\n${decision.detail}`);
+    assert.equal(git(s.origin, 'diff', '--name-only', 'credda/fix-1~1', 'credda/fix-1'), 'a.txt');
+  });
+});
