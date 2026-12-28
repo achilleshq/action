@@ -1031,6 +1031,25 @@ describe('discover with an odd file name', () => {
   });
 });
 
+describe('discover with a title that quotes the repository', () => {
+  const titled = (title) => {
+    const row = (standing) => `console.log(JSON.stringify(${JSON.stringify({ type: 'discovery.candidate', standing, class: 'C', title, file: 'README.md', line: 3 })}));`;
+    const r = runMode('discover', `${row('STATED')} ${row('PROPOSED')} ${finishedEvent({})}`);
+    assert.equal(r.status, 0, r.stderr);
+    return r.summary.split('\n').filter((l) => l.startsWith('- **C**'));
+  };
+
+  it('shows it as text: no tag, link or image of a documented example takes effect, and none of it is lost', () => {
+    const line = '- **C** — Documented example does not hold\\: parse\\<T\\>\\(x\\) \\!\\[a\\]\\(https\\:\\/\\/x\\.example\\/p\\.png\\) \\<\\/details\\> \\`\\`\\<b\\>';
+    assert.deepEqual(titled('Documented example does not hold: parse<T>(x) ![a](https://x.example/p.png) </details> ``<b>'), [line, line]);
+  });
+
+  it('keeps the code spans the engine writes', () => {
+    const line = '- **C** — A `defer` runs inside a loop in a\\/b\\.go';
+    assert.deepEqual(titled('A `defer` runs inside a loop in a/b.go'), [line, line]);
+  });
+});
+
 describe('the engine fetch on a bad network', () => {
   /** Runs `use(url)` against a local server whose answer to request n is `answer(n, res)`. */
   const against = async (answer, use) => {

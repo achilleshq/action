@@ -214,6 +214,14 @@ Not on `@v1` yet.
 - **Now:** it is told to add the permission, which is what is missing there.
 - **What to do:** nothing.
 
+### Fixed: a title on the `discover` summary is shown as text
+
+- **Before:** the title of a candidate can quote your README or a file name, and it was
+  not escaped. `parse<T>(x)` lost its `<T>`, and a link, an image or a `</details>` in a
+  documented example took effect on the job summary.
+- **Now:** it reads as it is written.
+- **What to do:** nothing.
+
 ## 2026-12-12: engine v0.1.31
 
 ### Changed: security mode reports PROVEN only when a separate witness run confirms it
