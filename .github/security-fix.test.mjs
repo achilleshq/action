@@ -21,7 +21,7 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { branchNameForSecurityFix, patchRefusal, pullRequestTitleForSecurityFix } from '../delivery.mjs';
+import { branchNameForSecurityFix, patchRefusal, proposalBase, pullRequestTitleForSecurityFix } from '../delivery.mjs';
 import { fixFor } from '../findings.mjs';
 import { deliverSecurityFixes, deliveryRecord, fixesSummary, plain, provenFixes, securityFixBody } from '../security-fix.mjs';
 
@@ -157,6 +157,20 @@ describe('patchRefusal', () => {
   it('reads a header after a finished hunk as a header', () => {
     const smuggled = `${diffFor('index.js')}--- a/.github/workflows/x.yml\n+++ b/.github/workflows/x.yml\n@@ -1 +1 @@\n-a\n+b\n`;
     assert.match(patchRefusal(smuggled) ?? '', /CI or workflow/);
+  });
+});
+
+describe('the branch a proposal goes to', () => {
+  const at = (refName) => proposalBase({ mode: 'security', headRef: '', refType: 'branch', refName, runSha: 'a', checkedOut: 'a' });
+
+  it('is the scanned branch', () => {
+    assert.deepEqual(at('main'), { baseBranch: 'main', refusal: '' });
+  });
+
+  it('is never the temporary branch of a merge queue: its deletion closes the proposal, and the branch left behind stops the next one', () => {
+    const { baseBranch, refusal } = at(`gh-readonly-queue/main/pr-104-${'a'.repeat(40)}`);
+    assert.equal(baseBranch, '');
+    assert.match(refusal, /temporary branch of a merge queue.* Run security on push to the branch/);
   });
 });
 

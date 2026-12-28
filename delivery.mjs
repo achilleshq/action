@@ -90,8 +90,9 @@ export function decideDelivery({ enabled, result }) {
  * scanned. `refusal` says why there is none, and is '' when there is one.
  *
  * A pull_request event checks out a merge commit GitHub made, a tag is not a
- * branch, and a checkout that is not at the run's own commit may hold commits the
- * branch does not have.
+ * branch, a merge queue runs on a branch GitHub makes for one group and deletes, and
+ * a checkout that is not at the run's own commit may hold commits the branch does
+ * not have.
  *
  * @param {{ mode: string, headRef: string, refType: string, refName: string, runSha: string, checkedOut: string }} input
  * @returns {{ baseBranch: string, refusal: string }}
@@ -101,10 +102,12 @@ export function proposalBase({ mode, headRef, refType, refName, runSha, checkedO
     ? `this run scanned the merge commit of a pull request, so a branch cut from it would carry that merge. Run ${mode} on push to the branch to have fixes proposed.`
     : refType !== 'branch' || !refName
       ? 'this run did not scan a branch, so there is no branch to propose against.'
-      : runSha && checkedOut && runSha !== checkedOut
-        ? 'the commit checked out is not the one this run was started for, so a branch cut from it could carry commits the ' +
-          `branch does not have. Run ${mode} on a push to the branch, with no \`ref:\` on \`actions/checkout\` and no commit made before this step.`
-        : '';
+      : refName.startsWith('gh-readonly-queue/')
+        ? `this run scanned the temporary branch of a merge queue, and GitHub deletes it. Run ${mode} on push to the branch to have fixes proposed.`
+        : runSha && checkedOut && runSha !== checkedOut
+          ? 'the commit checked out is not the one this run was started for, so a branch cut from it could carry commits the ' +
+            `branch does not have. Run ${mode} on a push to the branch, with no \`ref:\` on \`actions/checkout\` and no commit made before this step.`
+          : '';
   return { baseBranch: refusal === '' ? refName : '', refusal };
 }
 

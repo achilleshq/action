@@ -196,6 +196,16 @@ Not on `@v1` yet.
   case the job says that the branch exists and has no open pull request.
 - **What to do:** nothing.
 
+### Fixed: no fix is proposed to the temporary branch of a merge queue
+
+- **Before:** on `merge_group`, `security` with `fix` and `sweep` opened a pull request
+  against the `gh-readonly-queue/...` branch. GitHub deletes that branch, which closes
+  the pull request, and the branch it left behind stopped later runs from proposing.
+- **Now:** nothing is proposed there. The patch is still in `fix-patches`, and the job
+  summary says to run on push.
+- **What to do:** nothing. If a run on a merge queue left `credda/` branches with a
+  closed pull request, delete them.
+
 ## 2026-12-12: engine v0.1.31
 
 ### Changed: security mode reports PROVEN only when a separate witness run confirms it
