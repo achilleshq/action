@@ -166,7 +166,8 @@ export function deliverPullRequest({
   }
 
   if (remote.out !== '') {
-    // An existing branch is never overwritten.
+    // An existing branch is never overwritten. `--head` also lists a fork's pull request from a branch of the same name,
+    // which anyone can open: that one is not Credda's and must not be named as its proposal.
     const open = run(
       'gh',
       [
@@ -174,8 +175,8 @@ export function deliverPullRequest({
         '--repo', repository,
         '--head', branch,
         '--state', 'open',
-        '--json', 'url',
-        '--jq', '.[0].url // ""',
+        '--json', 'url,isCrossRepository',
+        '--jq', 'map(select(.isCrossRepository | not)) | .[0].url // ""',
       ],
       workspace,
     );

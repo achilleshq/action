@@ -187,6 +187,15 @@ Not on `@v1` yet.
   and before the commit, the action also checks what git staged.
 - **What to do:** nothing.
 
+### Fixed: a fork's pull request is no longer named as the proposal of this action
+
+- **Before:** when a branch of an earlier, closed proposal was still there, anyone
+  could open a pull request from a fork with a branch of the same name. The job then
+  said that Achilles already proposed the fix, and linked to that pull request.
+- **Now:** only a pull request from a branch of your own repository counts. In this
+  case the job says that the branch exists and has no open pull request.
+- **What to do:** nothing.
+
 ## 2026-12-12: engine v0.1.31
 
 ### Changed: security mode reports PROVEN only when a separate witness run confirms it

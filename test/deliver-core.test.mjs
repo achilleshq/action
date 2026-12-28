@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 
 import { COMMIT_IDENTITY, deliverPullRequest } from '../deliver-core.mjs';
+import { deliverSecurityFixes } from '../security-fix.mjs';
 
 const roots = [];
 after(() => {
@@ -161,5 +162,52 @@ describe('a patch that git reads another way than its text looks', () => {
     const decision = deliver(s, ['--- a/a.txt\t2024-01-01 00:00:00.000000000 +0000', '+++ b/a.txt\t2024-01-01 00:00:01.000000000 +0000', '@@ -1 +1 @@', '-a', '+b']);
     assert.equal(decision.outcome, 'opened', `${decision.message}\n${decision.detail}`);
     assert.equal(git(s.origin, 'diff', '--name-only', 'credda/fix-1~1', 'credda/fix-1'), 'a.txt');
+  });
+});
+
+describe("a fork's open pull request from a branch of the same name", () => {
+  const FORK = 'https://github.example/example/repo/pull/666';
+  /** The branch is on origin from an earlier, closed proposal, and `gh pr list --head` lists only the fork's pull request. */
+  const forked = (branch) => {
+    const s = scenario();
+    git(s.ws, 'push', '-q', 'origin', `HEAD:refs/heads/${branch}`);
+    writeFileSync(join(s.bin, 'gh'), `#!/usr/bin/env node
+const args = process.argv.slice(2);
+if (args[1] !== 'list') process.exit(1);
+const jq = args.includes('--jq') ? args[args.indexOf('--jq') + 1] : null;
+let list = [{ url: ${JSON.stringify(FORK)}, baseRefName: 'main', body: 'mine', isCrossRepository: true }];
+if (jq !== null && jq.includes('select(.isCrossRepository | not)')) list = list.filter((p) => !p.isCrossRepository);
+console.log(jq === null ? JSON.stringify(list) : (list[0]?.url ?? ''));
+`);
+    return s;
+  };
+
+  it('is not named as the proposal of this action', () => {
+    const s = forked('credda/fix-issue-12');
+    const decision = withPath(s.bin, () => deliverPullRequest({
+      workspace: s.ws, repository: 'example/repo', branch: 'credda/fix-issue-12', patchPath: s.patchPath, bodyPath: s.bodyPath, commitSubject: 'x', commitBody: 'x', prTitle: 'x',
+    }));
+    assert.equal(decision.outcome, 'refused', decision.message);
+    assert.match(decision.message, /already exists and has no open pull request/);
+    assert.ok(!JSON.stringify(decision).includes(FORK));
+  });
+
+  it('is not named as the proposal of a security fix', () => {
+    const s = forked('credda/security-fix-prototype-pollution');
+    const finding = { id: 'P', class: 'PROTOTYPE_POLLUTION', cwe: 'CWE-1321', language: 'javascript', site: { file: 'a.txt', line: 1 }, sentence: 'x' };
+    const attempt = { status: 'FIX_PROVEN', verdict: 'FIX_PROVEN', class: 'PROTOTYPE_POLLUTION', language: 'javascript', findings: ['P'], filesChanged: ['a.txt'], gates: [{ gate: 'exploit', status: 'PASS' }], patchFile: s.patchPath };
+    const log = console.log;
+    console.log = () => {};
+    try {
+      const { delivery } = withPath(s.bin, () => deliverSecurityFixes({
+        result: { findings: [finding], fixes: { attempts: [attempt] } }, outDir: s.root, patchDir: join(s.root, 'patches'), workspace: s.ws, repository: 'example/repo',
+        baseBranch: 'main', baseRefusal: '', openPullRequest: true, runUrl: () => 'https://github.example/run',
+      }));
+      const [decision] = delivery.values();
+      assert.equal(decision.outcome, 'refused', decision.message);
+      assert.ok(!JSON.stringify(decision).includes(FORK));
+    } finally {
+      console.log = log;
+    }
   });
 });
