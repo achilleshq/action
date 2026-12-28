@@ -909,8 +909,10 @@ export function limitedReach(result) {
  */
 export function onlyInterfered(result) {
   if (securityCounts(result).findings.length > 0) return false;
-  const driving = (plainProbes(result) ?? []).filter((p) => p?.site?.kind === 'package').map((p) => p?.verdict);
-  return driving.includes('TAMPERED') && !driving.some((v) => ['CLEAN', 'CLAIMED', 'REFUSED', 'UNPROVEN', 'PROVEN'].includes(v));
+  const probes = plainProbes(result) ?? [];
+  // A regular expression's check has a line of the source as its place, and a package can interfere with that one too.
+  return probes.some((p) => p?.verdict === 'TAMPERED') &&
+    !probes.some((p) => p?.site?.kind === 'package' && ['CLEAN', 'CLAIMED', 'REFUSED', 'UNPROVEN', 'PROVEN'].includes(p?.verdict));
 }
 
 /**

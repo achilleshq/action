@@ -126,6 +126,14 @@ describe('a check the package interfered with', () => {
     assert.deepEqual([onlyInterfered(answered), updatesCodeScanning(answered)], [false, true]);
   });
 
+  it('alone at a line of the source, it does not replace the results either', () => {
+    const regex = { ...probe('REGEX_BLOWUP', 'TAMPERED'), site: { kind: 'source', file: 'a.js', line: 3 } };
+    const ws = (...probes) => ({ ...run(...probes), packages: [{ path: 'a', exercised: true }], workspaceScan: { total: 1, considered: 1, scanned: 1, exercised: 1, cap: 10, notTested: [], overCap: [] } });
+    for (const alone of [run(regex), ws(regex, probe('PATH_TRAVERSAL', 'ABSTAINED'))]) assert.deepEqual([onlyInterfered(alone), updatesCodeScanning(alone)], [true, false]);
+    const answered = ws(regex, probe('PATH_TRAVERSAL', 'CLEAN'));
+    assert.deepEqual([onlyInterfered(answered), updatesCodeScanning(answered)], [false, true]);
+  });
+
   it('beside a check that got an answer, the run uploads, and there is a note that a closed alert is no fix', () => {
     assert.match(interferedAlertNote(mixed), /interfered with a check of PATH_TRAVERSAL, .*that is not evidence of a fix\.$/);
     assert.equal(interferedAlertNote(run(probe('PATH_TRAVERSAL', 'REFUSED'))), '');

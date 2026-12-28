@@ -200,9 +200,9 @@ scanning. They are in `security.json`, as probes with the verdict `CLAIMED`; a
 fuzz hit is under `dropped` in the fuzz record. Set `keep-report: 'true'` to keep
 that file. `REFUSED` means a witness checked a claim and it did not hold. An engine
 after v0.1.31 can also write `TAMPERED`: the package interfered with the check of a
-claim, so there is no answer. It is counted as a claim, never as clean. If other
-checks did get an answer, code scanning is still updated, and GitHub may then mark
-an earlier alert of that class as fixed. That is not evidence of a fix. On
+claim, so there is no answer. It is counted as a claim, never as clean. If a probe
+that calls your package's exports did get an answer, code scanning is still updated,
+and GitHub may then mark an earlier alert of that class as fixed. That is not evidence of a fix. On
 `main`, and on `@v1` from its next move, the job summary also counts claims by
 class and the `security-claims` output holds their number.
 
