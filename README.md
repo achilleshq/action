@@ -399,7 +399,7 @@ finding was proven and any of these holds:
 4. the engine loaded the package from source and imported no module.
 5. no probe ran and no function was fuzzed.
 6. none of these, and still no probe but those of regular expressions got an
-   answer, and the fuzzer called no function.
+   answer, and the fuzzer called no function or every call it made threw.
 
 A workspace report has its own rule. See *Monorepos*.
 

@@ -74,7 +74,7 @@ Not on `@v1` yet.
   why, and code scanning is not updated. An exit of 5 whose report does not show this,
   and does not name a package without a result, is still a failure. One more case has
   the warning: no probe but those of regular expressions got an answer, and the fuzzer
-  called no function. When the probes failed or never started, the summary says that
+  called no function, or every call it made threw. When the probes failed or never started, the summary says that
   and asks for another run. It used to blame the package. Python packages no longer
   get advice on `package.json`. A run like this never updates
   code scanning, where a Python one could. A probe of `extra-probes` that did not run to its end is

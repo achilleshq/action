@@ -795,15 +795,21 @@ export const packageWords = (pkg, name = (s) => s) => (pkg === '' ? '' : pkg ===
 /** The verdicts of a probe that reached no code. A verdict this action does not know is not one of these. */
 const REACHED_NOTHING = ['ABSTAINED', 'TIMED_OUT', 'CRASHED', 'NOT_RUN'];
 
+/** The fuzz calls that count, or null without a count. The engine leaves out those of an export that threw at every one. */
+function answeredCalls(z) {
+  const threw = Array.isArray(z.targets) ? z.targets.filter((t) => t?.allThrew === true) : [];
+  return whole(threw.reduce((n, t) => n - (whole(t.iterations) ?? 0), whole(z.calls) ?? NaN));
+}
+
 /**
  * Whether security.json shows a whole scan that reached no code: nothing proven, no probe with an answer and no fuzz
- * call. An engine after v0.1.31 exits 5 for such a scan. A regular expression probe does not count, as in the engine:
+ * call that did more than throw. An engine after v0.1.31 exits 5 for such a scan. A regular expression probe does not count, as in the engine:
  * it is about a pattern in the source. A report without the lists or the counts does not show it, so the answer is no.
  */
 export function testedNothing(result) {
   if (!Array.isArray(result?.findings) || result.findings.length > 0 || !Array.isArray(result?.probes)) return false;
   if (result.probes.some((p) => p?.class !== 'REGEX_BLOWUP' && !REACHED_NOTHING.includes(p?.verdict))) return false;
-  return fuzzRecords(result).every(([, z]) => whole(z.calls) === 0);
+  return fuzzRecords(result).every(([, z]) => answeredCalls(z) === 0);
 }
 
 /** Whether there were probes to run and every one of them failed or never started. That says nothing about how the package is made. */
@@ -854,7 +860,7 @@ export function partialReach(result) {
  *   4. a source-load record (`fuzz.reach` or `python.reach`) imported nothing.
  *   5. no probe ran and no function was fuzzed.
  *   6. none of these, and still no probe but a regular expression's got an
- *      answer and no fuzz call was made (`testedNothing`).
+ *      answer and no fuzz call was made, or every one threw (`testedNothing`).
  * A field that is absent is not evidence either way, so an older engine is
  * judged on the fields it does write.
  */
@@ -886,7 +892,10 @@ export function limitedReach(result) {
     }
   }
   if (probes.length === 0 && fuzzed === 0) reasons.push('no probe ran and no function was fuzzed');
-  if (reasons.length === 0 && testedNothing(result)) reasons.push('no probe but those of regular expressions got an answer, and the fuzzer called no function');
+  if (reasons.length === 0 && testedNothing(result)) {
+    const called = records.some(([, z]) => whole(z.calls) > 0);
+    reasons.push(`no probe but those of regular expressions got an answer, and ${called ? 'every call the fuzzer made threw' : 'the fuzzer called no function'}`);
+  }
   if (reasons.length === 0) return { reasons, said: '' };
   const notes = [result?.fuzz?.note, result?.pythonFuzz?.note, result?.python?.note, result?.note].filter((n) => typeof n === 'string' && n !== '');
   const probeSaid = driving.find((p) => p?.verdict !== 'CLEAN' && typeof p?.said === 'string' && p.said !== '')?.said;
