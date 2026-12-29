@@ -16,8 +16,8 @@ contact_links:
   - name: What Achilles is
     url: https://achilleshq.ai
     about: >
-      Code Security and Quality for the Agentic Era. Achilles is pre-release and
-      is being built with early teams. In security mode it runs in your own CI,
+      Code Security and Quality for the Agentic Era. Achilles is pre-release.
+      In security mode it runs in your own CI,
       tries to exploit your code in a no-network sandbox and reports only what
       it proved. Other modes discover, triage and reproduce issues. It proposes;
       it never merges.
