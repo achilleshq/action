@@ -129,6 +129,7 @@ import {
   nothingProvenText,
   interferedAlertNote,
   onlyInterfered,
+  markdownText,
   oneLine,
   packageWords,
   parseExtraProbes,
@@ -1101,6 +1102,10 @@ async function discover() {
    */
 }
 
+/** A candidate's title. It can quote the repository, so all of it is escaped but the code spans the engine writes. */
+const candidateTitle = (title) =>
+  oneLine(title).slice(0, 500).split(/((?<!`)`[^`]+`(?!`))/).map((part, i) => (i % 2 === 1 ? part : markdownText(part))).join('');
+
 /** The job summary: what is settled, what is not, and what was looked for. */
 function discoverSummary(stated, proposed, finished, unread) {
   const lines = ['## Credda discovery', ''];
@@ -1130,7 +1135,7 @@ function discoverSummary(stated, proposed, finished, unread) {
       '',
     );
     for (const one of stated) {
-      lines.push(`- **${one.class}** — ${one.title}`, `  ${codeSpan(`${one.file}${one.line > 0 ? `:${one.line}` : ''}`)}`, '');
+      lines.push(`- **${one.class}** — ${candidateTitle(one.title)}`, `  ${codeSpan(`${one.file}${one.line > 0 ? `:${one.line}` : ''}`)}`, '');
     }
   }
 
@@ -1145,7 +1150,7 @@ function discoverSummary(stated, proposed, finished, unread) {
       '',
     );
     for (const one of proposed.slice(0, 50)) {
-      lines.push(`- **${one.class}** — ${one.title}`, `  ${codeSpan(`${one.file}${one.line > 0 ? `:${one.line}` : ''}`)}`, '');
+      lines.push(`- **${one.class}** — ${candidateTitle(one.title)}`, `  ${codeSpan(`${one.file}${one.line > 0 ? `:${one.line}` : ''}`)}`, '');
     }
     if (proposed.length > 50) lines.push(`_…and ${proposed.length - 50} more._`, '');
     lines.push('</details>', '');

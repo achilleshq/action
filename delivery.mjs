@@ -90,8 +90,9 @@ export function decideDelivery({ enabled, result }) {
  * scanned. `refusal` says why there is none, and is '' when there is one.
  *
  * A pull_request event checks out a merge commit GitHub made, a tag is not a
- * branch, and a checkout that is not at the run's own commit may hold commits the
- * branch does not have.
+ * branch, a merge queue runs on a branch GitHub makes for one group and deletes, and
+ * a checkout that is not at the run's own commit may hold commits the branch does
+ * not have.
  *
  * @param {{ mode: string, headRef: string, refType: string, refName: string, runSha: string, checkedOut: string }} input
  * @returns {{ baseBranch: string, refusal: string }}
@@ -101,10 +102,12 @@ export function proposalBase({ mode, headRef, refType, refName, runSha, checkedO
     ? `this run scanned the merge commit of a pull request, so a branch cut from it would carry that merge. Run ${mode} on push to the branch to have fixes proposed.`
     : refType !== 'branch' || !refName
       ? 'this run did not scan a branch, so there is no branch to propose against.'
-      : runSha && checkedOut && runSha !== checkedOut
-        ? 'the commit checked out is not the one this run was started for, so a branch cut from it could carry commits the ' +
-          `branch does not have. Run ${mode} on a push to the branch, with no \`ref:\` on \`actions/checkout\` and no commit made before this step.`
-        : '';
+      : refName.startsWith('gh-readonly-queue/')
+        ? `this run scanned the temporary branch of a merge queue, and GitHub deletes it. Run ${mode} on push to the branch to have fixes proposed.`
+        : runSha && checkedOut && runSha !== checkedOut
+          ? 'the commit checked out is not the one this run was started for, so a branch cut from it could carry commits the ' +
+            `branch does not have. Run ${mode} on a push to the branch, with no \`ref:\` on \`actions/checkout\` and no commit made before this step.`
+          : '';
   return { baseBranch: refusal === '' ? refName : '', refusal };
 }
 
@@ -252,6 +255,55 @@ const GIT_CONFIG = /(?:^|\/)\.git(?:modules|attributes)$|(?:^|\/)\.git(?:\/|$)/i
 /** Lockfiles. A proposal may change one only if it adds no URL to it. */
 const LOCKFILE = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|poetry\.lock|Pipfile\.lock|uv\.lock|pdm\.lock|requirements[^/]*\.txt)$/;
 
+const linkRefusal = (p) => `the patch makes or changes \`${p}\`, a symbolic link or a submodule, and a proposal may only change file contents.`;
+
+/** Why a proposal may never change this path, or null when it may. */
+function protectedPath(p) {
+  if (GIT_CONFIG.test(p)) return `the patch changes \`${p}\`, and a proposal never changes git's own configuration files.`;
+  if (CI_PATH.test(p)) return `the patch changes \`${p}\`, and a proposal never changes CI or workflow configuration.`;
+  if (REGISTRY_CONFIG.test(p)) return `the patch changes \`${p}\`, and a proposal never changes where packages come from.`;
+  return null;
+}
+
+/**
+ * The same question once git has applied the patch, asked of what git staged:
+ * a patch does not have to say that the file it changes is a symbolic link or a
+ * submodule, and git reads some headers in more ways than `patchRefusal` does.
+ *
+ * @param {string} raw what `git diff-index --cached --raw -z --no-renames HEAD` printed
+ * @returns {string|null}
+ */
+export function stagedRefusal(raw) {
+  // ":<old mode> <new mode> <old id> <new id> <status>", then the path, each ended by a NUL.
+  const fields = String(raw ?? '').split('\0');
+  for (let i = 0; i + 1 < fields.length; i += 2) {
+    const path = fields[i + 1];
+    if (/^:(?:\d+ )?(?:120000|160000) /.test(fields[i])) return linkRefusal(path);
+    const why = protectedPath(path);
+    if (why !== null) return why;
+  }
+  return null;
+}
+
+/** A line of a lockfile with its escapes read: a JSON, YAML or TOML string can write a slash in several ways. */
+const unescaped = (line) =>
+  line.replace(/\\(?:\/|x([0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|U0000([0-9a-fA-F]{4}))/g, (_, x, u, long) => {
+    const code = x ?? u ?? long;
+    return code === undefined ? '/' : String.fromCharCode(parseInt(code, 16));
+  });
+
+/** A URL, or one that goes on in the next line of the same string. */
+const URL_IN_LOCKFILE = /:\/\/|:\/?\\\s*$/;
+
+/**
+ * The lockfiles in the same listing. What git staged in them is put to
+ * `patchRefusal` again, as the diff git itself writes.
+ *
+ * @param {string} raw what `git diff-index --cached --raw -z --no-renames HEAD` printed
+ * @returns {string[]}
+ */
+export const stagedLockfiles = (raw) => String(raw ?? '').split('\0').filter((path, i) => i % 2 === 1 && LOCKFILE.test(path));
+
 /**
  * Why a patch must not be committed, or null when it may be.
  *
@@ -264,6 +316,7 @@ const LOCKFILE = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.
  * submodule, and no lockfile line that adds a URL (a changed registry is how a
  * lockfile edit installs someone else's package). `git apply` already refuses a
  * path outside the checkout; this says so in a sentence before it is asked.
+ * `stagedRefusal` asks again after git applied it.
  *
  * @param {string} diff a unified diff, as `git diff` writes it
  * @returns {string|null}
@@ -288,7 +341,7 @@ export function patchRefusal(diff) {
         oldLeft -= 1;
         newLeft -= 1;
       }
-      if (current !== null && LOCKFILE.test(current) && line.startsWith('+') && /[a-z][a-z0-9+.-]*:\/\//i.test(line)) {
+      if (current !== null && LOCKFILE.test(current) && line.startsWith('+') && URL_IN_LOCKFILE.test(unescaped(line))) {
         return `the patch adds a URL to the lockfile \`${current}\`, and a proposal never changes where packages come from.`;
       }
       continue;
@@ -304,6 +357,9 @@ export function patchRefusal(diff) {
     } else if (header !== null) {
       current = header[2];
       named = [header[1], header[2]];
+    } else if (/^(?:---|\+\+\+|(?:rename|copy) (?:from|to)) .*(?:\r| \d{2,4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})/.test(line)) {
+      // git ends a name at a carriage return, and at a date that follows a space. It writes neither itself.
+      return 'the patch has a carriage return or a date after a file name, so git would read it under another name.';
     } else if (/^(?:---|\+\+\+) /.test(line)) {
       const p = line.slice(4).replace(/\t.*$/, '');
       if (p !== '/dev/null') {
@@ -315,8 +371,8 @@ export function patchRefusal(diff) {
       }
     } else if (/^(?:rename|copy) (?:from|to) /.test(line)) {
       named = [line.replace(/^(?:rename|copy) (?:from|to) /, '')];
-    } else if (/^(?:new file mode|new mode|old mode|deleted file mode) (?:120000|160000)$/.test(line)) {
-      return `the patch makes \`${current ?? '?'}\` a symbolic link or a submodule, and a proposal may only change file contents.`;
+    } else if (/^(?:new file mode|new mode|old mode|deleted file mode|index \S+) (?:120000|160000)$/.test(line)) {
+      return linkRefusal(current ?? '?');
     }
     for (const p of named ?? []) paths.set(p, true);
   }
@@ -329,9 +385,8 @@ export function patchRefusal(diff) {
     if (p.split('/').some((seg) => seg === '' || seg === '.')) {
       return 'the patch names a path with an empty or `.` segment, and a proposal only changes plainly named files.';
     }
-    if (GIT_CONFIG.test(p)) return `the patch changes \`${p}\`, and a proposal never changes git's own configuration files.`;
-    if (CI_PATH.test(p)) return `the patch changes \`${p}\`, and a proposal never changes CI or workflow configuration.`;
-    if (REGISTRY_CONFIG.test(p)) return `the patch changes \`${p}\`, and a proposal never changes where packages come from.`;
+    const why = protectedPath(p);
+    if (why !== null) return why;
   }
   if (unprefixed !== null) {
     return 'the patch names a file without the a/ and b/ prefixes git writes, so git would read it under another name.';

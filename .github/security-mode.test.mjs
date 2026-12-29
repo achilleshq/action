@@ -365,6 +365,13 @@ describe('a run that cannot start says what to change', () => {
     assert.match(r.summary, /if: github\.event_name != 'pull_request'/);
   });
 
+  it('on pull_request_target a fork gets a token too, so what is missing is the permission', () => {
+    const r = launcher({ CREDDA_MODE: 'security', GITHUB_EVENT_NAME: 'pull_request_target' }, { pull_request: { head: { repo: { full_name: 'stranger/widgets' } } } });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /^::error::This job needs `id-token: write`\. Add it under/m);
+    assert.doesNotMatch(r.summary, /no OIDC token to a pull request from a fork/);
+  });
+
   it('402: how to pass the licence when none reached the job, and not when one did', async () => {
     const message = 'This repository is private, and Credda needs a licence to run on a private repository.';
     const fetchImpl = async () => ({ ok: false, status: 402, json: async () => ({ message, checkoutUrl: 'https://example.test/plans' }) });
@@ -1021,6 +1028,25 @@ describe('discover with an odd file name', () => {
     const r = runMode('discover', `${row('STATED')} ${row('PROPOSED')} ${finishedEvent({})}`);
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.summary.split('\n').filter((l) => l === '  ``src/a`<img src=x> # h.js:3``').length, 2, r.summary);
+  });
+});
+
+describe('discover with a title that quotes the repository', () => {
+  const titled = (title) => {
+    const row = (standing) => `console.log(JSON.stringify(${JSON.stringify({ type: 'discovery.candidate', standing, class: 'C', title, file: 'README.md', line: 3 })}));`;
+    const r = runMode('discover', `${row('STATED')} ${row('PROPOSED')} ${finishedEvent({})}`);
+    assert.equal(r.status, 0, r.stderr);
+    return r.summary.split('\n').filter((l) => l.startsWith('- **C**'));
+  };
+
+  it('shows it as text: no tag, link or image of a documented example takes effect, and none of it is lost', () => {
+    const line = '- **C** — Documented example does not hold\\: parse\\<T\\>\\(x\\) \\!\\[a\\]\\(https\\:\\/\\/x\\.example\\/p\\.png\\) \\<\\/details\\> \\`\\`\\<b\\>';
+    assert.deepEqual(titled('Documented example does not hold: parse<T>(x) ![a](https://x.example/p.png) </details> ``<b>'), [line, line]);
+  });
+
+  it('keeps the code spans the engine writes', () => {
+    const line = '- **C** — A `defer` runs inside a loop in a\\/b\\.go';
+    assert.deepEqual(titled('A `defer` runs inside a loop in a/b.go'), [line, line]);
   });
 });
 

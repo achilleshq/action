@@ -176,6 +176,8 @@ describe('a run that has no result for one package of a workspace', () => {
 /** A report of one package whose scan ended and reached none of the code, in the engine's shape. */
 const ABSTAINED = { id: 'PROTOTYPE_POLLUTION', class: 'PROTOTYPE_POLLUTION', language: 'javascript', verdict: 'ABSTAINED', site: { kind: 'package', file: 'package.json' }, said: 'no export could be loaded' };
 const REGEX = { id: 'REGEX_BLOWUP@a.js:1', class: 'REGEX_BLOWUP', language: 'javascript', verdict: 'CLEAN', site: { kind: 'source', file: 'a.js', line: 1 }, said: '' };
+/** Fuzz functions as an engine after v0.1.31 writes them: true for one that threw at every call. */
+const called = (...threw) => ({ functions: threw.length, calls: 1000 * threw.length, targets: threw.map((t, i) => ({ name: `f${i}`, iterations: 1000, stoppedBy: 'iterations', ...(t ? { threw: true, allThrew: true } : {}) })) });
 const single = (over = {}) => ({ schemaVersion: 1, engineVersion: '9.9.9', installed: true, findings: [], probes: [ABSTAINED], fuzz: { functions: 0, calls: 0 }, ...over });
 
 describe('a scan that ended and reached none of the code', () => {
@@ -185,6 +187,8 @@ describe('a scan that ended and reached none of the code', () => {
     ['there was nothing to scan', single({ installed: null, probes: [], fuzz: undefined, unsupported: { reason: 'there is no package.json at the root' } })],
     ['only a regular expression was read', single({ probes: [REGEX], fuzz: undefined })],
     ['only a regular expression was read, and the functions got no call', single({ probes: [REGEX], fuzz: { functions: 3, calls: 0 } })],
+    ['every call of the probe and of the fuzzer threw', single({ fuzz: called(true, true) })],
+    ['no probe applied, and every call of the fuzzer threw', single({ probes: [REGEX], fuzz: called(true) })],
     ['no package of a workspace was exercised', report({ packages: [{ ...good('packages/a'), exercised: false }], probes: [probe('packages/a', 'ABSTAINED')] })],
   ]) {
     it(`${name}: exit 5 is reported as exit 0 is, with the warning and no upload`, async () => {
@@ -270,11 +274,15 @@ describe('a scan that ended and reached none of the code', () => {
     assert.doesNotMatch(r.summary, /model key/);
   });
 
-  it('with the details hidden it is reported too', async () => {
-    const r = await runSecurity(single(), { env: { CREDDA_EXPLOIT_DETAILS: 'hide' } });
+  for (const [name, result, why] of [
+    ['with the details hidden it is reported too', single(), /./],
+    ['with the details hidden it is reported too when every call threw', single({ probes: [REGEX], fuzz: called(true, true) }), /every call the fuzzer made threw/],
+  ]) it(name, async () => {
+    const r = await runSecurity(result, { env: { CREDDA_EXPLOIT_DETAILS: 'hide' } });
     assert.equal(r.status, 0, r.stdout);
     assert.match(r.stdout, /^::warning::Achilles could not exercise this repository's code\./m);
     assert.match(r.summary, /Your code was not tested\./);
+    assert.match(r.summary, why);
     assert.equal(r.outputs['details-shown'], 'false');
     assert.equal(r.outputs['sarif-upload'], 'false');
   });
@@ -285,6 +293,7 @@ describe('what stays as it was', () => {
     ['exit 5 and a report that names no such package', { result: whole() }],
     ['exit 5 and a report of one package that was tested', { result: single({ probes: [{ ...ABSTAINED, verdict: 'CLEAN' }] }) }],
     ['exit 5 and a report of one package with a fuzz call', { result: single({ fuzz: { functions: 1, calls: 1 } }) }],
+    ['exit 5 and a report of one package where one of two functions answered the fuzzer', { result: single({ fuzz: called(true, false) }) }],
     ['exit 5 and a report of one package with a proven finding', { result: single({ findings: [finding('.')] }) }],
     ['exit 5 and a verdict this action does not know', { result: single({ probes: [{ ...ABSTAINED, verdict: 'NEW_WORD' }] }) }],
     ['exit 5 and a fuzz record without its count of calls', { result: single({ fuzz: { functions: 0 } }) }],

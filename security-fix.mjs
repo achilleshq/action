@@ -149,16 +149,19 @@ function proposes(pr, baseBranch, sets) {
   return sets.some((tokens) => tokens.every((t) => has.has(t)));
 }
 
-/** The open pull requests from `branch`, or [] when GitHub gave no list: the delivery asks again and reports that. */
+/**
+ * The open pull requests from `branch` of this repository, or [] when GitHub gave no list: the delivery asks again and
+ * reports that. `--head` also lists a fork's from a branch of the same name, and anyone can open one of those.
+ */
 function openFrom(branch, repository, workspace) {
   const r = spawnSync(
     'gh',
-    ['pr', 'list', '--repo', repository, '--head', branch, '--state', 'open', '--json', 'url,baseRefName,body'],
+    ['pr', 'list', '--repo', repository, '--head', branch, '--state', 'open', '--json', 'url,baseRefName,body,isCrossRepository'],
     { cwd: workspace, encoding: 'utf8' },
   );
   try {
     const list = r.status === 0 ? JSON.parse(r.stdout) : [];
-    return Array.isArray(list) ? list : [];
+    return Array.isArray(list) ? list.filter((pr) => pr?.isCrossRepository !== true) : [];
   } catch {
     return [];
   }

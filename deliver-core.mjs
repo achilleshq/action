@@ -36,7 +36,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
-import { explainForgeRefusal, patchRefusal } from './delivery.mjs';
+import { explainForgeRefusal, patchRefusal, stagedLockfiles, stagedRefusal } from './delivery.mjs';
 
 /**
  * The author and committer of a proposed fix.
@@ -166,7 +166,8 @@ export function deliverPullRequest({
   }
 
   if (remote.out !== '') {
-    // An existing branch is never overwritten.
+    // An existing branch is never overwritten. `--head` also lists a fork's pull request from a branch of the same name,
+    // which anyone can open: that one is not Credda's and must not be named as its proposal.
     const open = run(
       'gh',
       [
@@ -174,8 +175,8 @@ export function deliverPullRequest({
         '--repo', repository,
         '--head', branch,
         '--state', 'open',
-        '--json', 'url',
-        '--jq', '.[0].url // ""',
+        '--json', 'url,isCrossRepository',
+        '--jq', 'map(select(.isCrossRepository | not)) | .[0].url // ""',
       ],
       workspace,
     );
@@ -240,6 +241,30 @@ export function deliverPullRequest({
         'proven against and the tree in this job are not the same. The patch is in the report ' +
         'comment and on the job summary, unchanged.\n\n' +
         applied.said,
+    );
+  }
+
+  // What git staged is what the commit will hold, whatever the text of the patch looked like.
+  const staged = run('git', ['diff-index', '--cached', '--raw', '-z', '--no-renames', '--ignore-submodules=none', 'HEAD'], workspace);
+  let changed = staged.status === 0 ? stagedRefusal(staged.out) : 'git could not list what the patch changes.';
+  const lockfiles = changed === null ? stagedLockfiles(staged.out) : [];
+  if (lockfiles.length > 0) {
+    // Written by git from what it staged, as text, with plain names whatever the repository's configuration says.
+    const diff = run(
+      'git',
+      [
+        '-c', 'core.quotePath=false',
+        'diff-index', '--cached', '-p', '--text', '--no-renames', '--no-color', '--no-ext-diff', '--no-textconv',
+        '--src-prefix=a/', '--dst-prefix=b/', 'HEAD', '--', ...lockfiles.map((path) => `:(top,literal)${path}`),
+      ],
+      workspace,
+    );
+    changed = diff.status === 0 ? patchRefusal(diff.out) : 'git could not show what the patch changes in a lockfile.';
+  }
+  if (changed !== null) {
+    return refused(
+      'The patch was not committed because it changes something a proposal never changes.',
+      `Credda refused it after git applied it: ${changed} Nothing was committed or pushed.`,
     );
   }
 

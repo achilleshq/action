@@ -200,9 +200,9 @@ scanning. They are in `security.json`, as probes with the verdict `CLAIMED`; a
 fuzz hit is under `dropped` in the fuzz record. Set `keep-report: 'true'` to keep
 that file. `REFUSED` means a witness checked a claim and it did not hold. An engine
 after v0.1.31 can also write `TAMPERED`: the package interfered with the check of a
-claim, so there is no answer. It is counted as a claim, never as clean. If other
-checks did get an answer, code scanning is still updated, and GitHub may then mark
-an earlier alert of that class as fixed. That is not evidence of a fix. On
+claim, so there is no answer. It is counted as a claim, never as clean. If a probe
+that calls your package's exports did get an answer, code scanning is still updated,
+and GitHub may then mark an earlier alert of that class as fixed. That is not evidence of a fix. On
 `main`, and on `@v1` from its next move, the job summary also counts claims by
 class and the `security-claims` output holds their number.
 
@@ -399,7 +399,7 @@ finding was proven and any of these holds:
 4. the engine loaded the package from source and imported no module.
 5. no probe ran and no function was fuzzed.
 6. none of these, and still no probe but those of regular expressions got an
-   answer, and the fuzzer called no function.
+   answer, and the fuzzer called no function or every call it made threw.
 
 A workspace report has its own rule. See *Monorepos*.
 
@@ -1395,8 +1395,9 @@ refuses it if it touches `.github/` or any other CI configuration, a registry
 file such as `.npmrc`, `.gitmodules` or `.gitattributes`, a path outside the
 repository, a symbolic link or a submodule, or adds a URL to a lockfile. It also
 refuses a file named without the `a/` and `b/` prefixes git writes, because git
-would read that name as another path. Nothing is pushed and the summary names
-the path.
+would read that name as another path. Once git has applied the patch, Achilles
+checks what git staged for the same things before it commits. Nothing is pushed
+and the summary names the path.
 
 **What has not been proven about this feature.** It has not been run against a
 real repository from this checkout. The gate, the branch naming and the refusal

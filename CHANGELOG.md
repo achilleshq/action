@@ -74,7 +74,7 @@ Not on `@v1` yet.
   why, and code scanning is not updated. An exit of 5 whose report does not show this,
   and does not name a package without a result, is still a failure. One more case has
   the warning: no probe but those of regular expressions got an answer, and the fuzzer
-  called no function. When the probes failed or never started, the summary says that
+  called no function, or every call it made threw. When the probes failed or never started, the summary says that
   and asks for another run. It used to blame the package. Python packages no longer
   get advice on `package.json`. A run like this never updates
   code scanning, where a Python one could. A probe of `extra-probes` that did not run to its end is
@@ -176,6 +176,47 @@ Not on `@v1` yet.
 - **What to do:** nothing. A script of yours that reads `fixes` in `security.json`
   should treat `NOT_JUDGED`, and `FIX_REJECTED` with `stoppedAt` set to
   `not-judged`, as no verdict.
+
+### Changed: a patch is checked again once git has applied it
+
+- **Before:** the action checked the text of a patch.
+- **Now:** before the commit it also checks what git staged. A symbolic link, a
+  submodule, a protected file or a new URL in a lockfile is refused, and nothing is
+  pushed.
+- **What to do:** nothing.
+
+### Changed: only your own repository's pull requests count as proposals
+
+- **Before:** the search for an open proposal went by the name of the branch.
+- **Now:** it also asks which repository the branch is in. When the branch exists
+  and none of your pull requests is open on it, the job says so.
+- **What to do:** nothing.
+
+### Fixed: no fix is proposed to the temporary branch of a merge queue
+
+- **Before:** on `merge_group`, `security` with `fix` and `sweep` opened a pull request
+  against the `gh-readonly-queue/...` branch. GitHub deletes that branch, which closes
+  the pull request, and the branch it left behind stopped later runs from proposing.
+- **Now:** nothing is proposed there. The patch is still in `fix-patches`, and the job
+  summary says to run on push.
+- **What to do:** nothing. If a run on a merge queue left `credda/` branches with a
+  closed pull request, delete them.
+
+### Fixed: the advice for a missing token on `pull_request_target`
+
+- **Before:** a job on `pull_request_target` without `id-token: write` was told, for a
+  pull request from a fork, that GitHub gives it no token, with an `if:` line that does
+  not match that event.
+- **Now:** it is told to add the permission, which is what is missing there.
+- **What to do:** nothing.
+
+### Fixed: a title on the `discover` summary is shown as text
+
+- **Before:** the title of a candidate can quote your README or a file name, and it was
+  not escaped. `parse<T>(x)` lost its `<T>`, and a link, an image or a `</details>` in a
+  documented example took effect on the job summary.
+- **Now:** it reads as it is written.
+- **What to do:** nothing.
 
 ## 2026-12-12: engine v0.1.31
 

@@ -248,8 +248,13 @@ function fail(message) {
 
 /* ------------------------------ the OIDC token ----------------------------- */
 
-/** True when this job runs on a pull request from a fork, read from the event GitHub wrote. False when that cannot be read. */
+/**
+ * True when this job runs on a pull request from a fork, read from the event GitHub wrote. False when that cannot be read,
+ * and on `pull_request_target`: that job runs with the permissions of the base repository, so a missing token there is a
+ * missing permission.
+ */
 function fromFork(env) {
+  if (env['GITHUB_EVENT_NAME'] === 'pull_request_target') return false;
   try {
     const head = JSON.parse(readFileSync(env['GITHUB_EVENT_PATH'], 'utf8')).pull_request?.head;
     return head !== undefined && head.repo?.full_name !== env['GITHUB_REPOSITORY'];
