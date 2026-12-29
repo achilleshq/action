@@ -25,7 +25,9 @@ on:
       - '*.mjs'
       - .github/canary.mjs
       - .github/workflows/release-canary.yml
+  # A draft runs nothing. Marking it ready for review runs the canary.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - action.yml
       - engine.lock.json
@@ -38,6 +40,8 @@ permissions:
   contents: read
   id-token: write # the engine is downloaded with a GitHub OIDC token
 
+# A newer push cancels the older run, except on main: `@v1` moves only to a commit
+# whose own run here is green, so each of those runs is a record that is read.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -45,7 +49,10 @@ concurrency:
 jobs:
   canary:
     # A fork's pull request gets no OIDC token, so the engine cannot be fetched.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository)
     name: canary (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
