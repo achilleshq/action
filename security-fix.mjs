@@ -1,8 +1,9 @@
 // `fix: true` in security mode: report what `credda security --fix` proved, and
 // propose each proven fix through the shared delivery.
 //
-// WHAT THE ENGINE DOES AND WHAT THIS DOES. The engine asks the customer's own
-// model for one patch per proven class, applies it to a temp copy, and runs the
+// WHAT THE ENGINE DOES AND WHAT THIS DOES. The engine gets one patch per proven
+// class, from the customer's own model or, in an engine that has them, from a
+// fixed rule (`writtenBy` on the attempt, and no model asked). It applies it to a temp copy, and runs the
 // check-fix gates on it. It writes the verdict under `fixes` in security.json
 // and, for FIX_PROVEN only, the patch to `fix-<CLASS>.patch` beside it. This
 // file judges nothing. It reads that record, writes it to the job summary, and
@@ -142,6 +143,33 @@ function securityFixBranch({ cls, language, tokens, baseBranch, repository, work
   return open.length === 0 || open.some((pr) => proposes(pr, baseBranch, tokens)) ? first : second;
 }
 
+/**
+ * The rule that wrote this attempt's patch, or null for a model's patch. An
+ * engine that has rules sets `writtenBy` on such an attempt; an older engine
+ * never does, and all its patches are a model's. A name that is not shaped like
+ * an engine token still means a rule, so the patch is never credited to a model.
+ */
+export function ruleOf(attempt) {
+  const by = attempt?.writtenBy;
+  if (by === undefined || by === null) return null;
+  return /^[a-z][a-z0-9-]{0,63}$/.test(String(by)) ? String(by) : 'unnamed';
+}
+
+/** Who wrote the patch, as the start of a sentence. */
+function authorText(attempt) {
+  const rule = ruleOf(attempt);
+  return rule === null ? 'written by your own model' : `written by a fixed rule of the engine (${rule}), and no model was asked for it`;
+}
+
+/** The body of the commit that carries one proven fix. */
+export function securityFixCommitBody(attempt) {
+  const rule = ruleOf(attempt);
+  return (rule === null
+    ? 'Written by your own model through Credda and judged FIX_PROVEN by the check-fix gates. The '
+    : `Written by a fixed rule of the engine (${rule}), with no model asked, and judged FIX_PROVEN by the check-fix gates. The `) +
+    'pull request lists each gate as the engine reported it. Credda proposes; a human decides.';
+}
+
 /** The pull request body for one proven fix. */
 export function securityFixBody({ attempt, findings, engineVersion, baseBranch, baseSha, runUrl }) {
   const own = findings.filter((f) => (attempt.findings ?? []).includes(f.id));
@@ -179,8 +207,9 @@ export function securityFixBody({ attempt, findings, engineVersion, baseBranch, 
   lines.push(
     `Engine: Credda ${engineVersionText(engineVersion) || 'of an unstated version'}.`,
     '',
-    'The patch was written by your own model and checked by the gates above. A person should review it before ' +
-      'merging. Credda does not merge.',
+    ruleOf(attempt) === null
+      ? 'The patch was written by your own model and checked by the gates above. A person should review it before merging. Credda does not merge.'
+      : `The patch was ${authorText(attempt)}. It was checked by the gates above. A person should review it before merging. Credda does not merge.`,
     '',
     `[Action run](${runUrl()})`,
     '',
@@ -195,10 +224,11 @@ export function fixesSummary({ fixes, usable, broken, delivery, openPullRequest,
     lines.push('The engine wrote no fix record, so no fix was attempted. The findings above are unchanged.', '');
     return lines.join('\n');
   }
-  // On a workspace (monorepo) report the engine attempts no fix and records one
-  // NOT_ATTEMPTED per package and class. That is said once, not once per entry.
+  // On a workspace (monorepo) report an engine before v0.1.21 attempts no fix and records one
+  // NOT_ATTEMPTED per package and class. That is said once, not once per entry. A later engine
+  // does attempt fixes there and names the package on each attempt, so its reasons are given below.
   const all = Array.isArray(fixes.attempts) ? fixes.attempts : [];
-  if (workspace && all.every((a) => a?.status === 'NOT_ATTEMPTED')) {
+  if (workspace && all.every((a) => a?.status === 'NOT_ATTEMPTED' && a.package === undefined)) {
     const n = new Set(all.flatMap((a) => (Array.isArray(a?.findings) ? a.findings.map(String) : []))).size;
     lines.push(
       all.length === 0
@@ -210,13 +240,17 @@ export function fixesSummary({ fixes, usable, broken, delivery, openPullRequest,
     );
     return lines.join('\n');
   }
-  if (fixes.modelBacked !== true) {
+  // Decided from the attempts: an engine with rules can write a patch with no model set up.
+  if (fixes.modelBacked !== true && all.every((a) => a?.status === 'NOT_ATTEMPTED')) {
     lines.push(
       `No fix was attempted: the provider (${plain(fixes.provider, 60)}) is not model-backed and cannot write a patch. ` +
         'To have Achilles attempt fixes, pass your own model key: `anthropic-api-key`, or `model-api-key` with ' +
         '`model-base-url`. The findings above are unchanged.',
       '',
     );
+    // A rule that was tried and wrote nothing says why. Its reason can name repository code.
+    const tried = all.filter((a) => ruleOf(a) !== null);
+    if (tried.length > 0) lines.push('A fixed rule of the engine was tried and wrote no patch:', '', ...tried.map((a) => `- ${token(a.class)} (${ruleOf(a)}): ${plain(a.reason, 400)}`), '');
     return lines.join('\n');
   }
   const c = fixes.counts ?? {};
@@ -236,11 +270,19 @@ export function fixesSummary({ fixes, usable, broken, delivery, openPullRequest,
       'proved is offered as a patch.',
     '',
   );
+  if (fixes.modelBacked === false) {
+    lines.push(
+      'No model was asked: none is set up. The engine wrote what it could by fixed rules, which cover only some findings. ' +
+        'To have a model asked for the others, pass your own model key: `anthropic-api-key`, or `model-api-key` with `model-base-url`.',
+      '',
+    );
+  }
   const attempts = Array.isArray(fixes.attempts) ? fixes.attempts : [];
   if (attempts.length === 0) lines.push('No finding was proven, so there was nothing to fix.', '');
   for (const a of attempts) {
     const head = `- **${notJudged(a) ? 'Not judged' : token(a.status)}** ${token(a.class)}${a.language === 'python' ? ', Python' : ''} (${(a.findings ?? []).map((id) => plain(id, 80)).join(', ')})`;
     const gates = (a.gates ?? []).map((g) => `${token(g.gate)} ${token(g.status)}`).join(', ');
+    const by = ruleOf(a) === null || a.status === 'NOT_ATTEMPTED' ? '' : ` The patch was ${authorText(a)}.`;
     if (a.status === 'FIX_PROVEN') {
       const bad = broken.find((b) => b.attempt === a);
       const d = delivery.get(a);
@@ -255,11 +297,11 @@ export function fixesSummary({ fixes, usable, broken, delivery, openPullRequest,
       else if (d.outcome === 'already-proposed') note = `Achilles already proposed this fix${pullRequestUrl(d.url) === '' ? '' : `: ${pullRequestUrl(d.url)}`}. This run pushed nothing over it.`;
       else if (d.outcome === 'not-attempted') note = d.message;
       else note = `No pull request was opened. ${d.message} ${plain(d.detail, 400)}`.trim();
-      lines.push(`${head}. Gates: ${gates}.`, `  ${note}`, '');
+      lines.push(`${head}. Gates: ${gates}.${by}`, `  ${note}`, '');
     } else if (notJudged(a)) {
       // No verdict word here: a patch can stop at "not judged" with every gate passed, and that is still no proof.
       lines.push(
-        `${head}.${gates === '' ? '' : ` Gates: ${gates}.`}`,
+        `${head}.${gates === '' ? '' : ` Gates: ${gates}.`}${by}`,
         `  ${markdownText(notJudgedReason(a, 800))}`,
         '  This is not a rejection, and it is not a proof. The patch was not kept, and no pull request was opened for it.',
         '',
@@ -269,7 +311,7 @@ export function fixesSummary({ fixes, usable, broken, delivery, openPullRequest,
       const where = a.stoppedAt === 'check-fix' && a.verdict !== undefined
         ? `Stopped at the check-fix gates, verdict ${token(a.verdict)}${failed.length > 0 ? `. Failed: ${failed.join('; ')}` : ''}.`
         : `Stopped at ${a.stoppedAt === undefined ? 'an unnamed step' : token(a.stoppedAt)}.`;
-      lines.push(`${head}. ${where}`, `  ${plain(a.reason, 400)}`, '');
+      lines.push(`${head}. ${where}${by}`, `  ${plain(a.reason, 400)}`, '');
     } else if (a.status === 'DECLINED_PROVEN') {
       lines.push(`${head}. The model declined to patch a finding the exploit proved. This counts as a failure.`, `  ${plain(a.reason, 400)}`, '');
     } else {
@@ -375,9 +417,7 @@ export function deliverSecurityFixes({ result, outDir, patchDir, workspace, repo
       patchPath: p.patchPath,
       bodyPath: p.bodyPath,
       commitSubject: pullRequestTitleForSecurityFix(p.attempt.class, cwe),
-      commitBody:
-        'Written by your own model through Credda and judged FIX_PROVEN by the check-fix gates. The ' +
-        'pull request lists each gate as the engine reported it. Credda proposes; a human decides.',
+      commitBody: securityFixCommitBody(p.attempt),
       prTitle: pullRequestTitleForSecurityFix(p.attempt.class, cwe),
       baseBranch,
     });

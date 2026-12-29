@@ -35,6 +35,9 @@ import {
   SLACK_TEXT_LIMIT,
   slackMessage,
 } from '../integrations.mjs';
+// Their tests run with these: CI names this file, not those.
+import './lost-package.test.mjs';
+import './rule-patches.test.mjs';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const RUN = 'https://github.com/acme/widgets/actions/runs/42';
@@ -890,3 +893,6 @@ describe('the ticket fingerprint', () => {
     assert.match(fingerprint('acme/widgets', { id: 'PROTOTYPE_POLLUTION', class: 'PROTOTYPE_POLLUTION' }), /^creddafp[0-9a-f]{20}$/);
   });
 });
+
+// CI names each test file, and this one is run with it.
+import './triage-gaps.test.mjs';

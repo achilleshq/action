@@ -272,15 +272,17 @@ inputs:
     # for each class an exploit proved, your own model (anthropic-api-key, or
     # model-api-key with model-base-url) is asked for one patch, the patch is
     # applied to a temp copy and never to your checkout, and the check-fix gates
-    # judge it. Only a FIX_PROVEN patch is kept. Without a model key nothing is
-    # attempted, the summary says so, and the job ends exactly as it would
-    # without this input. A proven patch is attached as `fix-patches`; it becomes
+    # judge it. Only a FIX_PROVEN patch is kept. An engine that has fixed rules
+    # tries those first, with no model asked. Without a model key only those are
+    # tried; with engine v0.1.31, which has none, nothing is attempted and the
+    # summary says so. The job ends exactly as it would without this input. A proven patch is attached as `fix-patches`; it becomes
     # a pull request only with `open-pull-request: true` and the two write scopes,
     # through the same delivery code investigate and sweep use. Needs engine
     # v0.1.18 or later.
     description: >-
       In security mode, ask your own model for a patch per proven finding class
-      and keep only a patch the check-fix gates prove. Needs a model key. With
+      and keep only a patch the check-fix gates prove. Needs a model key.
+      Engines after v0.1.31 can also write some patches by a fixed rule, without one. With
       open-pull-request on, opens a pull request for each fix the gates proved.
       Credda never merges. Ignored by the other modes.
     default: "false"
@@ -725,13 +727,16 @@ outputs:
   security-claims:
     description: >-
       In security mode, how many probe successes and fuzzer hits nothing
-      independent confirmed. A claim is not a finding, and many are wrong: on our
+      independent confirmed. It includes checks the package interfered with. A claim is not a finding, and many are wrong: on our
       npm scorecard 12 of 29 claims also fired on versions that were already
       fixed (engine 0b178cfe, 2026-12-07, one run per mode). Do not gate a merge
       on it blindly. The job summary counts them by class. Empty in the other modes, and when the engine listed no probes.
     value: ${{ steps.credda.outputs.security-claims }}
   sarif-path:
-    description: In security mode, absolute path of the SARIF file on the runner.
+    description: >-
+      In security mode, absolute path of the SARIF file on the runner. Empty
+      when the scan of a workspace package has no result, because an upload
+      would close that package's earlier alerts.
     value: ${{ steps.credda.outputs.sarif-path }}
   security-fixes:
     description: >-
@@ -1086,7 +1091,8 @@ runs:
     # the step's own log.
     - name: Upload proven findings to code scanning
       # `sarif-upload` is run.mjs's answer: 'false' when there is no file, and when the run tested nothing,
-      # because GitHub would read that empty file as every earlier alert being fixed.
+      # because GitHub would read that empty file as every earlier alert being fixed. 'false' too when a workspace
+      # package was not scanned: one upload replaces the results of every package. The step before this one failed then.
       if: inputs.mode == 'security' && inputs.upload-sarif == 'true' && steps.credda.outputs.sarif-upload == 'true'
       continue-on-error: true
       uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1

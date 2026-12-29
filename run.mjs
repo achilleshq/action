@@ -117,9 +117,14 @@ import {
   fitBody,
   fitMarkdown,
   LINE_BREAK,
+  lostCount,
+  lostPackages,
+  lostText,
   missedText,
   nextSteps,
   nothingProvenText,
+  interferedAlertNote,
+  onlyInterfered,
   oneLine,
   packageWords,
   parseExtraProbes,
@@ -906,7 +911,8 @@ async function triage() {
 
   const guard = `credda-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
   console.log(`::stop-commands::${guard}`);
-  const run = credda(['triage', issueFile, '--repo', workspace], ['ignore', 'pipe', 'inherit']);
+  // `--report-gaps`: without it a report with no code and no command gets no comment, and the reporter is never asked.
+  const run = credda(['triage', issueFile, '--repo', workspace, '--report-gaps'], ['ignore', 'pipe', 'inherit']);
   console.log(`::${guard}::`);
 
   /*
@@ -1172,7 +1178,9 @@ function discoverSummary(stated, proposed, finished, unread) {
  * The job stays green whatever was found, so a team can gate on the
  * `security-findings` output when it chooses to. It goes red only when the
  * probes could not run, because "0 findings" from a run that never happened
- * reads exactly like a clean repository.
+ * reads exactly like a clean repository. The same when the scan of a workspace
+ * package has no result: the summary, the comment and the outputs give what the
+ * other packages gave and name that one, and then the job fails.
  */
 async function security() {
   // `extra-probes`: the engine's flagged classes, for this run only. A name this
@@ -1183,8 +1191,8 @@ async function security() {
   // An earlier step of this job may have left a report here, and it must never be read as this run's.
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  // `fix: true` adds --fix: the customer's own model writes a patch per proven
-  // class and the check-fix gates judge it. The engine never changes the
+  // `fix: true` adds --fix: the customer's own model, or a fixed rule of an engine
+  // that has them, writes a patch per proven class and the check-fix gates judge it. The engine never changes the
   // checkout, and the scan's exit code is the same with or without it.
   const fix = onOff(env('CREDDA_FIX', 'false'), 'fix');
   // With --fix the engine prints decline reasons a model wrote, so its output
@@ -1201,19 +1209,23 @@ async function security() {
 
   if (ran.error !== undefined || ran.status === null) die(noExit(ran));
   const resultPath = join(out, 'security.json');
-  if (ran.status !== 0 || !existsSync(resultPath)) {
+  const unfinished = () =>
     die(
       `Achilles security did not finish (exit ${ran.status}), so nothing is reported. This is not a result about your code. ` +
         "The engine's own message is above this line in the log. On a self-hosted runner, check that Docker is running and that the runner's user may use it.",
     );
-  }
+  // 5 is also what the engine exits with when a workspace package has no result. The report is whole for the others.
+  if ((ran.status !== 0 && ran.status !== 5) || !existsSync(resultPath)) unfinished();
 
   let result;
   try {
     result = JSON.parse(readFileSync(resultPath, 'utf8'));
   } catch (error) {
+    if (ran.status !== 0) unfinished();
     die(`Achilles security wrote a result that could not be read: ${error.message}`);
   }
+  const lost = lostPackages(result);
+  if (ran.status !== 0 && (lost.length === 0 || !Array.isArray(result?.findings))) unfinished();
   // Without a list of findings there is no count, and "0" here would be a pass nobody measured.
   if (!Array.isArray(result?.findings)) {
     die('Achilles security wrote a result with no list of findings, so nothing is reported. This is an Achilles failure, not a result about your code.');
@@ -1229,14 +1241,18 @@ async function security() {
   // security mode posts no decline reply for it to gate. `meter()` fails open
   // and never throws, so nothing here can change this job's outcome.
   // NOTHING_PROVEN, not CLEAN: no proven finding does not mean a clean repository.
-  await meter(findings.length > 0 ? 'SECURITY_PROVEN' : 'SECURITY_NOTHING_PROVEN');
+  // A run that lost a package failed, and a failed run has never sent a receipt.
+  if (lost.length === 0) await meter(findings.length > 0 ? 'SECURITY_PROVEN' : 'SECURITY_NOTHING_PROVEN');
 
   writeSummary(securitySummary(findings, probes, fuzzed, result));
   // The job is green either way, so these two endings get an annotation. It says where to read, and never changes the result.
+  // A package that was not scanned has an annotation of its own, at the end, where the job fails for it.
   const where = `Read the job summary: ${runUrl()}`;
   if (findings.length > 0) {
     const classes = [...new Set(findings.map((f) => classToken(f.class)))].join(', ');
-    console.log(`::warning::Achilles proved ${findings.length} finding${findings.length === 1 ? '' : 's'}: ${classes}. This job stays green. ${where}`);
+    console.log(`::warning::Achilles proved ${findings.length} finding${findings.length === 1 ? '' : 's'}: ${classes}.${lost.length > 0 ? '' : ' This job stays green.'} ${where}`);
+  } else if (lost.length > 0) {
+    console.log(`Nothing was proven in the packages that were scanned. ${where}`);
   } else if (reachWarning(result) !== null) {
     console.log(`::warning::${reachWarning(result).lead} This job is green, and it is not a pass. ${where}`);
   } else {
@@ -1312,14 +1328,23 @@ async function security() {
   output('security-findings', String(findings.length));
   // What was claimed and not proven. '' when security.json lists no probes, never a 0 nothing measured.
   output('security-claims', String(securityClaims(result)?.total ?? ''));
-  output('sarif-path', existsSync(sarif) ? sarif : '');
+  // Empty when a package was not scanned, as it always was on a failed run: a caller's own upload step with
+  // `if: always()` would close that package's alerts. `keep-report` keeps the file.
+  output('sarif-path', existsSync(sarif) && lost.length === 0 ? sarif : '');
   // Read by the upload step. GitHub marks an alert fixed when the next upload does not list it, so a run that
   // tested nothing uploads nothing: its empty file would close alerts nobody tested again.
   const tested = updatesCodeScanning(result);
   output('sarif-upload', existsSync(sarif) && tested ? 'true' : 'false');
   // Lower case first: the step's own `== 'true'` ignores case, so `True` has always uploaded.
-  if (onOff((process.env['CREDDA_UPLOAD_SARIF'] ?? 'false').toLowerCase(), 'upload-sarif') && !tested) {
-    writeSummary('**Code scanning was not updated.** This run did not exercise your code, and an empty upload would let GitHub mark earlier alerts as fixed. They stay as they were. ' +
+  const uploads = onOff((process.env['CREDDA_UPLOAD_SARIF'] ?? 'false').toLowerCase(), 'upload-sarif');
+  if (uploads && tested && existsSync(sarif) && interferedAlertNote(result) !== '') writeSummary(`${interferedAlertNote(result)}\n\n`);
+  if (uploads && lost.length > 0) {
+    const words = lostCount(lost);
+    writeSummary(`**Code scanning was not updated.** ${words[0].toUpperCase()}${words.slice(1)}, and an upload would let GitHub mark earlier alerts of ${lost.length === 1 ? 'that package' : 'those packages'} as fixed. ` +
+      'All alerts stay as they were, and new findings of this run are only on this page. The next run that scans every package updates them.\n\n');
+  } else if (uploads && !tested) {
+    const why = onlyInterfered(result) ? "A package interfered with a check, and no other check of a package's exports got an answer" : 'This run did not exercise your code';
+    writeSummary(`**Code scanning was not updated.** ${why}, and an empty upload would let GitHub mark earlier alerts as fixed. They stay as they were. ` +
       'If you removed the code an alert names, dismiss that alert on GitHub: no run can test it again.\n\n');
   }
   // Counted off the engine's own status; empty when `fix` is off.
@@ -1343,6 +1368,13 @@ async function security() {
     }
   }
   output('security-report-path', kept);
+  if (lost.length > 0) {
+    const words = lostCount(lost);
+    const names = lost.slice(0, 3).map((p) => oneLine(p.path).slice(0, 200)).join(', ');
+    console.log(`::error::${oneLine(`${words[0].toUpperCase()}${words.slice(1)}: ${names}${lost.length > 3 ? ` and ${lost.length - 3} more` : ''}. ` +
+      `This job fails for that. The results of the packages that were scanned are on the job summary. ${where}`)}`);
+    process.exitCode = 1;
+  }
 }
 
 /** The most the summary gives to exploit programs, and to the words of the findings, in bytes. Together they stay under SUMMARY_LIMIT. */
@@ -1355,6 +1387,9 @@ function securitySummary(findings, attempted, fuzzed, result) {
   // The answer first, then what to do, then the detail.
   const lead = summaryLead(result);
   if (lead !== null) lines.push(lead, '');
+  // Then what this run cannot speak for.
+  const notScanned = lostText(result);
+  if (notScanned !== '') lines.push(notScanned, '');
   // A run that proved nothing and reached little says so first, so "No exploit
   // succeeded" below cannot be read as a pass. The rule is limitedReach in findings.mjs.
   const warning = reachWarning(result);
@@ -1366,8 +1401,11 @@ function securitySummary(findings, attempted, fuzzed, result) {
   // reads as clean. Paths are code spans and the engine's reasons are escaped.
   const ws = workspaceReach(result);
   if (ws !== null) {
-    const missed = ws.missed.length > 0
-      ? ` It did not exercise ${missedText(ws.missed, codeSpan, plain)}. This run says nothing about the code of those packages.`
+    // The ones without a result are named above.
+    const isLost = new Set(lostPackages(result).map((p) => p.path));
+    const others = ws.missed.filter((m) => !isLost.has(m.path));
+    const missed = others.length > 0
+      ? ` It did not exercise ${missedText(others, codeSpan, plain)}. This run says nothing about the code of those packages.`
       : '';
     lines.push(`${warning === null ? `**${exercisedSentence(ws)}**` : exercisedSentence(ws)}${missed}`, '');
   } else if (warning === null && (result.workspace?.total ?? 0) > 0) {
@@ -1430,7 +1468,9 @@ function securitySummary(findings, attempted, fuzzed, result) {
           '  </details>',
         );
       } else if (program) {
-        lines.push(`  The exploit is in the SARIF file (\`sarif-path\`), under this result's \`exploitProgram\`.`);
+        lines.push(notScanned === ''
+          ? `  The exploit is in the SARIF file (\`sarif-path\`), under this result's \`exploitProgram\`.`
+          : "  The exploit is in `security.json`, as this finding's `program`: set `keep-report: 'true'` to keep it.");
       }
       lines.push('');
     }

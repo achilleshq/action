@@ -309,6 +309,7 @@ const VERDICTS = [
   ['PROVEN', 'proven'],
   ['CLAIMED', 'claimed'],
   ['REFUSED', 'refused'],
+  ['TAMPERED', 'tampered'],
   ['CLEAN', 'clean'],
   ['ABSTAINED', 'abstained'],
   ['TIMED_OUT', 'timedOut'],
@@ -321,6 +322,7 @@ const VERDICT_MEANING = {
   proven: 'Proven: an exploit succeeded and a separate witness run confirmed it. Only these are findings.',
   claimed: 'Claimed: the probe says it succeeded, and nothing independent confirmed it. Check it by hand. It is not a finding, and it is not clean.',
   refused: 'Refused: the probe claimed a success, a separate witness run checked it, and it did not hold. It is not a finding, and it is not clean.',
+  tampered: 'Interfered with: the probe claimed a success, and the package interfered with the separate witness run that checked it, so there is no answer. It is not a finding, and it is not clean. Check it by hand.',
   clean: 'Clean: the probe ran against code it could drive and no exploit succeeded.',
   abstained: 'Abstained: the probe had nothing it could drive or measure, so it says nothing about that class.',
   timedOut: 'Timed out: the probe hit its time limit before a verdict, so it says nothing about that class.',
@@ -328,7 +330,7 @@ const VERDICT_MEANING = {
   notRun: 'Not run: the probe never started, so it says nothing about that class.',
 };
 
-const VERDICT_WORDS = { proven: 'proven', claimed: 'claimed', refused: 'refused', clean: 'clean', abstained: 'abstained', timedOut: 'timed out', crashed: 'crashed', notRun: 'not run' };
+const VERDICT_WORDS = { proven: 'proven', claimed: 'claimed', refused: 'refused', tampered: 'interfered with', clean: 'clean', abstained: 'abstained', timedOut: 'timed out', crashed: 'crashed', notRun: 'not run' };
 
 /** The probes that are not fuzz proofs, as securityCounts counts them, or null when security.json has no list. */
 const plainProbes = (result) => (Array.isArray(result?.probes) ? result.probes.filter((p) => !String(p?.id).includes('@fuzz:')) : null);
@@ -337,7 +339,7 @@ const plainProbes = (result) => (Array.isArray(result?.probes) ? result.probes.f
 function probeVerdicts(result) {
   const probes = plainProbes(result);
   if (probes === null) return null;
-  const counts = { attempted: probes.length, proven: 0, claimed: 0, refused: 0, clean: 0, abstained: 0, timedOut: 0, crashed: 0, notRun: 0, other: 0, package: 0, source: 0 };
+  const counts = { attempted: probes.length, proven: 0, claimed: 0, refused: 0, tampered: 0, clean: 0, abstained: 0, timedOut: 0, crashed: 0, notRun: 0, other: 0, package: 0, source: 0 };
   for (const p of probes) {
     if (p?.site?.kind === 'package' || p?.site?.kind === 'source') counts[p.site.kind] += 1;
     const hit = VERDICTS.find(([v]) => v === p?.verdict);
@@ -375,8 +377,10 @@ function fuzzClaimed(d, result) {
 
 /**
  * What the run claimed and did not prove, counted per class: `claimed` probes
- * and fuzz hits, and `refused` probes. `total` is the claimed ones only, and is
- * the `security-claims` output. Null when security.json has no probe list, so a
+ * and fuzz hits, `refused` probes, and `tampered` ones, where the package
+ * interfered with the check of the claim (absent when there is none). `total` is
+ * every claim with no answer, claimed and tampered, and is the `security-claims`
+ * output. Null when security.json has no probe list, so a
  * missing list never reads as zero claims. Names are engine tokens or fixed text.
  */
 export function securityClaims(result) {
@@ -384,9 +388,10 @@ export function securityClaims(result) {
   if (probes === null) return null;
   const claimed = new Map();
   const refused = new Map();
+  const tampered = new Map();
   const add = (map, label) => map.set(label, (map.get(label) ?? 0) + 1);
   for (const p of probes) {
-    const map = p?.verdict === 'CLAIMED' ? claimed : p?.verdict === 'REFUSED' ? refused : null;
+    const map = p?.verdict === 'CLAIMED' ? claimed : p?.verdict === 'REFUSED' ? refused : p?.verdict === 'TAMPERED' ? tampered : null;
     if (map === null) continue;
     const cls = classToken(p.class);
     add(map, `${cls}${p.language === 'python' ? ' (Python)' : ''}`);
@@ -398,7 +403,8 @@ export function securityClaims(result) {
       add(claimed, `fuzzer: ${kind}${label === 'Fuzzing' ? '' : ' (Python)'}`);
     }
   }
-  return { total: [...claimed.values()].reduce((a, b) => a + b, 0), claimed: [...claimed], refused: [...refused] };
+  const total = [...claimed.values(), ...tampered.values()].reduce((a, b) => a + b, 0);
+  return { total, claimed: [...claimed], refused: [...refused], ...(tampered.size > 0 ? { tampered: [...tampered] } : {}) };
 }
 
 /* ------------------------------ what to read first ------------------------------ */
@@ -497,8 +503,10 @@ export function summaryLead(result) {
 /** What to do next, for each way a security run can end. */
 export function nextSteps(result) {
   const steps = [];
+  const lost = lostPackages(result).length > 0;
+  if (lost) steps.push('Run this job again. It failed because a package was not scanned. If that happens again, the reason is named above: a full disk or too little memory on the runner is a common one.');
   if (reachWarning(result) !== null) {
-    steps.push('Do not read the green job as a pass. Your code was not tested.');
+    if (!lost) steps.push('Do not read the green job as a pass. Your code was not tested.');
     if (result?.unsupported !== null && typeof result?.unsupported === 'object') {
       steps.push('Security mode reads JavaScript and TypeScript packages with a `package.json`, and Python packages with a manifest, at the root of the checkout.');
     } else if (workspaceReach(result) !== null) {
@@ -516,7 +524,7 @@ export function nextSteps(result) {
     steps.push('Decide whether untrusted input can reach it. The exploit shows the code is unsafe when it is called with hostile input. It does not show that your product passes it such input.');
     steps.push('Replay it. Each finding below has the command.');
     steps.push('Fix it and push. The next run tries the exploits again.');
-    steps.push('This job stays green whatever it finds. To block a merge, fail the job when the `security-findings` output is above 0.');
+    if (!lost) steps.push('This job stays green whatever it finds. To block a merge, fail the job when the `security-findings` output is above 0.');
   } else {
     if ((securityClaims(result)?.total ?? 0) > 0) steps.push('Look at each claim below. It may be a real defect or a false alarm: nothing independent confirmed it.');
     else if (partialReach(result)) steps.push('There is nothing to fix from this run, but part of this repository was not tested.');
@@ -533,9 +541,9 @@ const MAX_CLAIM_PLACES = 20;
 function claimPlaces(result) {
   const places = [];
   for (const p of plainProbes(result) ?? []) {
-    if (p?.verdict !== 'CLAIMED') continue;
+    if (p?.verdict !== 'CLAIMED' && p?.verdict !== 'TAMPERED') continue;
     const pkg = typeof p.package === 'string' && p.package !== '.' ? ` ${packageWords(oneLine(p.package).slice(0, 200), codeSpan)}` : '';
-    places.push(`- ${classToken(p.class)} ${siteText(p.site, (s) => codeSpan(oneLine(s).slice(0, 200))) || 'at a place the engine did not name'}${pkg}`);
+    places.push(`- ${classToken(p.class)} ${siteText(p.site, (s) => codeSpan(oneLine(s).slice(0, 200))) || 'at a place the engine did not name'}${pkg}${p.verdict === 'TAMPERED' ? ', where the package interfered with the check' : ''}`);
   }
   for (const [, z] of fuzzRecords(result)) {
     for (const d of Array.isArray(z.dropped) ? z.dropped : []) {
@@ -564,7 +572,8 @@ export function claimsSection(result) {
   if (c !== null && c.total > 0) {
     lines.push(`### ${c.total} claim${c.total === 1 ? '' : 's'}, not counted as findings`, '');
     lines.push('A probe or the fuzzer says it succeeded, and nothing independent confirmed it. Check these by hand.', '');
-    lines.push(...c.claimed.map(([label, n]) => `- ${label}: ${n}`), '');
+    lines.push(...c.claimed.map(([label, n]) => `- ${label}: ${n}`), ...(c.tampered ?? []).map(([label, n]) => `- ${label}, interfered with: ${n}`), '');
+    if (c.tampered !== undefined) lines.push('**Interfered with** means the package interfered with the separate run that checked the claim, so there is no answer. That is not a pass.', '');
     lines.push('Where to look:', '', ...claimPlaces(result), '');
     lines.push("Set `keep-report: 'true'` to keep `security.json`, which also has what each probe printed.", '');
   }
@@ -632,6 +641,28 @@ export function workspaceReach(result) {
     missed,
     packages,
   };
+}
+
+/**
+ * The packages of a workspace whose scan has no result (`notRun` on the package): the engine writes the rest of the
+ * report and exits 5. Nothing is known about them, not even that they were reached. `reason` is untrusted text.
+ * Engine v0.1.31 and before write no such field, so for them this is [].
+ */
+export function lostPackages(result) {
+  return (Array.isArray(result?.packages) ? result.packages : [])
+    .filter((p) => p !== null && typeof p === 'object' && p.notRun !== undefined && p.notRun !== null)
+    .map((p) => ({ path: String(p.path ?? ''), reason: oneLine(p.notRun) || 'the engine gave no reason' }));
+}
+
+/** "the scan of 2 packages has no result". */
+export const lostCount = (lost) => `the scan of ${lost.length} package${lost.length === 1 ? '' : 's'} has no result`;
+
+/** The line that names the packages that were not scanned, for the job summary and the pull request comment, or ''. */
+export function lostText(result) {
+  const lost = lostPackages(result);
+  if (lost.length === 0) return '';
+  const named = missedText(lost, (path) => (path === '.' ? 'the workspace root' : codeSpan(path)), plain);
+  return `**Not scanned: ${named}.** The scan of ${lost.length === 1 ? 'this package' : 'these packages'} has no result, so this run says nothing about ${lost.length === 1 ? 'it' : 'them'}, and the job fails for that.`;
 }
 
 /** "3 of 30 packages", with "?" for a count the engine did not write. */
@@ -707,7 +738,7 @@ export function partialReach(result) {
  *      `functions` add up to 0: no exported function was fuzzed.
  *   3. at least one probe drives the package through its manifest
  *      (`site.kind` is `package`, fuzz proofs aside) and none of them reached
- *      an answer (CLEAN, CLAIMED or REFUSED): every one abstained, timed out,
+ *      an answer (CLEAN, CLAIMED or REFUSED) or was interfered with (TAMPERED): every one abstained, timed out,
  *      crashed or did not run.
  *   4. a source-load record (`fuzz.reach` or `python.reach`) imported nothing.
  *   5. no probe ran and no function was fuzzed.
@@ -731,7 +762,7 @@ export function limitedReach(result) {
   if (records.length > 0 && fuzzed === 0) reasons.push('no exported function could be fuzzed');
   const probes = plainProbes(result) ?? [];
   const driving = probes.filter((p) => p?.site?.kind === 'package');
-  if (driving.length > 0 && !driving.some((p) => ['CLEAN', 'CLAIMED', 'REFUSED'].includes(p?.verdict))) {
+  if (driving.length > 0 && !driving.some((p) => ['CLEAN', 'CLAIMED', 'REFUSED', 'TAMPERED'].includes(p?.verdict))) {
     reasons.push(`none of the ${driving.length} probe${driving.length === 1 ? '' : 's'} that call the package's exports found code ${driving.length === 1 ? 'it' : 'they'} could drive`);
   }
   for (const r of [result?.fuzz?.reach, result?.python?.reach]) {
@@ -748,12 +779,37 @@ export function limitedReach(result) {
 }
 
 /**
+ * Whether a package interfered with a check and no probe that calls a package's exports got an answer, in the whole
+ * report. Such a run reached the code and answers nothing, so it must not close an earlier alert. When any other
+ * probe got an answer the run does upload, and interferedAlertNote says what that can do.
+ */
+export function onlyInterfered(result) {
+  if (securityCounts(result).findings.length > 0) return false;
+  const driving = (plainProbes(result) ?? []).filter((p) => p?.site?.kind === 'package').map((p) => p?.verdict);
+  return driving.includes('TAMPERED') && !driving.some((v) => ['CLEAN', 'CLAIMED', 'REFUSED', 'UNPROVEN', 'PROVEN'].includes(v));
+}
+
+/**
+ * For a run that updates code scanning although a package interfered with a check: GitHub may mark an earlier alert of
+ * that class as fixed, because this upload does not list it. '' when there is no such check. Class names are engine tokens.
+ */
+export function interferedAlertNote(result) {
+  const classes = [...new Set((plainProbes(result) ?? []).filter((p) => p?.verdict === 'TAMPERED').map((p) => classToken(p.class)))];
+  if (classes.length === 0) return '';
+  return `**An earlier code scanning alert may be marked as fixed without a fix.** A package interfered with a check of ${classes.join(', ')}, so that check has no answer and this upload does not list it. ` +
+    'If GitHub now marks an earlier alert of that class as fixed, that is not evidence of a fix.';
+}
+
+/**
  * Whether this run may replace the repository's results in code scanning. GitHub closes an alert that the next upload
  * does not list, so a run that tested nothing must not upload. Narrower than limitedReach: a package with no function
  * to fuzz is still tested by a probe that called it and got an answer, and without an upload its fixed alerts would
  * stay open for ever.
  */
 export function updatesCodeScanning(result) {
+  // One upload replaces the results of the whole repository, so it would close the alerts of a package that was not scanned.
+  if (lostPackages(result).length > 0) return false;
+  if (onlyInterfered(result)) return false;
   if (limitedReach(result).reasons.length === 0) return true;
   if (workspaceReach(result) !== null || result?.installed === false) return false;
   return (plainProbes(result) ?? []).some((p) => p?.site?.kind === 'package' && ['CLEAN', 'CLAIMED', 'REFUSED', 'UNPROVEN'].includes(p?.verdict));
@@ -785,7 +841,7 @@ export function reachRecord(result) {
   return {
     limited: limitedReach(result).reasons.length > 0,
     functions: fns.length > 0 && fns.every((n) => n !== null) ? fns.reduce((a, b) => a + b, 0) : null,
-    probes: v === null ? null : { proven: v.proven, claimed: v.claimed, refused: v.refused, clean: v.clean, abstained: v.abstained, timedOut: v.timedOut, crashed: v.crashed, notRun: v.notRun },
+    probes: v === null ? null : { proven: v.proven, claimed: v.claimed, refused: v.refused, ...(v.tampered > 0 ? { tampered: v.tampered } : {}), clean: v.clean, abstained: v.abstained, timedOut: v.timedOut, crashed: v.crashed, notRun: v.notRun },
     sourceFiles: r && typeof r === 'object' ? { loaded: whole(r.filesLoaded), failed: Array.isArray(r.failed) ? r.failed.length : null } : null,
     partial: partialReach(result),
     packages: w === null ? null : { found: w.found, scanned: w.scanned, exercised: w.exercised, notTested: w.notTested?.length ?? null, overCap: w.overCap?.length ?? null },
@@ -890,8 +946,8 @@ function fuzzSentence(label, z) {
 /** The probes as one sentence, or null when security.json has no list. */
 function probesSentence(v) {
   if (v === null) return null;
-  // Claimed and refused are named only when there are some: most runs have none.
-  const parts = VERDICTS.filter(([, k]) => v[k] > 0 || (k !== 'claimed' && k !== 'refused')).map(([, k]) => `${v[k]} ${VERDICT_WORDS[k]}`);
+  // Claimed, refused and interfered with are named only when there are some: most runs have none.
+  const parts = VERDICTS.filter(([, k]) => v[k] > 0 || !['claimed', 'refused', 'tampered'].includes(k)).map(([, k]) => `${v[k]} ${VERDICT_WORDS[k]}`);
   if (v.other > 0) parts.push(`${v.other} with a verdict this action does not know`);
   const where = [
     v.package > 0 ? `${v.package} through the package's exports` : '',
@@ -906,9 +962,13 @@ const MAX_PACKAGE_LINES = 10;
 /** "Packages: 30 found, 10 scanned, 3 exercised, 7 not tested, 20 over the cap of 10." */
 function packagesSentence(w) {
   const n = (v) => (v === null ? '?' : String(v));
-  const listed = (a) => (a === null ? '?' : String(a.length));
-  return `Packages: ${n(w.found)} found, ${n(w.scanned)} scanned, ${n(w.exercised)} exercised, ${listed(w.notTested)} not tested, ` +
-    `${listed(w.overCap)} over the cap${w.cap === null ? '' : ` of ${w.cap}`}.`;
+  // The engine counts a package without a result as scanned, and in the list it is in. Here it has a count of its own.
+  const lost = lostPackages(w);
+  const isLost = new Set(lost.map((p) => p.path));
+  const listed = (a) => (a === null ? '?' : String(a.filter((path) => !isLost.has(path)).length));
+  const lostFull = w.packages.filter((p) => p.scope === 'full' && isLost.has(String(p.path))).length;
+  return `Packages: ${n(w.found)} found, ${n(w.scanned === null ? null : Math.max(0, w.scanned - lostFull))} scanned, ${n(w.exercised)} exercised, ${listed(w.notTested)} not tested, ` +
+    `${listed(w.overCap)} over the cap${w.cap === null ? '' : ` of ${w.cap}`}${lost.length > 0 ? `, ${lost.length} without a result` : ''}.`;
 }
 
 /** One exercised package's counts: "55 probes (1 proven, 49 clean, 5 abstained); 4 functions fuzzed". */
@@ -934,7 +994,15 @@ const notShown = (n, what) => `- ${n} more ${what} not shown. security.json list
 /** A workspace's packages: the exercised ones with their counts, then the not tested and over-the-cap ones with the engine's reasons. */
 function workspaceLines(w, name, text) {
   const lines = [];
-  const notTested = new Set(w.notTested ?? []);
+  const lost = lostPackages(w);
+  const isLost = new Set(lost.map((p) => p.path));
+  const notTested = new Set((w.notTested ?? []).filter((path) => !isLost.has(path)));
+  if (lost.length > 0) {
+    lines.push('Not scanned: the scan of these has no result, so nothing is known about them.', '');
+    for (const p of lost.slice(0, MAX_PACKAGE_LINES)) lines.push(`- ${name(oneLine(p.path).slice(0, 200))}: ${text(p.reason, 300)}`);
+    if (lost.length > MAX_PACKAGE_LINES) lines.push(notShown(lost.length - MAX_PACKAGE_LINES, 'packages without a result'));
+    lines.push('');
+  }
   const exercised = w.packages.filter((p) => p.exercised === true && p.scope === 'full');
   if (exercised.length > 0) {
     lines.push('Exercised packages:', '');
@@ -949,7 +1017,7 @@ function workspaceLines(w, name, text) {
     if (missedTested.length > MAX_PACKAGE_LINES) lines.push(notShown(missedTested.length - MAX_PACKAGE_LINES, 'not tested packages'));
     lines.push('');
   }
-  const over = w.overCap ?? [];
+  const over = (w.overCap ?? []).filter((path) => !isLost.has(path));
   if (over.length > 0) {
     lines.push(
       `Over the cap${w.cap === null ? '' : ` of ${w.cap}`}: only their regular expressions were read. They were not installed, loaded or fuzzed.`,
