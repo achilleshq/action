@@ -177,23 +177,19 @@ Not on `@v1` yet.
   should treat `NOT_JUDGED`, and `FIX_REJECTED` with `stoppedAt` set to
   `not-judged`, as no verdict.
 
-### Fixed: patches that changed a link, a submodule or a protected file without looking like it
+### Changed: a patch is checked again once git has applied it
 
-- **Before:** a proposal could carry a patch that moved a submodule to another commit
-  or pointed an existing symbolic link elsewhere. A patch could also change `.npmrc`,
-  `.gitmodules` or a lockfile's URLs when a carriage return or a date followed the
-  file name, because git leaves those out of the name.
-- **Now:** all of these are refused, and nothing is pushed. After git applied a patch,
-  and before the commit, the action also checks what git staged.
+- **Before:** the action checked the text of a patch.
+- **Now:** before the commit it also checks what git staged. A symbolic link, a
+  submodule, a protected file or a new URL in a lockfile is refused, and nothing is
+  pushed.
 - **What to do:** nothing.
 
-### Fixed: a fork's pull request is no longer named as the proposal of this action
+### Changed: only your own repository's pull requests count as proposals
 
-- **Before:** when a branch of an earlier, closed proposal was still there, anyone
-  could open a pull request from a fork with a branch of the same name. The job then
-  said that Achilles already proposed the fix, and linked to that pull request.
-- **Now:** only a pull request from a branch of your own repository counts. In this
-  case the job says that the branch exists and has no open pull request.
+- **Before:** the search for an open proposal went by the name of the branch.
+- **Now:** it also asks which repository the branch is in. When the branch exists
+  and none of your pull requests is open on it, the job says so.
 - **What to do:** nothing.
 
 ### Fixed: no fix is proposed to the temporary branch of a merge queue
