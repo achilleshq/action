@@ -1395,8 +1395,9 @@ refuses it if it touches `.github/` or any other CI configuration, a registry
 file such as `.npmrc`, `.gitmodules` or `.gitattributes`, a path outside the
 repository, a symbolic link or a submodule, or adds a URL to a lockfile. It also
 refuses a file named without the `a/` and `b/` prefixes git writes, because git
-would read that name as another path. Nothing is pushed and the summary names
-the path.
+would read that name as another path. Once git has applied the patch, Achilles
+checks what git staged for the same things before it commits. Nothing is pushed
+and the summary names the path.
 
 **What has not been proven about this feature.** It has not been run against a
 real repository from this checkout. The gate, the branch naming and the refusal

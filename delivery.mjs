@@ -286,6 +286,15 @@ export function stagedRefusal(raw) {
 }
 
 /**
+ * The lockfiles in the same listing. What git staged in them is put to
+ * `patchRefusal` again, as the diff git itself writes.
+ *
+ * @param {string} raw what `git diff-index --cached --raw -z --no-renames HEAD` printed
+ * @returns {string[]}
+ */
+export const stagedLockfiles = (raw) => String(raw ?? '').split('\0').filter((path, i) => i % 2 === 1 && LOCKFILE.test(path));
+
+/**
  * Why a patch must not be committed, or null when it may be.
  *
  * Read from the diff text before git sees it. Every path a diff header names is

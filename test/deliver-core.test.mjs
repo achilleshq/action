@@ -147,6 +147,9 @@ describe('a patch that git reads another way than its text looks', () => {
     ['a lockfile URL with a date after the name', to(`a/yarn.lock${date}`, 'a', `resolved "${EVIL}x.tgz"`), /carriage return or a date/],
     ['a file renamed to a git file with a carriage return after its name',
       ['diff --git a/a.txt b/a.txt', 'similarity index 100%', 'rename from a.txt', 'rename to .gitmodules\r'], /carriage return or a date/],
+    ['a lockfile URL when the two names differ', ['--- a/yarn.lock', '+++ b/yarn.lock.orig', '@@ -1 +1 @@', '-a', `+resolved "${EVIL}x.tgz"`], /adds a URL to the lockfile `yarn\.lock`/],
+    ['a lockfile URL when only the rename names the lockfile',
+      ['diff --git a/a.txt b/b.txt', 'similarity index 10%', 'rename from a.txt', 'rename to pkg/yarn.lock', '@@ -1 +1 @@', '-a', `+resolved "${EVIL}x.tgz"`], /adds a URL to the lockfile `pkg\/yarn\.lock`/],
   ]) {
     it(`refuses ${what}`, () => {
       const s = withLinks();
@@ -156,6 +159,25 @@ describe('a patch that git reads another way than its text looks', () => {
       assert.equal(git(s.origin, 'branch', '--list', 'credda/*'), '');
     });
   }
+
+  it('refuses a lockfile URL in a binary patch', () => {
+    const s = withLinks();
+    writeFileSync(join(s.ws, 'yarn.lock'), `resolved "${EVIL}x.tgz"\0\n`);
+    const patch = git(s.ws, 'diff', '--binary', '--full-index', '--', 'yarn.lock');
+    assert.match(patch, /GIT binary patch/);
+    git(s.ws, 'checkout', '-q', '--', 'yarn.lock');
+    const decision = deliver(s, [patch, '']);
+    assert.equal(decision.outcome, 'refused', decision.message);
+    assert.match(decision.detail, /adds a URL to the lockfile `yarn\.lock`/);
+    assert.equal(git(s.origin, 'branch', '--list', 'credda/*'), '');
+  });
+
+  it('still proposes a change to a lockfile that adds no URL', () => {
+    const s = withLinks();
+    const decision = deliver(s, ['diff --git a/yarn.lock b/yarn.lock', '--- a/yarn.lock', '+++ b/yarn.lock', '@@ -1 +1 @@', '-a', '+b']);
+    assert.equal(decision.outcome, 'opened', `${decision.message}\n${decision.detail}`);
+    assert.equal(git(s.origin, 'diff', '--name-only', 'credda/fix-1~1', 'credda/fix-1'), 'yarn.lock');
+  });
 
   it('still proposes a change to a plain file beside them, with the tab and date diff -u writes', () => {
     const s = withLinks();

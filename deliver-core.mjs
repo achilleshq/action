@@ -36,7 +36,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
-import { explainForgeRefusal, patchRefusal, stagedRefusal } from './delivery.mjs';
+import { explainForgeRefusal, patchRefusal, stagedLockfiles, stagedRefusal } from './delivery.mjs';
 
 /**
  * The author and committer of a proposed fix.
@@ -246,7 +246,21 @@ export function deliverPullRequest({
 
   // What git staged is what the commit will hold, whatever the text of the patch looked like.
   const staged = run('git', ['diff-index', '--cached', '--raw', '-z', '--no-renames', '--ignore-submodules=none', 'HEAD'], workspace);
-  const changed = staged.status === 0 ? stagedRefusal(staged.out) : 'git could not list what the patch changes.';
+  let changed = staged.status === 0 ? stagedRefusal(staged.out) : 'git could not list what the patch changes.';
+  const lockfiles = changed === null ? stagedLockfiles(staged.out) : [];
+  if (lockfiles.length > 0) {
+    // Written by git from what it staged, as text, with plain names whatever the repository's configuration says.
+    const diff = run(
+      'git',
+      [
+        '-c', 'core.quotePath=false',
+        'diff-index', '--cached', '-p', '--text', '--no-renames', '--no-color', '--no-ext-diff', '--no-textconv',
+        '--src-prefix=a/', '--dst-prefix=b/', 'HEAD', '--', ...lockfiles.map((path) => `:(top,literal)${path}`),
+      ],
+      workspace,
+    );
+    changed = diff.status === 0 ? patchRefusal(diff.out) : 'git could not show what the patch changes in a lockfile.';
+  }
   if (changed !== null) {
     return refused(
       'The patch was not committed because it changes something a proposal never changes.',
