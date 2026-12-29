@@ -38,6 +38,7 @@ import {
 // Their tests run with these: CI names this file, not those.
 import './lost-package.test.mjs';
 import './rule-patches.test.mjs';
+import './exploit-details.test.mjs';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const RUN = 'https://github.com/acme/widgets/actions/runs/42';
@@ -320,6 +321,21 @@ describe('issue descriptions', () => {
     assert.ok(JSON.stringify(adf).length <= DESCRIPTION_LIMIT, `ADF is ${JSON.stringify(adf).length}`);
     assert.equal(adf.content.find((n) => n.type === 'codeBlock').content[0].text, fuzz.program);
     assert.ok(linearDescription(probe, RUN, fp).includes(probe.program));
+  });
+
+  it('with the details hidden, nothing says that the run page has what was cut', () => {
+    const huge = { ...fuzz, program: bigProgram(40_000) };
+    for (const text of [linearDescription(huge, RUN, 'fp', false), JSON.stringify(jiraDescription(huge, RUN, 'fp', false))]) {
+      assert.match(text, /It is in security\\*\.json\\*, as this finding/);
+      assert.doesNotMatch(text, /job summary|run page/);
+    }
+    const long = { ...finding(1), sentence: 'word '.repeat(4000) };
+    const { proven } = readFindings(writeJson(Array.from({ length: 7 }, () => long)));
+    const slack = (shown) => JSON.stringify(slackMessage({ repository: REPO, mode: 'security', outcome: '', runUrl: RUN, findings: proven, unprovenCount: 0, statedFindings: 7, shown }).blocks);
+    assert.match(slack(false), /2 more proven finding\(s\) in `security\.json`/);
+    assert.match(slack(false), /\[cut; the full text is in security\.json/);
+    assert.doesNotMatch(slack(false), /on the job summary|on the run page/);
+    assert.match(slack(true), /2 more proven finding\(s\) on the job summary/);
   });
 
   it('an exploit too long for the cap is left out whole with a note and the run link, never cut', () => {
@@ -733,6 +749,7 @@ describe('fix outcomes, from engine-written security.json with a fixes key', () 
       CREDDA_SLACK_WEBHOOK_URL: 'https://hooks.slack.com/services/T000/B000/FIXRUN1234',
       CREDDA_NOTIFY_ON: 'findings',
       CREDDA_MODE: 'security',
+      CREDDA_DETAILS_SHOWN: 'true',
       CREDDA_SECURITY_JSON: join(FIX, 'model/security.json'),
       CREDDA_FIX_DELIVERY: opened(),
     };
@@ -773,9 +790,9 @@ describe('integrate.mjs, run as the action runs it', () => {
       c.on('close', (code) => resolve({ code, stdout, stderr, summary: readFileSync(summary, 'utf8') }));
     });
   };
-  const slackEnv = (file, notifyOn = 'findings') => ({ CREDDA_SLACK_WEBHOOK_URL: SLACK_HOOK, CREDDA_NOTIFY_ON: notifyOn, CREDDA_MODE: 'security', CREDDA_SECURITY_JSON: file });
-  const linearEnv = (file) => ({ CREDDA_LINEAR_API_KEY: LINEAR_KEY, CREDDA_LINEAR_TEAM_ID: 'team-1', CREDDA_MODE: 'security', CREDDA_SECURITY_JSON: file });
-  const jiraEnv = (file, base = 'https://acme.atlassian.net') => ({ CREDDA_JIRA_BASE_URL: base, CREDDA_JIRA_EMAIL: JIRA_EMAIL, CREDDA_JIRA_API_TOKEN: JIRA_TOKEN, CREDDA_JIRA_PROJECT_KEY: 'SEC', CREDDA_MODE: 'security', CREDDA_SECURITY_JSON: file });
+  const slackEnv = (file, notifyOn = 'findings') => ({ CREDDA_SLACK_WEBHOOK_URL: SLACK_HOOK, CREDDA_NOTIFY_ON: notifyOn, CREDDA_MODE: 'security', CREDDA_DETAILS_SHOWN: 'true', CREDDA_SECURITY_JSON: file });
+  const linearEnv = (file) => ({ CREDDA_LINEAR_API_KEY: LINEAR_KEY, CREDDA_LINEAR_TEAM_ID: 'team-1', CREDDA_MODE: 'security', CREDDA_DETAILS_SHOWN: 'true', CREDDA_SECURITY_JSON: file });
+  const jiraEnv = (file, base = 'https://acme.atlassian.net') => ({ CREDDA_JIRA_BASE_URL: base, CREDDA_JIRA_EMAIL: JIRA_EMAIL, CREDDA_JIRA_API_TOKEN: JIRA_TOKEN, CREDDA_JIRA_PROJECT_KEY: 'SEC', CREDDA_MODE: 'security', CREDDA_DETAILS_SHOWN: 'true', CREDDA_SECURITY_JSON: file });
   /** Everything a person could read afterwards, except the mask commands, which the runner consumes. */
   const readable = (r) => [...r.stdout.split('\n').filter((l) => !l.startsWith('::add-mask::')), r.stderr, r.summary].join('\n');
 

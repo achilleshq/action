@@ -67,12 +67,17 @@ function run(command, args, cwd) {
   return { status: result.status, out: String(result.stdout ?? '').trim(), said };
 }
 
-/** A refusal decision, tagging whether GitHub named it (so a sweep can stop). */
-function refused(headline, detail, said) {
+/**
+ * A refusal decision, tagging whether GitHub named it (so a sweep can stop).
+ * `detail` can hold what git or gh printed. `advice` is only words of this action,
+ * for a caller whose text may not repeat what they printed.
+ */
+function refused(headline, detail, said, advice = '') {
   return {
     outcome: 'refused',
     message: headline,
     detail: detail ?? '',
+    advice,
     // A forge refusal (a missing scope, a protected branch, no credential) is
     // the same answer for every candidate in a sweep, so the caller stops
     // attempting the rest. A patch that does not apply is specific to one
@@ -99,7 +104,7 @@ function refused(headline, detail, said) {
  *   prTitle: string,
  *   baseBranch?: string,
  * }} input
- * @returns {{ outcome: 'opened'|'already-proposed'|'refused', message: string, detail: string, url: string, forgeRefusal: boolean }}
+ * @returns {{ outcome: 'opened'|'already-proposed'|'refused', message: string, detail: string, advice?: string, url: string, forgeRefusal: boolean }}
  */
 export function deliverPullRequest({
   workspace,
@@ -178,14 +183,17 @@ export function deliverPullRequest({
     // A query that FAILED is not an answer of "none".
     if (open.status !== 0) {
       const named = explainForgeRefusal(open.said);
+      const advice =
+        named ??
+        'The branch exists and may or may not have an open proposal on it, and Credda will not ' +
+          'force-push over a branch whose state it cannot read. Check that the workflow grants ' +
+          '`pull-requests: read` and that the run is authenticated, then re-run. No branch needs ' +
+          'deleting on the strength of this message.';
       return refused(
         `Credda could not ask GitHub whether a pull request is already open for \`${branch}\`, so nothing was pushed.`,
-        named ??
-          'The branch exists and may or may not have an open proposal on it, and Credda will not ' +
-            'force-push over a branch whose state it cannot read. Check that the workflow grants ' +
-            '`pull-requests: read` and that the run is authenticated, then re-run. No branch needs ' +
-            `deleting on the strength of this message. GitHub said: ${open.said.trim()}`,
+        named ?? `${advice} GitHub said: ${open.said.trim()}`,
         open.said,
+        advice,
       );
     }
 
@@ -201,11 +209,15 @@ export function deliverPullRequest({
       };
     }
 
+    const advice =
+      'Credda will not force-push over a branch: a closed proposal, a maintainer\'s own commit and ' +
+      'an abandoned experiment all look like this, and overwriting any of them is the one thing ' +
+      'here that cannot be undone. Delete or rename the branch to have the next run propose again.';
     return refused(
       `The branch \`${branch}\` already exists and has no open pull request, so nothing was pushed.`,
-      'Credda will not force-push over a branch: a closed proposal, a maintainer\'s own commit and ' +
-        'an abandoned experiment all look like this, and overwriting any of them is the one thing ' +
-        'here that cannot be undone. Delete or rename the branch to have the next run propose again.',
+      advice,
+      undefined,
+      advice,
     );
   }
 

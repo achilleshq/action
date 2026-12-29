@@ -8,6 +8,34 @@ section is live on `@v1` from that date (UTC).
 
 Not on `@v1` yet.
 
+### Changed: on a public repository, the log and the job summary no longer give the exploit
+
+- **Before:** in security mode the log, the job summary, the pull request comment
+  and a fix pull request gave the sentence, the function, the input and the working
+  exploit of each finding. On a public repository everyone could read them.
+- **Now:** a new input, `exploit-details`, decides. `auto`, the default, hides the
+  details on a public repository and shows them on a private or internal one. `show`
+  always shows them, and `hide` never does. An unknown value fails the job. Hidden,
+  those texts give the class, the count, the usual fix, what the run reached and the
+  check names. When the event does not say whether the repository is public, GitHub's
+  API is asked with `github-token`, and no answer means hide.
+- **Where the details are:** in the code scanning alerts. The job summary ends with
+  a link to them. When the alerts were not updated, it says why and what to do. Claims
+  and unproven results never go to code scanning, so for them it points to
+  `keep-report` or `show`.
+- **Fixes:** with the details hidden, a patch that adds or changes a test is not
+  proposed, because the test makes the call the exploit made. It stays in
+  `fix-patches`. `show` has it proposed.
+- **Unchanged:** private and internal repositories under `auto`, all of `show`,
+  `keep-report`, `fix-patches`, `security-json-path`, the SARIF upload, and the text sent
+  to Slack, Linear and Jira, but for where it says the rest can be read. On a public
+  repository every signed-in GitHub user can download an artifact, and the job summary
+  now says so.
+- **What to do:** on a public repository, check that the job has
+  `security-events: write`, so the alerts get the findings. If you want the old
+  text there, set `exploit-details: 'show'`. Summaries and comments of earlier runs
+  are not changed: delete the ones you do not want public.
+
 ### Changed: a patch written by a fixed rule, and a check the package interfered with
 
 - **Before:** the job summary said no fix was attempted whenever no model was set
@@ -19,8 +47,8 @@ Not on `@v1` yet.
   counts in `security-claims`. If nothing was proven and no other check of a
   package's exports got an answer, code scanning is not updated. Otherwise it is, and the summary
   says that GitHub may mark an earlier alert of the interfered class as fixed and
-  that this is not evidence of a fix. With no model set up, the summary gives the
-  reason a rule wrote no patch. Reports of engine v0.1.31 read as before, but for
+  that this is not evidence of a fix. With no model set up, the summary names each
+  rule that wrote no patch, and gives its reason unless the details are hidden. Reports of engine v0.1.31 read as before, but for
   one line: with proven findings in a monorepo and no model set up, the summary asks
   for a model key. It used to say that the package has to be scanned on its own.
 - **What to do:** nothing.
@@ -36,6 +64,25 @@ Not on `@v1` yet.
   that was not scanned is closed, and `sarif-path` is empty. The comment does not say
   that an earlier finding was tested again. Any other failure reads as before.
 - **What to do:** nothing.
+
+### Changed: a scan that tested none of your code is still reported when the engine exits 5
+
+- **Before:** a newer engine exits 5, not 0, when its scan ended and reached none of
+  the code. This action would have read that as a scan that did not finish.
+- **Now:** ready for that engine. The job stays green with the same warning as today:
+  the summary opens with *Achilles could not exercise this repository's code* and says
+  why, and code scanning is not updated. An exit of 5 whose report does not show this,
+  and does not name a package without a result, is still a failure. One more case has
+  the warning: no probe but those of regular expressions got an answer, and the fuzzer
+  called no function. When the probes failed or never started, the summary says that
+  and asks for another run. It used to blame the package. Python packages no longer
+  get advice on `package.json`. A run like this never updates
+  code scanning, where a Python one could. A probe of `extra-probes` that did not run to its end is
+  no longer counted as one that ran, and with `fix` on and nothing proven the summary no
+  longer asks for a model key.
+  On an exit of 5, `sarif-path` is empty, so an upload step of your own closes no alert.
+- **What to do:** nothing. To fail the job for it, read `limited` in `security-reach`. If a
+  step of your own uploads `sarif-path`, let it run only when that is not empty.
 
 ### Changed: `triage` asks for code when a report has none
 

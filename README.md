@@ -66,7 +66,7 @@ the job summary:
 
 | The summary says | What it means | What to do |
 | --- | --- | --- |
-| *1 proven finding* (or more) | An exploit worked on your code and a separate witness run confirmed it. | Read the finding. The exploit program is under it. |
+| *1 proven finding* (or more) | An exploit worked on your code and a separate witness run confirmed it. | Read the finding. The exploit program is under it. On a public repository the end of the summary says where both are. |
 | *No exploit succeeded* | Not a full pass. It covers only the classes below and the code the run reached. | Read *What this run reached* on the summary. |
 | *could not exercise this repository's code* | Your code was not tested. | The summary says why. Often the package was not built, or exports no functions. |
 
@@ -74,9 +74,14 @@ A probe that says it succeeded, with nothing to confirm it, is a claim and not a
 finding. Today the summary only counts claims, under *What this run reached*, as
 "with a verdict this action does not know". They are in `security.json`.
 
-**Who can read it.** The summary holds the working exploit program of each proven
-finding, and no input leaves it out. Anyone who can read the repository can read
-the summary. On a public repository that is everyone.
+**Who can read it.** Anyone who can read the repository can read the summary and
+the log. So on a public repository they give the class and the count of each
+finding, and not the function, the input or the exploit. The details go to the
+code scanning alerts, and the end of the summary says where they are. On a
+private repository the summary holds the working exploit program of each finding.
+The `exploit-details` input changes both: see
+[Who sees the details](#who-sees-the-details-exploit-details). **Not on `@v1`
+yet:** there the summary holds the exploit on a public repository too.
 
 **What it can prove.** Four classes, in JavaScript and TypeScript packages:
 prototype pollution, path traversal that writes a file, archive traversal, and
@@ -212,10 +217,12 @@ runs in the install container. Your checkout is copied first, so nothing is
 written into it. [How your package is installed](#how-your-package-is-installed)
 says which registry is used and what does not install.
 
-Each finding on the job summary carries the exploit program that proved it, so
-anyone who can read the summary can run it again, with `node` from the package's
-own directory. On a public repository that is everyone, and it may be before you
-have a fix. It runs without a sandbox on your machine, so use a throwaway copy.
+On a private repository each finding on the job summary carries the exploit
+program that proved it, so anyone who can read the summary can run it again, with
+`node` from the package's own directory. It runs without a sandbox on your
+machine, so use a throwaway copy. On a public repository the summary has no
+exploit unless you ask for it: see
+[Who sees the details](#who-sees-the-details-exploit-details).
 Results that were not proven (clean, no verdict, or a
 probe of ours that crashed) are never called findings. Their counts are on the
 job summary under *What this run reached*, and the rest stays in
@@ -226,7 +233,8 @@ appear under the repository's Security tab. Achilles stores none of them. The
 file uploaded is `security.sarif`, which holds proven findings only. Unproven
 patterns, when the CLI's unproven tier is on, are written to a separate
 `unproven.sarif` that this action does not upload. Set `upload-sarif: 'false'`
-to keep the findings on the job summary only.
+to keep the findings on the job summary only. On a public repository that summary
+has no details, so use `keep-report` with it.
 
 On a **private** repository, GitHub accepts code scanning uploads only when
 GitHub Code Security is enabled for it: "For private and internal repositories,
@@ -242,7 +250,7 @@ which GitHub's example on that page marks as needed there only:
 ```
 
 Without both, the upload is refused, the job still passes, and the proven findings
-stay on the job summary. Set `upload-sarif: 'false'` to skip the upload.
+stay on the job summary, with their details. Set `upload-sarif: 'false'` to skip the upload.
 
 The workflow is at the [top of this page](#add-it-to-a-repository). To run it on
 a schedule as well, add this under `on:`:
@@ -281,7 +289,10 @@ container, whichever package manager you use.
 
 **When the install fails, the job stays green.** The job summary opens by saying
 that this repository's code could not be exercised because the package did not
-install, and quotes npm's error. `security-reach` has `limited: true`. In a
+install, and quotes npm's error. (With the details hidden, the default on a public
+repository, the error can be left out: see
+[Who sees the details](#who-sees-the-details-exploit-details). The summary then says
+how to see it.) `security-reach` has `limited: true`. In a
 monorepo where only some packages failed it has `partial: true`, and the summary
 names them. The same error is in `security.json`, as `installError`.
 
@@ -387,6 +398,8 @@ finding was proven and any of these holds:
    and none of them ended clean.
 4. the engine loaded the package from source and imported no module.
 5. no probe ran and no function was fuzzed.
+6. none of these, and still no probe but those of regular expressions got an
+   answer, and the fuzzer called no function.
 
 A workspace report has its own rule. See *Monorepos*.
 
@@ -461,6 +474,77 @@ file name. It does not open pull requests for fixes inside a workspace
 package yet, even with `open-pull-request: 'true'`, and the *Fixes* section
 says so. This path has been run with a stand-in model only.
 
+#### Who sees the details: `exploit-details`
+
+**Not on `@v1` yet.** A finding is an exploit that works. Everyone can read the
+log, the job summary, the annotations and the pull requests of a public
+repository, so by default those texts do not give the exploit there.
+
+| `exploit-details` | What it does |
+| --- | --- |
+| `auto` (default) | Hides the details on a public repository. Shows them on a private or internal one. |
+| `show` | Always shows them. |
+| `hide` | Never shows them. |
+
+Any other value fails the job. `auto` reads the event. When the event does not say
+whether the repository is public, as on a schedule, and on a second attempt of a
+run, it asks GitHub's API with `github-token`. No answer means hide.
+
+| | Shown | Hidden |
+| --- | --- | --- |
+| Class, CWE, count, usual fix, what the run reached, check names | yes | yes |
+| The sentence, the function, the input, the place, the exploit program, how to replay it | yes | no |
+| The engine's own notes and reasons | yes | only from a run with nothing they could quote (below) |
+| Everything else the engine prints | yes | no |
+
+A run has nothing to quote when it has no finding, no claim, no unproven result, no
+fuzzer hit and no fix attempt, when no probe was refused, timed out or crashed, and
+when every package was scanned. In any other run the notes and reasons are left out,
+such as why an install failed or why a package was not tested. The summary then says
+how to see them.
+
+This covers the log, the job summary, the annotations, the `pr-comment` comment,
+and the body of a pull request that `fix` opens. These get the details either way:
+code scanning, `security-json-path`, `keep-report`, `fix-patches`, and your Slack,
+Linear and Jira.
+
+With the details hidden, the job summary ends with *Where the details are*. It
+links the code scanning alerts. When the alerts were not updated, it says why and
+what to do: the `security-events: write` permission is missing, `upload-sarif` is
+off, GitHub refused the upload, or a package was not scanned. Claims and unproven
+results never go to code scanning. For them use `keep-report`, which has everything.
+`show` prints where they are, and not the exploit of an unproven result or what the
+probe of a claim printed.
+
+**A fix with a test in it is not proposed while the details are hidden.** The test
+makes the call the exploit made, so the diff of the pull request would show it. The
+patch stays in `fix-patches`, and the summary says so. The patches an engine writes by
+a fixed rule carry such a test. Set `exploit-details: 'show'` to have them proposed.
+
+**An artifact is not private.** On a public repository every signed-in GitHub user
+can download the artifacts of a run. `keep-report` and `fix-patches` hold the
+details whatever `exploit-details` is.
+
+What `hide` does not do:
+
+- It is not secrecy. The class is public, and so is your code. A pull request with a
+  fix shows the lines it changes, and a patch can have comments that explain it. A
+  test is found by the engine's word for it or by its path (`test/`, `a.spec.js`), so
+  one in a file with another name is proposed with the rest.
+- It does not hold against a pull request that edits the workflow. GitHub runs a
+  `pull_request` event with the workflow file of the pull request, so anyone who can
+  start that run can set `exploit-details: 'show'` or print the report. Require approval
+  for workflow runs from forks, and do not approve one that edits the workflow.
+- It changes nothing that is already public. Summaries of earlier runs stay, and a
+  comment that is edited keeps its old text in GitHub's edit history.
+- Runs from when a repository was private become public with it.
+- On a pull request, GitHub can show a new code scanning alert next to the changed
+  line, and people who can read the pull request can see it there. We have not
+  checked how much of the alert that shows. To avoid it, set
+  `upload-sarif: 'false'` for `pull_request` events.
+- With debug logging on, GitHub's upload step can print more than usual. We have
+  not checked what.
+
 #### Keeping the report: `keep-report`
 
 `security.json` and the rest of the engine's report are deleted with the job.
@@ -475,14 +559,17 @@ to your workflow:
         with:
           mode: security
           keep-report: 'true'
-      - uses: actions/upload-artifact@v4
+      # always(): a run that could not scan one package fails, and still has a report.
+      - if: always() && steps.credda.outputs.security-report-path != ''
+        uses: actions/upload-artifact@v4
         with:
           name: credda-security-report
           path: ${{ steps.credda.outputs.security-report-path }}
 ```
 
 These files hold the exploit programs that proved each finding. Anyone who can
-download the run's artifacts can read and run them.
+download the run's artifacts can read and run them. **On a public repository that
+is every signed-in GitHub user.** The files are whole whatever `exploit-details` is.
 
 #### One comment on the pull request: `pr-comment`
 
@@ -497,6 +584,9 @@ run, so a pull request never collects a stack of them.
   carries the probe's own sentence and a link to the full report: the job
   summary of the run, which shows the exploit that proved each finding or
   says where it is.
+- With the details hidden (`exploit-details`, the default on a public repository)
+  the comment gives each class with its count and CWE. It has one fingerprint per
+  class, in a hidden line, made from the class alone.
 - A run that proves nothing posts nothing, unless an earlier comment exists.
   Then that comment is edited to say the earlier findings no longer prove, and
   names their fingerprints. If the run could not exercise the code, the
@@ -578,22 +668,29 @@ functional control, and your test suite. Only a patch the engine marks
 The job summary gets a *Fixes* section: per class, whether the fix was proven,
 rejected (and at which gate) or not attempted (and why). With no model key, only
 fixed rules are tried. Engine v0.1.31 has none, so nothing is attempted. The
-summary says so, and the job ends exactly as it would without `fix`. The summary,
-the commit and the pull request say whether a model or a rule wrote the patch.
+summary says so, and the job ends exactly as it would without `fix`. The commit
+and the pull request say whether a model or a rule wrote the patch, and the summary says so when a rule did.
 
 Each proven patch is written to the directory in the `fix-patches` output, with
-the pull request body beside it. With `open-pull-request: 'true'` and the two
+the full pull request body beside it. If you upload that directory as an artifact
+of a public repository, every signed-in GitHub user can download it. With `open-pull-request: 'true'` and the two
 write scopes, Achilles opens one pull request per proven fix against the branch it
 scanned, through the same delivery code `investigate` and `sweep` use: one
 branch per class (`credda/security-fix-<class>`), no force-push, an open
 proposal met with "already proposed", and the same refusals. The body states the
 finding, the CWE, that the exploit fired before the patch and not after, each
-gate as the engine reported it, and the engine version. A person should review
+gate as the engine reported it, and the engine version. With the details hidden
+(`exploit-details`, the default on a public repository) it gives the class, the
+count and each gate's name and result, and the *Fixes* section leaves out reasons.
+A patch with a test in it is then not proposed. A person should review
 it before merging. Achilles never merges. A run on a `pull_request` event scans a
 merge commit, so its fixes are attached and not proposed.
 
 When the pull request open on a class's branch is for other findings or another
-base branch, the new fix goes to `credda/security-fix-<class>-<id>` instead.
+base branch, the new fix goes to `credda/security-fix-<class>-<id>` instead. A pull
+request opened with the details hidden does not say which finding it is for. An open
+one with the same class, the same number of findings and the same files then stops a
+new proposal, and the summary asks you to check that it covers the finding.
 
 ```yaml
 on:
@@ -1029,9 +1126,10 @@ trigger.
 | --- | --- | --- |
 | `mode` | `investigate` | `investigate` reproduces a labelled issue; `triage` reads a newly opened one; `discover` reads the repository and reports what nobody filed; `sweep` discovers, reproduces, and opens a pull request per verified fix; `security` runs exploit probes and reports only proven findings. |
 | `upload-sarif` | `'true'` | **Security mode only.** Uploads proven findings to GitHub code scanning. Needs `security-events: write`. A refused upload does not fail the job. |
+| `exploit-details` | `auto` | **Security mode only.** Whether the log, the job summary, the annotations, the pull request comment and a fix pull request give the details of a finding. `auto` hides them on a public repository and shows them on a private or internal one; `show` always shows them; `hide` never does. An unknown value fails the job. See *Who sees the details*. |
 | `extra-probes` | `''` | **Security mode only, opt-in.** A comma-separated list of `injection`, `ssrf` and `xss`, the probe classes the engine keeps behind flags. An unknown name fails the job. See *Extra probe classes*. |
 | `fix` | `'false'` | **Security mode only, opt-in.** Asks your own model for a patch per proven finding class and keeps only a patch the check-fix gates prove. Needs a model key. Engines after v0.1.31 can also write some patches by a fixed rule, without one. With `open-pull-request` on, opens a pull request for each fix the gates proved. See *Proposing fixes*. |
-| `keep-report` | `'false'` | **Security mode only, opt-in.** Copies `security.json`, `security.md` and the SARIF files to the directory in `security-report-path`, for your own `actions/upload-artifact` step. They hold the exploit programs. See *Keeping the report*. |
+| `keep-report` | `'false'` | **Security mode only, opt-in.** Copies `security.json`, `security.md` and the SARIF files to the directory in `security-report-path`, for your own `actions/upload-artifact` step. They hold the exploit programs, and on a public repository every signed-in GitHub user can download an artifact. See *Keeping the report*. |
 | `pr-comment` | `'false'` | **Security mode only, opt-in.** On a `pull_request` event, keeps one comment on the pull request listing only proven findings, edited in place on each run. Posts nothing when nothing is proven and there is no earlier comment. Needs `pull-requests: write`. Never posts on a pull request from a fork. See *One comment on the pull request*. |
 | `ci-verdict` | `'false'` | **Any mode, opt-in.** Labels each failed job of this workflow run as `CI, not the code` or `no verdict`, using [ci-verdict](https://github.com/achilleshq/ci-verdict) on GitHub's job data, and writes the table to the job summary. Each row cites the evidence it rests on. Nothing is rerun, so no label is proven. **ci-verdict's precision has not been measured on labelled real runs.** Needs `actions: read`. Never comments and never fails the job. See *Labelling failed jobs*. |
 | `max-files` | `'4000'` | In `discover` and `sweep` mode, the most source files to read. Ignored by the other modes. |
@@ -1095,12 +1193,12 @@ If you have pinned either input explicitly, nothing here affects you.
 | --- | --- | --- |
 | `security-findings` | security | How many findings were proven. Claims are not counted, so `0` says nothing about the classes that can only be reported as claims. See *Security mode*. |
 | `security-claims` | security | **Not on `@v1` yet.** How many probe successes and fuzzer hits nothing independent confirmed. Not findings, and many are wrong: 12 of 29 fired on already fixed versions on our npm scorecard. See *Security mode* before you gate on it. Empty when the engine listed no probes. |
-| `sarif-path` | security | Absolute path of the SARIF file on the runner. Empty when a package of a monorepo was not scanned. |
+| `sarif-path` | security | Absolute path of the SARIF file on the runner. It holds the details of each finding. Empty when a package of a monorepo was not scanned, or when the engine ended with 5, that nothing was tested. In a step of your own, test that it is not empty. |
 | `security-fixes` | security | With `fix` on, how many fixes the check-fix gates proved (`FIX_PROVEN`). Empty when `fix` is off. |
-| `fix-patches` | security | With `fix` on, a directory on the runner holding each proven patch and its pull request body, for `actions/upload-artifact`. Empty when no fix was proven. |
+| `fix-patches` | security | With `fix` on, a directory on the runner holding each proven patch and its full pull request body, for `actions/upload-artifact`. On a public repository every signed-in GitHub user can download an artifact. Empty when no fix was proven. |
 | `security-json-path` | security | Absolute path of `security.json` on the runner: the proven findings in full. |
 | `security-reach` | security | One line of JSON: `limited`, `functions`, `probes` by verdict, `sourceFiles`, `partial` and `packages`. `limited` is true when the run proved nothing and could not exercise the code. `partial` is true when part of what was in scope was not exercised. `packages` holds a workspace's package counts, or `null`. A field the engine did not write is `null`. See *What this run reached* and *Monorepos*. |
-| `security-report-path` | security | With `keep-report` on, a directory on the runner holding `security.json`, `security.md` and the SARIF files, for `actions/upload-artifact`. Empty otherwise. |
+| `security-report-path` | security | With `keep-report` on, a directory on the runner holding `security.json`, `security.md` and the SARIF files, for `actions/upload-artifact`. They hold the exploit programs, and on a public repository every signed-in GitHub user can download an artifact. Empty otherwise. |
 | `engine-version` | either | The engine version this run verified and executed, from `engine.lock.json`. The same number as the action's own release. |
 | `should-post` | either | Whether a comment was posted. One predicate, computed in `run.mjs`, read by the posting step. `false` in `discover` and `sweep`, which run on a push and have no issue to comment on, and in `security`, whose `pr-comment` does not use it. |
 | `candidates` | discover, sweep | How many candidates the run produced. In `sweep`, how many discovery wrote before the `max-candidates` cap. |
@@ -1183,6 +1281,7 @@ that tool's default.
 | Debian's package servers | `security`, when a claim goes to the witness, and with `extra-probes: ssrf` | Tools for a second image, built on the runner | nothing |
 | Any URL your `package.json` or a dependency names, and any host a Python package's build code calls | `security` | The install step has network access | nothing |
 | GitHub's API | `security` | The code scanning upload | `upload-sarif: 'false'` |
+| GitHub's API | `security` | Whether the repository is public, when the event does not say (a schedule, a second attempt) | `exploit-details: 'show'` or `'hide'` |
 | GitHub's API | the mode that uses each input | Comments, pull requests and failed job labels | `comment: 'false'`; `pr-comment`, `open-pull-request` and `ci-verdict` are off by default |
 | Docker Hub, Debian, `go.dev`, `sh.rustup.rs` and `static.rust-lang.org`, `rubygems.org`, `dlcdn.apache.org`, `repo.maven.apache.org`, `builds.dotnet.microsoft.com`, `github.com`, `registry.npmjs.org` | `investigate`, `sweep` | Building the sandbox image | nothing |
 | The hosts your repository's own install uses | `investigate`, `sweep` | Installing its dependencies in the sandbox, before the network is removed | nothing |
@@ -1436,11 +1535,16 @@ line moves.
 file name or sentence cannot form a link or a mention. Slack text is cut to
 Slack's limits with a note that says so. An issue description is kept under
 30,000 characters. An exploit program that does not fit is left out whole,
-with a note that points to the run's job summary. A program is never cut.
+with a note that points to the run's job summary, or to `security.json` when
+`exploit-details` keeps the exploit off that page. A program is never cut.
 
 `max-issues` caps how many issues one run creates in each tracker. Findings
 beyond it stay on the job summary, and the log line says how many were not
 filed.
+
+**With `exploit-details`.** Slack, Linear and Jira get the full text whatever it is,
+because you chose who reads them. With the details hidden, a line about a failed
+delivery on the log or the job summary leaves out the service's own words.
 
 **What has not been proven.** These steps were tested against a local HTTP
 server standing in for each API, with request shapes written from the vendors'
@@ -1553,8 +1657,8 @@ because that list is what somebody reads before they open the log.
 | Private repository, no licence | *Fetch and verify the Credda engine* | `402`, with the sentence the service wrote and a link to ask for a licence. Pass it as `license: ${{ secrets.CREDDA_LICENSE }}`. For a Dependabot pull request, save it as a Dependabot secret too. Public repositories never see this. |
 | A pull request from a fork | *Fetch and verify the Credda engine* | Skip the job on forks, with the `if:` line in [the workflow](#add-it-to-a-repository). GitHub gives those jobs no id-token, so adding the permission does not help. |
 | `mode: security` on a runner that is not Linux | *Refuse a runner that cannot run the exploit probes* | Set `runs-on: ubuntu-latest`. |
-| `mode: security`, and the engine stopped before it wrote a result | *Run Credda* | Read the engine's message just above the error. On a self-hosted runner, check that Docker is running. |
-| `mode: security`, and the scan of a package in a monorepo has no result | *Run Credda* | Run the job again. The job summary names the package and the reason, and has the findings of the other packages. Code scanning is not updated. |
+| `mode: security`, and the engine stopped before it wrote a result | *Run Credda* | Read the engine's message just above the error. With the details hidden (`exploit-details`, the default on a public repository) it is not printed: set `exploit-details: 'show'` and run again to see it. On a self-hosted runner, check that Docker is running. |
+| `mode: security`, and the scan of a package in a monorepo has no result | *Run Credda* | Run the job again. The job summary names the package and has the findings of the other packages. It gives the reason too, unless the details are hidden (`exploit-details`, the default on a public repository). Code scanning is not updated. |
 | Your package did not load, or exports nothing | none | The job is green, and the summary says your code was not tested and what to check. See *What this run reached*. |
 | `mode: security`, and a dependency did not install, such as one from a private registry | none | The job is green, and the summary says your code was not exercised. Private registries are not supported. See *How your package is installed*. |
 | Our service or bucket is down | *Fetch and verify the Credda engine* | Nothing on your side. Three attempts, then the job fails saying it is our outage. Mirror the archive if you cannot tolerate it. |
@@ -1800,8 +1904,9 @@ security mode, the step names and the start-up messages say Achilles.
 action.yml                 the action metadata (root, so it can be listed)
 run.mjs                    the runner: event in, report out. Dispatches the five
                            modes; imports sweep.mjs for the sweep branch,
-                           security-fix.mjs for security mode's fix input and
-                           pr-comment.mjs for its pr-comment input
+                           security-fix.mjs for security mode's fix input,
+                           pr-comment.mjs for its pr-comment input and
+                           exploit-details.mjs for what its public texts may hold
 labels.mjs                 which issue labels the action acts on: the `credda`
                            default, `*`, and the deprecated `codereef` alias.
                            Imported by run.mjs; never a step of its own
@@ -1825,6 +1930,14 @@ delivery.mjs               the pure decisions: the single predicate that decides
                            configuration, outside the repository). Imported by
                            run.mjs, deliver-pr.mjs, deliver-core.mjs, sweep.mjs
                            and security-fix.mjs; never executed as a step of its own
+exploit-details.mjs        who sees the details of a finding: the exploit-details
+                           input, whether the repository is public, the one
+                           function that decides what a public text may hold, and
+                           the words that say where the rest is. Imported by
+                           run.mjs and where-details.mjs; never a step of its own
+where-details.mjs          the end of the job summary when the details are hidden,
+                           after the SARIF upload: where they are, or why the
+                           alerts were not updated and what to do
 deliver-core.mjs           the git-and-gh machinery that pushes a branch and opens
                            one pull request, reading no environment so the
                            single-investigate path, the sweep loop and security
@@ -1910,6 +2023,11 @@ test/rule-patches.test.mjs  node:test over a patch written by a fixed rule and a
 test/lost-package.test.mjs  node:test over a monorepo scan with no result for one
                            package. A stand-in engine and a GitHub API on
                            127.0.0.1; integrations.test.mjs imports it
+test/exploit-details.test.mjs  node:test over exploit-details: every public text
+                           with a marker in each hidden field, who decides that a
+                           repository is public, and each way the alerts can miss a
+                           finding. A stand-in engine, a GitHub API on 127.0.0.1
+                           and a gh stub; integrations.test.mjs imports it
 test/triage-gaps.test.mjs  node:test over the flag triage passes to the engine;
                            integrations.test.mjs imports it
 test/delivery-branches.test.mjs  node:test over where a proposed fix goes, what its

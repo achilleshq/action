@@ -204,6 +204,8 @@ function runSecurity(report, keep) {
     env: {
       PATH: process.env.PATH,
       CREDDA_MODE: 'security',
+      // This file is about the full text. What `exploit-details` hides is in test/exploit-details.test.mjs.
+      CREDDA_EXPLOIT_DETAILS: 'show',
       CREDDA_KEEP_REPORT: keep ? 'true' : 'false',
       CREDDA_ACTION_ROOT: ROOT,
       CREDDA_ENGINE_ROOT: engine,

@@ -113,6 +113,8 @@ function runSecurity({ extra = '', engineVersion = '0.1.18', probes = [], inheri
       PATH: process.env.PATH,
       ...inherited,
       CREDDA_MODE: 'security',
+      // This file is about the full text. What `exploit-details` hides is in test/exploit-details.test.mjs.
+      CREDDA_EXPLOIT_DETAILS: 'show',
       CREDDA_EXTRA_PROBES: extra,
       CREDDA_FIX: fix ? 'true' : 'false',
       CREDDA_ACTION_ROOT: ROOT,
@@ -438,7 +440,9 @@ function runMode(mode, steps, env = {}, metering = null) {
       env: {
         PATH: process.env.PATH, CREDDA_MODE: mode, CREDDA_ACTION_ROOT: ROOT, CREDDA_ENGINE_ROOT: join(root, 'engine'), CREDDA_METERING_URL: '',
         GITHUB_WORKSPACE: join(root, 'ws'), RUNNER_TEMP: join(root, 'tmp'), GITHUB_OUTPUT: join(root, 'output'), GITHUB_STEP_SUMMARY: join(root, 'summary.md'),
-        GITHUB_REPOSITORY: 'acme/widgets', GITHUB_RUN_ID: '42', GITHUB_EVENT_PATH: join(root, 'event.json'), ...env,
+        GITHUB_REPOSITORY: 'acme/widgets', GITHUB_RUN_ID: '42', GITHUB_EVENT_PATH: join(root, 'event.json'),
+        // This file is about the full text. What `exploit-details` hides is in test/exploit-details.test.mjs.
+        CREDDA_EXPLOIT_DETAILS: 'show', ...env,
       },
     });
     const output = readFileSync(join(root, 'output'), 'utf8');
@@ -768,8 +772,8 @@ describe('a field of security.json that this action does not know', () => {
     for (const a of report.fixes?.attempts ?? []) if (a.patch) { a.patchFile = join(opt('--out'), 'fix-' + a.class + '.patch'); writeFileSync(a.patchFile, a.patch); }
     writeFileSync(join(opt('--out'), 'security.json'), JSON.stringify(report));`;
 
-  /** Runs the security step for each report in turn, as steps of one job, then each step after it. Returns all that came out, by where. */
-  const everySurface = (...reports) => {
+  /** Runs the security step for each report in turn, as steps of one job, then each step after it. Returns all that came out, by where. `details` is the `exploit-details` input. */
+  const surfacesWith = (details, reports) => {
     const dir = mkdtempSync(join(tmpdir(), 'credda-fields-'));
     roots.push(dir);
     const record = join(dir, 'requests.jsonl');
@@ -780,16 +784,18 @@ describe('a field of security.json that this action does not know', () => {
     const r = runMode('security', reports.map(engineFor), {
       ...shared, GITHUB_EVENT_NAME: 'pull_request', GITHUB_EVENT_PATH: join(dir, 'event.json'), GH_TOKEN: 'token', CREDDA_PR_COMMENT: 'true', CREDDA_FIX: 'true',
       CREDDA_OPEN_PULL_REQUEST: 'true', CREDDA_KEEP_REPORT: 'true', CREDDA_UPLOAD_SARIF: 'true', CREDDA_EXTRA_PROBES: 'injection,ssrf,xss', CREDDA_METERING_URL: 'https://backend.credda.io/v1/runs',
+      CREDDA_EXPLOIT_DETAILS: details,
     }, RECEIPT);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.ok(readFileSync(r.outputs['security-json-path'], 'utf8').includes(MARK), 'the report itself has the marker');
     const later = {
       PATH: process.env.PATH, ...shared, GITHUB_STEP_SUMMARY: join(r.root, 'summary.md'), CREDDA_SECURITY_JSON: r.outputs['security-json-path'], CREDDA_FIX_DELIVERY: r.outputs['fix-delivery-path'],
+      CREDDA_DETAILS_SHOWN: r.outputs['details-shown'], CREDDA_HIDDEN_DETAILS: r.outputs['hidden-details'], CREDDA_SARIF_UPLOAD: 'false', CREDDA_UPLOAD_SARIF: 'true',
       CREDDA_SECURITY_FINDINGS: r.outputs['security-findings'], CREDDA_NOTIFY_URL: 'https://hook.example.test/x', CREDDA_NOTIFY_ON: 'always', CREDDA_SLACK_WEBHOOK_URL: 'https://hooks.slack.com/services/T/B/C',
       CREDDA_LINEAR_API_KEY: 'linear-key', CREDDA_LINEAR_TEAM_ID: 'team', CREDDA_JIRA_BASE_URL: 'https://acme.atlassian.net', CREDDA_JIRA_EMAIL: 'bot@acme.test', CREDDA_JIRA_API_TOKEN: 'jira-token', CREDDA_JIRA_PROJECT_KEY: 'SEC',
     };
     let log = r.stdout + r.stderr;
-    for (const [script, ...args] of [['notify.mjs'], ['integrate.mjs', 'slack'], ['integrate.mjs', 'linear'], ['integrate.mjs', 'jira']]) {
+    for (const [script, ...args] of [...(r.outputs['hidden-details'] === '' ? [] : [['where-details.mjs']]), ['notify.mjs'], ['integrate.mjs', 'slack'], ['integrate.mjs', 'linear'], ['integrate.mjs', 'jira']]) {
       const step = spawnSync(process.execPath, [join(ROOT, script), ...args], { encoding: 'utf8', env: later });
       assert.equal(step.status, 0, step.stderr);
       log += step.stdout + step.stderr;
@@ -805,6 +811,7 @@ describe('a field of security.json that this action does not know', () => {
     for (const q of readFileSync(record, 'utf8').trim().split('\n').map((l) => JSON.parse(l))) out[`a request to ${q.host}`] = `${out[`a request to ${q.host}`] ?? ''}${JSON.stringify(q)}\n`;
     return out;
   };
+  const everySurface = (...reports) => surfacesWith('show', reports);
   const leaks = (surfaces) => Object.entries(surfaces).flatMap(([where, text]) => [...new Set(text.match(new RegExp(`.{0,30}${MARK}.{0,80}`, 'gi')) ?? [])].map((m) => `${where}: ${m}`));
 
   const pkg = { kind: 'package', file: 'package.json' };
@@ -863,6 +870,15 @@ describe('a field of security.json that this action does not know', () => {
     const reports = readdirSync(dir, { recursive: true }).map(String).filter((f) => /^security-.*\.json$/.test(f)).map((f) => [f, JSON.parse(readFileSync(join(dir, f), 'utf8'))]).filter(([, r]) => Array.isArray(r.findings));
     assert.ok(reports.length >= 10, String(reports.length));
     for (const [file, report] of reports) assert.deepEqual(leaks(everySurface(salted(report))), [], file);
+  });
+
+  it('comes out nowhere on a public repository with exploit-details at its default either', () => {
+    for (const reports of [[FULL], [FAILED], [spaces(1)], [FULL, { ...CLEAN_REPORT, engineVersion: '0.1.31' }]]) {
+      const surfaces = surfacesWith('', reports.map((r) => salted(r)));
+      assert.match(surfaces['the log and its annotations'], /This repository is public, so/);
+      assert.match(surfaces['the job summary'], /Achilles security/);
+      assert.deepEqual(leaks(surfaces), []);
+    }
   });
 
   it('the search finds the marker when it is there, escaped or in another case', () => {

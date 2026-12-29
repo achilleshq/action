@@ -1,7 +1,9 @@
 /*
  * A workspace scan that has no result for one package. The engine then writes
  * the whole report, marks that package with `notRun`, and exits 5. The job must
- * fail, and still show what the other packages gave.
+ * fail, and still show what the other packages gave. The other scan that exits
+ * 5 is one that ended and reached none of the code: that one stays a green job
+ * with a warning.
  *
  * The reports are made up, in the engine's shape. The end-to-end cases run
  * run.mjs with a stand-in engine and a GitHub API on 127.0.0.1, so no engine,
@@ -97,7 +99,9 @@ async function runSecurity(result, { exit = 5, raw, comments = [], env = {} } = 
         CREDDA_ACTION_ROOT: ROOT, CREDDA_ENGINE_ROOT: engine, GITHUB_WORKSPACE: join(root, 'ws'), RUNNER_TEMP: join(root, 'tmp'),
         GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary, GITHUB_REPOSITORY: 'acme/widgets', GITHUB_RUN_ID: '7',
         GITHUB_EVENT_NAME: 'pull_request', GITHUB_EVENT_PATH: file('event.json', JSON.stringify({ pull_request: pr })),
-        GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GH_TOKEN: 'token', ...env,
+        GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GH_TOKEN: 'token',
+        // This file is about the full text. What `exploit-details` hides is in test/exploit-details.test.mjs.
+        CREDDA_EXPLOIT_DETAILS: 'show', ...env,
       },
     });
     let stdout = '';
@@ -169,10 +173,124 @@ describe('a run that has no result for one package of a workspace', () => {
   });
 });
 
+/** A report of one package whose scan ended and reached none of the code, in the engine's shape. */
+const ABSTAINED = { id: 'PROTOTYPE_POLLUTION', class: 'PROTOTYPE_POLLUTION', language: 'javascript', verdict: 'ABSTAINED', site: { kind: 'package', file: 'package.json' }, said: 'no export could be loaded' };
+const REGEX = { id: 'REGEX_BLOWUP@a.js:1', class: 'REGEX_BLOWUP', language: 'javascript', verdict: 'CLEAN', site: { kind: 'source', file: 'a.js', line: 1 }, said: '' };
+const single = (over = {}) => ({ schemaVersion: 1, engineVersion: '9.9.9', installed: true, findings: [], probes: [ABSTAINED], fuzz: { functions: 0, calls: 0 }, ...over });
+
+describe('a scan that ended and reached none of the code', () => {
+  for (const [name, result] of [
+    ['no probe that calls the package had an answer', single()],
+    ['the package did not install', single({ installed: false, installError: 'E404' })],
+    ['there was nothing to scan', single({ installed: null, probes: [], fuzz: undefined, unsupported: { reason: 'there is no package.json at the root' } })],
+    ['only a regular expression was read', single({ probes: [REGEX], fuzz: undefined })],
+    ['only a regular expression was read, and the functions got no call', single({ probes: [REGEX], fuzz: { functions: 3, calls: 0 } })],
+    ['no package of a workspace was exercised', report({ packages: [{ ...good('packages/a'), exercised: false }], probes: [probe('packages/a', 'ABSTAINED')] })],
+  ]) {
+    it(`${name}: exit 5 is reported as exit 0 is, with the warning and no upload`, async () => {
+      const five = await runSecurity(result, { env: { CREDDA_KEEP_REPORT: 'true' } });
+      assert.equal(five.status, 0, five.stdout);
+      assert.match(five.stdout, /^::warning::Achilles could not exercise this repository's code\. This job is green, and it is not a pass\./m);
+      assert.match(five.summary, /^\*\*Achilles could not exercise this repository's code\.\*\*/m);
+      assert.match(five.summary, /Do not read the green job as a pass\. Your code was not tested\./);
+      assert.match(five.summary, /\*\*Code scanning was not updated\.\*\*/);
+      assert.doesNotMatch(five.summary + five.stdout, /did not finish|nothing is reported|nothing to fix from this run|Not scanned/);
+      assert.equal(five.outputs['security-findings'], '0');
+      assert.equal(five.outputs['sarif-upload'], 'false');
+      assert.equal(JSON.parse(five.outputs['security-reach']).limited, true);
+      assert.ok(existsSync(join(five.outputs['security-report-path'], 'security.json')));
+      assert.deepEqual(five.comments, []);
+      const zero = await runSecurity(result, { exit: 0, env: { CREDDA_KEEP_REPORT: 'true' } });
+      const paths = (r) => ({ ...r.outputs, 'security-json-path': '', 'security-report-path': '', 'sarif-path': '', 'fix-delivery-path': '' });
+      assert.equal(zero.status, 0);
+      // An upload step of the caller's own closes alerts too. An older engine ends with 0 here, and its path stays as it was.
+      assert.equal(five.outputs['sarif-path'], '');
+      assert.notEqual(zero.outputs['sarif-path'], '');
+      assert.equal(zero.summary, five.summary);
+      assert.deepEqual(paths(zero), paths(five));
+    });
+  }
+
+  // The Python probe for regular expressions has the package as its place, unlike the JavaScript one.
+  const python = (cls, verdict) => ({ id: `${cls}@py`, class: cls, language: 'python', verdict, site: { kind: 'package', file: 'pyproject.toml' }, said: '' });
+  for (const verdict of ['CLEAN', 'CLAIMED', 'REFUSED']) {
+    for (const functions of [0, 10]) {
+      it(`a Python package where only the regular expression probe has an answer (${verdict}, ${functions} functions): no upload`, async () => {
+        const r = await runSecurity({ schemaVersion: 1, engineVersion: '9.9.9', installed: null, findings: [], probes: [python('PATH_TRAVERSAL', 'ABSTAINED'), python('REGEX_BLOWUP', verdict)], pythonFuzz: { functions, calls: 0 } });
+        assert.equal(r.status, 0, r.stdout);
+        assert.match(r.stdout, /This job is green, and it is not a pass\./);
+        assert.equal(r.outputs['sarif-upload'], 'false');
+        assert.match(r.summary, /\*\*Code scanning was not updated\.\*\*/);
+      });
+    }
+  }
+
+  it('probes that never started are said to have failed, and the package is not blamed', async () => {
+    for (const verdict of ['NOT_RUN', 'CRASHED']) {
+      const r = await runSecurity(single({ probes: [{ ...ABSTAINED, verdict, said: 'runner failed: no space left on device' }], fuzz: { functions: 0, calls: 0, note: 'the fuzz driver failed: no space left on device' } }));
+      assert.equal(r.status, 0, r.stdout);
+      assert.match(r.summary, /none of the 1 probe that call the package's exports ran to its end/);
+      assert.match(r.summary, /Run this job again\. The probes failed or never started/);
+      assert.match(r.summary, /no space left on device/);
+      assert.doesNotMatch(r.summary, /could drive|Check that your package loads|nothing to call/);
+    }
+    // One that ran and found nothing to drive is about the package again.
+    const mixed = await runSecurity(single({ probes: [ABSTAINED, { ...ABSTAINED, id: 'B', class: 'PATH_TRAVERSAL', verdict: 'NOT_RUN' }] }));
+    assert.match(mixed.summary, /found code they could drive/);
+    assert.match(mixed.summary, /Check that your package loads/);
+  });
+
+  it('a Python package gets no advice on package.json', () => {
+    const steps = (over) => findingReaders.nextSteps({ schemaVersion: 1, installed: null, findings: [], probes: [], ...over }).join('\n');
+    const fuzz = { functions: 0, calls: 0, note: 'not run: there is no package.json' };
+    for (const over of [
+      { pythonFuzz: { functions: 0, calls: 0, note: 'the package did not build with pip' } },
+      { probes: [python('PATH_TRAVERSAL', 'ABSTAINED')], pythonFuzz: { functions: 0, calls: 0 }, fuzz },
+    ]) {
+      assert.match(steps(over), /builds with `pip`/);
+      assert.doesNotMatch(steps(over), /package\.json/);
+    }
+    assert.match(steps({ probes: [ABSTAINED, python('PATH_TRAVERSAL', 'ABSTAINED')], installed: true, fuzz }), /`package\.json` names/);
+  });
+
+  it('an extra probe that did not run is not counted as one that ran', () => {
+    const p = (verdict) => ({ id: 'I', class: 'INJECTION_TO_EXECUTION', verdict });
+    const line = (...probes) => findingReaders.extraProbesLines(['injection'], { engineVersion: '9.9.9', probes })[0];
+    assert.match(line(p('NOT_RUN')), /: 1 probe did not run to the end\. This run says nothing about this class\.$/);
+    assert.match(line(p('CRASHED')), /: 1 probe did not run to the end\. This run says nothing about this class\.$/);
+    assert.match(line(p('TIMED_OUT')), /: 1 probe did not run to the end\. This run says nothing about this class\.$/);
+    assert.match(line(p('CLEAN'), p('NOT_RUN')), /: 1 probe ran\. 1 probe did not run to the end\. Only a proven finding/);
+    assert.match(line(p('CLEAN')), /: 1 probe ran\. Only a proven finding/);
+  });
+
+  it('with fix on and nothing proven it does not ask for a model key', async () => {
+    const r = await runSecurity(single({ fixes: { provider: 'heuristic', modelBacked: false, counts: {}, attempts: [] } }), { env: { CREDDA_FIX: 'true' } });
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.summary, /No finding was proven, so there was nothing to fix\./);
+    assert.doesNotMatch(r.summary, /model key/);
+  });
+
+  it('with the details hidden it is reported too', async () => {
+    const r = await runSecurity(single(), { env: { CREDDA_EXPLOIT_DETAILS: 'hide' } });
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.stdout, /^::warning::Achilles could not exercise this repository's code\./m);
+    assert.match(r.summary, /Your code was not tested\./);
+    assert.equal(r.outputs['details-shown'], 'false');
+    assert.equal(r.outputs['sarif-upload'], 'false');
+  });
+});
+
 describe('what stays as it was', () => {
   for (const [name, options] of [
     ['exit 5 and a report that names no such package', { result: whole() }],
-    ['exit 5 and a report of one package', { result: { schemaVersion: 1, findings: [], probes: [] } }],
+    ['exit 5 and a report of one package that was tested', { result: single({ probes: [{ ...ABSTAINED, verdict: 'CLEAN' }] }) }],
+    ['exit 5 and a report of one package with a fuzz call', { result: single({ fuzz: { functions: 1, calls: 1 } }) }],
+    ['exit 5 and a report of one package with a proven finding', { result: single({ findings: [finding('.')] }) }],
+    ['exit 5 and a verdict this action does not know', { result: single({ probes: [{ ...ABSTAINED, verdict: 'NEW_WORD' }] }) }],
+    ['exit 5 and a fuzz record without its count of calls', { result: single({ fuzz: { functions: 0 } }) }],
+    ['exit 5 and a report with no list of probes', { result: single({ probes: undefined }) }],
+    ['exit 5 and a workspace that counts an exercised package while no probe has an answer', { result: whole({ probes: [] }) }],
+    ['another exit code and a report that shows nothing was tested', { result: single(), exit: 3 }],
     ['exit 5 and a report that cannot be read', { raw: '{' }],
     ['exit 5 and a report with no list of findings', { result: { ...report(), findings: undefined } }],
     ['another exit code, whatever the report names', { result: report(), exit: 4 }],

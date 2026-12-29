@@ -23,7 +23,7 @@
 
 import { createHash } from 'node:crypto';
 
-import { codeSpan, findingPackage, lostPackages, lostText, nothingProvenText, oneLine, packageWords, partialReach, plain, reachWarning, securityClaims, siteText } from './findings.mjs';
+import { codeSpan, detailsHidden, findingPackage, lostPackages, lostText, nothingProvenText, oneLine, packageWords, partialReach, plain, reachWarning, securityClaims, siteText } from './findings.mjs';
 
 /** The hidden first line that names Credda's comment. */
 export const MARKER = '<!-- credda:security -->';
@@ -38,13 +38,20 @@ const MAX_REMEMBERED = 50;
 
 const FINGERPRINT = /^csec-[0-9a-f]{16}$/;
 
+/** A token for a class and nothing else, for a comment whose details are hidden. */
+const classFingerprint = (cls) => `csec-${createHash('sha256').update(`class only\n${String(cls ?? '')}`).digest('hex').slice(0, 16)}`;
+
 /**
  * A finding's fingerprint: one token from its class, its package, its file and
  * its function. Not its line number, so a finding that moves down a file when
  * code is added above it keeps its fingerprint. Two findings of one class in
  * one file and function share one.
+ *
+ * With the details hidden it is made from the class alone. Exported names are few and public, so a hash of one could
+ * be found by trying them all.
  */
 export function securityFingerprint(finding, result) {
+  if (detailsHidden(result)) return classFingerprint(finding?.class);
   const parts = [
     String(finding?.class ?? ''),
     findingPackage(finding, result),
@@ -135,6 +142,7 @@ const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 function entryLines({ fingerprint, finding, count }, result) {
   const cls = /^[A-Z][A-Z0-9_]{0,63}$/.test(String(finding.class)) ? finding.class : 'UNNAMED_CLASS';
   const cwe = /^CWE-[0-9]{1,5}$/.test(String(finding.cwe)) ? ` (${finding.cwe})` : '';
+  if (detailsHidden(result)) return [`- **${cls}**${cwe}: ${plural(count, 'proven finding')}`];
   const site = siteText(finding.site, (s) => codeSpan(oneLine(s).slice(0, 200)));
   const fn = typeof finding.fuzz?.function === 'string' && finding.fuzz.function !== '' ? ` through ${codeSpan(oneLine(finding.fuzz.function).slice(0, 120))}` : '';
   const pkg = packageWords(oneLine(findingPackage(finding, result)).slice(0, 200), codeSpan);
@@ -151,11 +159,27 @@ export function commentBody({ result, earlier, runUrl, headSha }) {
   const entries = provenEntries(result);
   const now = entries.map((e) => e.fingerprint);
   if (entries.length === 0 && earlier === null) return null;
+  const hidden = detailsHidden(result);
   const before = earlier === null ? { proven: [], gone: [] } : readHidden(earlier);
-  const gone = [...new Set([...before.proven, ...before.gone])].filter((f) => !now.includes(f));
-  const commit = headSha ? ` The pull request's head was \`${headSha.slice(0, 7)}\` when this run started.` : '';
-  const where = `The full report is on the job summary of [this run](${runUrl}).`;
   const was = earlier === null ? new Map() : readWas(earlier);
+  let past = [...before.proven, ...before.gone];
+  if (hidden) {
+    // An earlier comment can carry fingerprints made from a file and a function. Each becomes the one of its class, and
+    // one whose class the comment did not say is left out.
+    for (const [, w] of [...was]) was.set(classFingerprint(w.cls), w);
+    past = past.flatMap((fp) => (was.has(fp) ? [classFingerprint(was.get(fp).cls)] : []));
+  }
+  // The other way round, an earlier comment made with the details hidden names a class. It is not gone while the class is proven.
+  const provenClass = new Set(entries.map((e) => classFingerprint(e.finding.class)));
+  const gone = [...new Set(past)].filter((f) => !now.includes(f) && !provenClass.has(f));
+  const commit = headSha ? ` The pull request's head was \`${headSha.slice(0, 7)}\` when this run started.` : '';
+  // The summary has a section on where the details are only when the run has some (whereDetailsAre in exploit-details.mjs).
+  const hasDetails = entries.length > 0 || (securityClaims(result)?.total ?? 0) > 0 || (Array.isArray(result?.unprovenByDesign) && result.unprovenByDesign.length > 0);
+  const where = hidden
+    ? hasDetails
+      ? `${entries.length > 0 ? 'The function, the input and the exploit are not in this comment.' : 'The details of a run are not in this comment.'} The job summary of [this run](${runUrl}) says where they are.`
+      : `The job summary of [this run](${runUrl}) says what the run reached.`
+    : `The full report is on the job summary of [this run](${runUrl}).`;
   for (const e of entries) was.set(e.fingerprint, { cls: String(e.finding.class), sha: headSha ?? '' });
   const remembered = [...now, ...gone].slice(0, MAX_REMEMBERED).flatMap((fp) => {
     const w = was.get(fp);
@@ -193,8 +217,8 @@ export function commentBody({ result, earlier, runUrl, headSha }) {
   return lines.join('\n');
 }
 
-/** One GitHub API request. Returns `{ status, json }`; a network failure is `{ status: 0, said }`. */
-async function call(fetch, url, { method = 'GET', token, body, timeoutMs }) {
+/** One GitHub API request. Returns `{ status, json }`; a network failure is `{ status: 0, said }`. Never throws. */
+export async function githubCall(fetch, url, { method = 'GET', token, body, timeoutMs }) {
   try {
     const response = await fetch(url, {
       method,
@@ -251,13 +275,13 @@ export async function syncSecurityComment({ fetch, apiUrl, token, repository, nu
     let earlier = null;
     let viewer;
     for (let page = 1; page <= MAX_PAGES && earlier === null; page += 1) {
-      const r = await call(fetch, `${api}/repos/${repository}/issues/${number}/comments?per_page=100&page=${page}`, opts);
+      const r = await githubCall(fetch, `${api}/repos/${repository}/issues/${number}/comments?per_page=100&page=${page}`, opts);
       if (r.status !== 200 || !Array.isArray(r.json)) return { action: 'failed', line: refused('read', r) };
       for (const c of r.json) {
         if (typeof c?.body !== 'string' || !c.body.startsWith(MARKER) || !Number.isInteger(c?.id)) continue;
         if (c.user?.type !== 'Bot') {
           if (viewer === undefined) {
-            const me = await call(fetch, `${api}/user`, opts);
+            const me = await githubCall(fetch, `${api}/user`, opts);
             viewer = me.status === 200 && typeof me.json?.login === 'string' ? me.json.login : null;
           }
           if (viewer === null || c.user?.login !== viewer) continue;
@@ -272,11 +296,11 @@ export async function syncSecurityComment({ fetch, apiUrl, token, repository, nu
     if (body === null) return { action: 'none', line: 'No exploit proved a finding and there is no earlier Achilles comment, so nothing was posted on the pull request.' };
     if (earlier !== null) {
       if (earlier.body === body) return { action: 'unchanged', line: 'The Achilles comment on the pull request already says this.' };
-      const r = await call(fetch, `${api}/repos/${repository}/issues/comments/${earlier.id}`, { ...opts, method: 'PATCH', body: { body } });
+      const r = await githubCall(fetch, `${api}/repos/${repository}/issues/comments/${earlier.id}`, { ...opts, method: 'PATCH', body: { body } });
       if (r.status !== 200) return { action: 'failed', line: refused('updated', r) };
       return { action: 'updated', line: `Updated the Achilles comment on pull request #${number}.` };
     }
-    const r = await call(fetch, `${api}/repos/${repository}/issues/${number}/comments`, { ...opts, method: 'POST', body: { body } });
+    const r = await githubCall(fetch, `${api}/repos/${repository}/issues/${number}/comments`, { ...opts, method: 'POST', body: { body } });
     if (r.status !== 201) return { action: 'failed', line: refused('posted', r) };
     return { action: 'posted', line: `Posted the Achilles comment on pull request #${number}.` };
   } catch (error) {
