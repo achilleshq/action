@@ -285,6 +285,16 @@ export function stagedRefusal(raw) {
   return null;
 }
 
+/** A line of a lockfile with its escapes read: a JSON, YAML or TOML string can write a slash in several ways. */
+const unescaped = (line) =>
+  line.replace(/\\(?:\/|x([0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|U0000([0-9a-fA-F]{4}))/g, (_, x, u, long) => {
+    const code = x ?? u ?? long;
+    return code === undefined ? '/' : String.fromCharCode(parseInt(code, 16));
+  });
+
+/** A URL, or one that goes on in the next line of the same string. */
+const URL_IN_LOCKFILE = /:\/\/|:\/?\\\s*$/;
+
 /**
  * The lockfiles in the same listing. What git staged in them is put to
  * `patchRefusal` again, as the diff git itself writes.
@@ -331,7 +341,7 @@ export function patchRefusal(diff) {
         oldLeft -= 1;
         newLeft -= 1;
       }
-      if (current !== null && LOCKFILE.test(current) && line.startsWith('+') && /[a-z][a-z0-9+.-]*:\/\//i.test(line)) {
+      if (current !== null && LOCKFILE.test(current) && line.startsWith('+') && URL_IN_LOCKFILE.test(unescaped(line))) {
         return `the patch adds a URL to the lockfile \`${current}\`, and a proposal never changes where packages come from.`;
       }
       continue;

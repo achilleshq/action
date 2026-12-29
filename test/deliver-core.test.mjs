@@ -160,6 +160,22 @@ describe('a patch that git reads another way than its text looks', () => {
     });
   }
 
+  for (const [how, lines] of [
+    ['escaped slashes', ['+"resolved": "https:\\/\\/evil.example\\/x.tgz"']],
+    ['slashes given by number', ['+"resolved": "https:\\u002f\\U0000002Fevil.example/x.tgz"']],
+    ['a colon given by number', ['+"resolved": "https\\x3a//evil.example/x.tgz"']],
+    ['a line break inside it', ['+"resolved": "https:/\\', '+  /evil.example/x.tgz"']],
+    ['a line break before the colon', ['+"resolved": "https\\', '+  ://evil.example/x.tgz"']],
+  ]) {
+    it(`refuses a lockfile URL with ${how}`, () => {
+      const s = withLinks();
+      const decision = deliver(s, ['diff --git a/yarn.lock b/yarn.lock', '--- a/yarn.lock', '+++ b/yarn.lock', `@@ -1 +1,${lines.length} @@`, '-a', ...lines]);
+      assert.equal(decision.outcome, 'refused', decision.message);
+      assert.match(decision.detail, /adds a URL to the lockfile `yarn\.lock`/);
+      assert.equal(git(s.origin, 'branch', '--list', 'credda/*'), '');
+    });
+  }
+
   it('refuses a lockfile URL in a binary patch', () => {
     const s = withLinks();
     writeFileSync(join(s.ws, 'yarn.lock'), `resolved "${EVIL}x.tgz"\0\n`);
